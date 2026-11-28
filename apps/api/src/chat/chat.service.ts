@@ -37,6 +37,7 @@ import { formatSalaryBulletsAsTable } from '../rag/salary-table-format';
 import { buildExtractiveSalaryAnswer } from '../rag/salary-extractive-answer';
 import { buildTeachingHoursDecisionAnswer } from '../rag/teaching-hours-answer';
 import { isTeacherRequirementsQuestion } from '../rag/teacher-requirements-retrieval';
+import { isRemovalQuestion } from '../rag/removal-retrieval';
 import {
   verifiedRemovalAnswer,
   verifiedTeacherRequirementsAnswer,
@@ -548,7 +549,11 @@ export function hasContradictedCitedClaim(
       const assessments = evidence.map((source) =>
         assessClaimSupport(claim, source),
       );
-      if (includeOmittedQualifications && evidence.some(source => omitsCitedQualification(claim, source))) return true;
+      if (
+        includeOmittedQualifications &&
+        evidence.some((source) => omitsCitedQualification(claim, source))
+      )
+        return true;
       return (
         !assessments.includes('supported') &&
         assessments.includes('contradicted')
@@ -2410,16 +2415,31 @@ export class ChatService {
     // Paso 3: respuestas extractivas para requisitos docentes y remoción del
     // cargo. Solo se emiten si un fragmento verificado dice expresamente el
     // contenido; se rechaza la encargatura, que no regula ninguno de los dos.
-    const coverageAnswer = salaryProfileForTurn.isSalaryQuestion
-      ? null
-      : (verifiedTeacherRequirementsAnswer(effectiveQuestion, scopedSources) ??
-        verifiedRemovalAnswer(effectiveQuestion, scopedSources));
-    if (!coverageAnswer && !salaryProfileForTurn.isSalaryQuestion && isTeacherRequirementsQuestion(effectiveQuestion)) {
+    const requirementsQuestion =
+      isTeacherRequirementsQuestion(effectiveQuestion);
+    const needsCoverage =
+      !salaryProfileForTurn.isSalaryQuestion &&
+      (requirementsQuestion || isRemovalQuestion(effectiveQuestion));
+    const coverageSources =
+      needsCoverage && scopedSources.length > 1
+        ? await this.ragService.resolveCoverageOrdinals(
+            scopedSources,
+            input.abortSignal,
+          )
+        : scopedSources;
+    const coverageAnswer = needsCoverage
+      ? (requirementsQuestion
+          ? verifiedTeacherRequirementsAnswer
+          : verifiedRemovalAnswer)(effectiveQuestion, coverageSources)
+      : null;
+    if (needsCoverage && !coverageAnswer) {
       yield* this.completeWithoutEvidence({
         abortSignal: input.abortSignal,
         conversationId: turn.conversationId,
         faqMemory,
-        message: 'Los pasajes disponibles no permiten confirmar los requisitos para el ámbito docente que consulta.',
+        message: requirementsQuestion
+          ? 'Los pasajes disponibles no permiten confirmar los requisitos para el ámbito docente que consulta.'
+          : 'Los pasajes disponibles no permiten confirmar la medida ni las condiciones aplicables al cargo que consulta.',
         retrievalScope,
         topRelevanceScore: retrieval.topRelevanceScore,
         userId: input.authorization.userId,

@@ -66,23 +66,47 @@ export function sourceSupportsClaim(
 
 export type ClaimSupport = 'supported' | 'contradicted' | 'unknown';
 
-/** The cited rule was repeated verbatim except for an express qualification. */
-export function omitsCitedQualification(claim: string, source: RetrievedChunk): boolean {
-  const prose = normalizeSpanishText(claimText(claim)).replace(/[.!?\s]+$/u, '');
-  if (!prose) return false;
-  const qualified = normalizeSpanishText(source.chunkContent);
-  const conditions = /\b(?:salvo(?:\s+que)?|excepto|a menos que|siempre que|solo si|únicamente si|unicamente si)\b/gu;
-  for (const match of qualified.matchAll(conditions)) {
-    const before = qualified.slice(0, match.index).trim().replace(/[,;:]$/u, '').trim();
-    const after = qualified.slice(match.index + match[0].length);
-    if (after.trim() && before.split(/[.!?]\s+/u).at(-1) === prose) return true;
-    // «Salvo X, se admite Y» also restricts the assertion «se admite Y».
-    if (!before || /[.!?]$/u.test(before)) {
-      const mainClause = /^[^.!?;]+,\s*([^.!?;]+)/u.exec(after)?.[1];
-      if (mainClause?.trim() === prose) return true;
-    }
-  }
-  return false;
+/**
+ * Cuando la fuente impone una condición expresa, una reformulación sin verificar
+ * no puede convertirse en regla general. Se admite una oración íntegra de esa
+ * fuente, incluida una disposición independiente que tenga su propio enunciado.
+ */
+export function omitsCitedQualification(
+  claim: string,
+  source: RetrievedChunk,
+): boolean {
+  const normalized = (value: string) =>
+    normalizeSpanishText(value).replace(/[.!?\s]+$/u, '');
+  const condition =
+    /\b(?:salvo|excepto|a menos que|siempre que|solo si|unicamente si|se exceptua[n]?)\b/u;
+  const content = normalized(source.chunkContent);
+  if (!condition.test(content)) return false;
+  const prose = normalized(claimText(claim));
+  if (!prose || prose === content) return false;
+  const sentences = content.split(/(?<=[.!?])\s+/u).map(normalized);
+  const exact = sentences.indexOf(prose);
+  if (exact >= 0)
+    return /^(?:salvo|excepto|se exceptuan?|sin embargo)\b/u.test(
+      sentences[exact + 1] ?? '',
+    );
+  // Un pasaje de un solo enunciado condicionado no acredita ninguna variante
+  // más categórica. Las oraciones sin relación con ese enunciado se evalúan
+  // por las comprobaciones ordinarias de citas y contradicción.
+  const terms = normalizedTerms(prose);
+  return sentences.some((sentence, index) => {
+    const match = condition.exec(sentence);
+    if (!match) return false;
+    const main =
+      sentence.slice(0, match.index).trim() ||
+      sentence
+        .split(/[,;:]\s*/u)
+        .slice(1)
+        .join(' ') ||
+      sentences[index - 1] ||
+      '';
+    const ruleTerms = normalizedTerms(main);
+    return terms.some((term) => ruleTerms.includes(term));
+  });
 }
 
 /**

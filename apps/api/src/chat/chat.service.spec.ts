@@ -80,7 +80,7 @@ describe('ChatService', () => {
     listConversations: jest.Mock;
     recordTechnicalFailure: jest.Mock;
   };
-  let ragService: { retrieve: jest.Mock };
+  let ragService: { retrieve: jest.Mock; resolveCoverageOrdinals: jest.Mock };
   let configService: { get: jest.Mock };
   let faqMemoryService: { prepare: jest.Mock };
   let service: ChatService;
@@ -104,7 +104,12 @@ describe('ChatService', () => {
       listActiveModules: jest.fn(),
       listConversations: jest.fn(),
     };
-    ragService = { retrieve: jest.fn() };
+    ragService = {
+      retrieve: jest.fn(),
+      resolveCoverageOrdinals: jest.fn((sources: (typeof source)[]) =>
+        Promise.resolve(sources),
+      ),
+    };
     configService = { get: jest.fn().mockReturnValue(20) };
     faqMemoryService = {
       prepare: jest.fn().mockReturnValue({
@@ -130,6 +135,22 @@ describe('ChatService', () => {
     const qualified =
       'La licencia por estudios requiere autorización previa, salvo que exista un convenio específico.';
 
+    it('conserva la abstención cuando la recuperación de ingreso no encuentra fuentes', async () => {
+      ragService.retrieve.mockResolvedValue({
+        kind: 'no_evidence',
+        sources: [],
+        topRelevanceScore: 0,
+        resolvedModule: null,
+      });
+      const events = await collect(service, { question: requirements });
+      expect(events.map((event) => event.type)).toEqual([
+        'conversation',
+        'no_evidence',
+        'done',
+      ]);
+      expect(answerGateway.generate).not.toHaveBeenCalled();
+    });
+
     function retrievePassage(content: string) {
       const passage = {
         ...source,
@@ -147,53 +168,106 @@ describe('ChatService', () => {
 
     it.each([
       [removal, 'El cese temporal es una sanción aplicable por falta grave.'],
-      [removal, 'En este supuesto no procede el cese temporal por falta grave.'],
-      [removal, 'Las sanciones son la suspensión en el cargo hasta por 30 días y el cese temporal previo proceso administrativo disciplinario.'],
+      [
+        removal,
+        'En este supuesto no procede el cese temporal por falta grave.',
+      ],
+      [
+        removal,
+        'Las sanciones son la suspensión en el cargo hasta por 30 días y el cese temporal previo proceso administrativo disciplinario.',
+      ],
       [requirements, publicCompetition],
-    ])('conserva el texto y los límites del pasaje: %s / %s', async (question, passage) => {
-      retrievePassage(passage);
-      const events = await collect(service, { question });
-      const token = events.find((event) => event.type === 'token');
-      const emitted = events.find((event) => event.type === 'sources');
-      expect(token?.data.text).toContain(passage);
-      expect(token?.data.text).not.toMatch(/31 días|12 meses|para ser docente se requiere/iu);
-      expect(token?.data.text).toContain('[1]');
-      expect(emitted?.data.sources).toHaveLength(1);
-      expect(historyGateway.completeTurn).toHaveBeenCalledWith(expect.objectContaining({
-        answer: token?.data.text,
-        replyRole: 'assistant',
-        sources: [expect.objectContaining({chunkId: source.chunkId, sourceId: emitted?.data.sources[0]?.id})],
-      }));
-    });
+    ])(
+      'conserva el texto y los límites del pasaje: %s / %s',
+      async (question, passage) => {
+        retrievePassage(passage);
+        const events = await collect(service, { question });
+        const token = events.find((event) => event.type === 'token');
+        const emitted = events.find((event) => event.type === 'sources');
+        expect(token?.data.text).toContain(passage);
+        expect(token?.data.text).not.toMatch(
+          /31 días|12 meses|para ser docente se requiere/iu,
+        );
+        expect(token?.data.text).toContain('[1]');
+        expect(emitted?.data.sources).toHaveLength(1);
+        expect(historyGateway.completeTurn).toHaveBeenCalledWith(
+          expect.objectContaining({
+            answer: token?.data.text,
+            replyRole: 'assistant',
+            sources: [
+              expect.objectContaining({
+                chunkId: source.chunkId,
+                sourceId: emitted?.data.sources[0]?.id,
+              }),
+            ],
+          }),
+        );
+      },
+    );
 
     it.each([
-      ['¿Qué necesito para ser docente en un colegio privado?', publicCompetition],
+      [
+        '¿Qué necesito para ser docente en un colegio privado?',
+        publicCompetition,
+      ],
       ['¿Qué necesito para ser docente universitario?', publicCompetition],
-      [requirements, 'El plan de formación inicial describe el perfil del egresado con título de profesor.'],
-    ])('retiene una exigencia cuyo ámbito o naturaleza no se acredita: %s', async (question, passage) => {
-      retrievePassage(passage);
-      const events = await collect(service, { question });
-      expect(events.map((event) => event.type)).toEqual(['conversation', 'no_evidence', 'done']);
-      expect(historyGateway.completeTurn).toHaveBeenCalledWith(expect.objectContaining({
-        replyRole: 'no_evidence',
-        sources: [],
-      }));
-      expect(answerGateway.generate).not.toHaveBeenCalled();
-    });
+      [
+        requirements,
+        'El plan de formación inicial describe el perfil del egresado con título de profesor.',
+      ],
+    ])(
+      'retiene una exigencia cuyo ámbito o naturaleza no se acredita: %s',
+      async (question, passage) => {
+        retrievePassage(passage);
+        const events = await collect(service, { question });
+        expect(events.map((event) => event.type)).toEqual([
+          'conversation',
+          'no_evidence',
+          'done',
+        ]);
+        expect(historyGateway.completeTurn).toHaveBeenCalledWith(
+          expect.objectContaining({
+            replyRole: 'no_evidence',
+            sources: [],
+          }),
+        );
+        expect(answerGateway.generate).not.toHaveBeenCalled();
+      },
+    );
 
     it.each([
-      ['La licencia por estudios requiere autorización previa. [1]', 'no_evidence'],
+      [
+        'La licencia por estudios requiere autorización previa. [1]',
+        'no_evidence',
+      ],
       [qualified + ' [1]', 'token'],
-    ])('comprueba la excepción de una licencia en el flujo generativo: %s', async (proposed, expected) => {
-      retrievePassage(qualified);
-      answerGateway.generate.mockReturnValue((async function* () { yield proposed; })());
-      const events = await collect(service, { question: license });
-      expect(events.map((event) => event.type)).toContain(expected);
-      if (expected === 'no_evidence') {
-        expect(events.some((event) => event.type === 'token' || event.type === 'sources')).toBe(false);
-        expect(historyGateway.completeTurn).toHaveBeenCalledWith(expect.objectContaining({replyRole: 'no_evidence', sources: []}));
-      }
-    });
+      [
+        'La licencia por estudios siempre requiere autorización previa. [1]',
+        'no_evidence',
+      ],
+    ])(
+      'comprueba la excepción de una licencia en el flujo generativo: %s',
+      async (proposed, expected) => {
+        retrievePassage(qualified);
+        answerGateway.generate.mockReturnValue(
+          (async function* () {
+            yield await Promise.resolve(proposed);
+          })(),
+        );
+        const events = await collect(service, { question: license });
+        expect(events.map((event) => event.type)).toContain(expected);
+        if (expected === 'no_evidence') {
+          expect(
+            events.some(
+              (event) => event.type === 'token' || event.type === 'sources',
+            ),
+          ).toBe(false);
+          expect(historyGateway.completeTurn).toHaveBeenCalledWith(
+            expect.objectContaining({ replyRole: 'no_evidence', sources: [] }),
+          );
+        }
+      },
+    );
   });
 
   it('entrega al modelo el contexto interno del tema sin mezclarlo con las fuentes', async () => {
@@ -1580,18 +1654,12 @@ describe('ChatService', () => {
       question: '¿Cuándo es expulsado un docente?',
     });
 
-    // La vía determinista de remuneraciones no se activa: la respuesta se genera
-    // sobre la evidencia recuperada y no repite la tabla del turno anterior.
-    expect(answerGateway.generate).toHaveBeenCalledTimes(1);
-    const answer = events
-      .filter(
-        (event): event is Extract<ChatStreamEvent, { type: 'token' }> =>
-          event.type === 'token',
-      )
-      .map((event) => event.data.text)
-      .join('');
-    expect(answer).not.toContain('2 200,20');
-    expect(events.map((event) => event.type)).not.toContain('clarification');
+    expect(answerGateway.generate).not.toHaveBeenCalled();
+    expect(events.map((event) => event.type)).toEqual([
+      'conversation',
+      'no_evidence',
+      'done',
+    ]);
   });
 
   it('no hereda factores salariales al aceptar una propuesta de otro tema', () => {

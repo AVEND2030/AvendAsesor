@@ -1,6 +1,7 @@
 import {
   assessClaimSupport,
   claimNumbersAppearInSources,
+  omitsCitedQualification,
 } from './claim-support';
 import type { RetrievedChunk } from './retrieval.gateway';
 import {
@@ -30,6 +31,30 @@ const source: RetrievedChunk = {
 };
 
 describe('claim numbers in source content', () => {
+  it.each([
+    [
+      'Salvo que exista convenio, la licencia requiere autorización.',
+      'La licencia requiere autorización. [1]',
+      true,
+    ],
+    [
+      'La licencia requiere autorización, siempre que haya vacante.',
+      'La licencia requiere autorización, siempre que haya vacante. [1]',
+      false,
+    ],
+    [
+      'Artículo 20. La licencia requiere autorización, excepto en marzo.',
+      'El pago vence en marzo. [1]',
+      false,
+    ],
+  ])(
+    'detecta la omisión de una condición expresa: %s',
+    (content, claim, expected) => {
+      expect(
+        omitsCitedQualification(claim, { ...source, chunkContent: content }),
+      ).toBe(expected);
+    },
+  );
   it.each([
     'Para el trámite A:\nEl docente no debe presentar constancia.\nPara el trámite B:\nEl docente debe presentar constancia.',
     'Es falso lo siguiente:\nEl docente no debe presentar constancia.',

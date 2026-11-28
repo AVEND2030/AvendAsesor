@@ -1361,6 +1361,47 @@ export class RagService {
       : this.embeddings.embed(inputs, INTERACTIVE_AI_LIMITS);
   }
 
+  /** Recupera solo la posición de pasajes ya autorizados; mantiene su texto, versión y orden de relevancia. */
+  async resolveCoverageOrdinals(
+    sources: readonly RetrievedChunk[],
+    abortSignal?: AbortSignal,
+  ): Promise<readonly RetrievedChunk[]> {
+    const load = this.gateway.contextChunksOfVersion?.bind(this.gateway);
+    if (!load) return sources;
+    const result = [...sources];
+    const versions = new Set(sources.map((source) => source.documentVersionId));
+    for (const versionId of versions) {
+      const group = sources.filter(
+        (source) => source.documentVersionId === versionId,
+      );
+      if (group.length < 2) continue;
+      const missing = group.filter((source) => source.chunkIndex === undefined);
+      // El adaptador de contexto admite hasta cinco identificadores por lectura.
+      for (let i = 0; i < missing.length; i += 5) {
+        const batch = missing.slice(i, i + 5);
+        const rows = await load({
+          versionId,
+          chunkIds: batch.map((source) => source.chunkId),
+          abortSignal,
+        });
+        abortSignal?.throwIfAborted();
+        for (const source of batch) {
+          const row = rows.find(
+            (row) =>
+              row.documentVersionId === versionId &&
+              row.chunkId === source.chunkId,
+          );
+          if (row)
+            result[sources.indexOf(source)] = {
+              ...source,
+              chunkIndex: row.chunkIndex,
+            };
+        }
+      }
+    }
+    return result;
+  }
+
   /**
    * Evidencia del turno. Una pregunta por fechas («¿cuándo se dan los
    * destaques?») se completa además con el cronograma del tema: una tabla de
