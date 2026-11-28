@@ -1,6 +1,7 @@
 import { withoutCitations } from './citations';
 import { extractDates, sourceHasDate } from './claim-dates';
 import type { RetrievedChunk } from './retrieval.gateway';
+import { normalizeSpanishText } from './text-normalization';
 
 /** Viñeta: guion, asterisco, viñeta, raya o número de orden seguidos de espacio. */
 export const LIST_ITEM_LINE = /^[ \t\u00A0]*(?:[-*•–—]|\d+[.)])[ \t\u00A0]+/u;
@@ -64,6 +65,25 @@ export function sourceSupportsClaim(
 }
 
 export type ClaimSupport = 'supported' | 'contradicted' | 'unknown';
+
+/** The cited rule was repeated verbatim except for an express qualification. */
+export function omitsCitedQualification(claim: string, source: RetrievedChunk): boolean {
+  const prose = normalizeSpanishText(claimText(claim)).replace(/[.!?\s]+$/u, '');
+  if (!prose) return false;
+  const qualified = normalizeSpanishText(source.chunkContent);
+  const conditions = /\b(?:salvo(?:\s+que)?|excepto|a menos que|siempre que|solo si|únicamente si|unicamente si)\b/gu;
+  for (const match of qualified.matchAll(conditions)) {
+    const before = qualified.slice(0, match.index).trim().replace(/[,;:]$/u, '').trim();
+    const after = qualified.slice(match.index + match[0].length);
+    if (after.trim() && before.split(/[.!?]\s+/u).at(-1) === prose) return true;
+    // «Salvo X, se admite Y» also restricts the assertion «se admite Y».
+    if (!before || /[.!?]$/u.test(before)) {
+      const mainClause = /^[^.!?;]+,\s*([^.!?;]+)/u.exec(after)?.[1];
+      if (mainClause?.trim() === prose) return true;
+    }
+  }
+  return false;
+}
 
 /**
  * A bounded textual comparison, not a legal entailment oracle. Keep function

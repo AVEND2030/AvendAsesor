@@ -36,6 +36,7 @@ import { exactDocumentReferencesIn } from '../rag/legal-reference';
 import { formatSalaryBulletsAsTable } from '../rag/salary-table-format';
 import { buildExtractiveSalaryAnswer } from '../rag/salary-extractive-answer';
 import { buildTeachingHoursDecisionAnswer } from '../rag/teaching-hours-answer';
+import { isTeacherRequirementsQuestion } from '../rag/teacher-requirements-retrieval';
 import {
   verifiedRemovalAnswer,
   verifiedTeacherRequirementsAnswer,
@@ -100,6 +101,7 @@ import {
   LIST_ITEM_LINE,
   assessClaimSupport,
   claimNumbersAppearInSources,
+  omitsCitedQualification,
   sourceSupportsClaim,
 } from '../rag/claim-support';
 import {
@@ -533,6 +535,7 @@ export function hasUnverifiedCitedClaim(
 export function hasContradictedCitedClaim(
   answer: string,
   sources: RetrievedChunk[],
+  includeOmittedQualifications = false,
 ): boolean {
   return answer
     .split(/\n{2,}/gu)
@@ -545,6 +548,7 @@ export function hasContradictedCitedClaim(
       const assessments = evidence.map((source) =>
         assessClaimSupport(claim, source),
       );
+      if (includeOmittedQualifications && evidence.some(source => omitsCitedQualification(claim, source))) return true;
       return (
         !assessments.includes('supported') &&
         assessments.includes('contradicted')
@@ -2410,6 +2414,19 @@ export class ChatService {
       ? null
       : (verifiedTeacherRequirementsAnswer(effectiveQuestion, scopedSources) ??
         verifiedRemovalAnswer(effectiveQuestion, scopedSources));
+    if (!coverageAnswer && !salaryProfileForTurn.isSalaryQuestion && isTeacherRequirementsQuestion(effectiveQuestion)) {
+      yield* this.completeWithoutEvidence({
+        abortSignal: input.abortSignal,
+        conversationId: turn.conversationId,
+        faqMemory,
+        message: 'Los pasajes disponibles no permiten confirmar los requisitos para el ámbito docente que consulta.',
+        retrievalScope,
+        topRelevanceScore: retrieval.topRelevanceScore,
+        userId: input.authorization.userId,
+        userMessageId: turn.userMessageId,
+      });
+      return;
+    }
     if (coverageAnswer) {
       if (input.abortSignal?.aborted) return;
       const coverageCitations = toCitationBundle(
@@ -2774,7 +2791,7 @@ export class ChatService {
     if (truncated) finalAnswer = `${finalAnswer}${truncationNote}`;
 
     if (
-      hasContradictedCitedClaim(finalAnswer, retrieval.sources) ||
+      hasContradictedCitedClaim(finalAnswer, retrieval.sources, true) ||
       hasUnsupportedAdministrativeInference(effectiveQuestion, finalAnswer)
     ) {
       yield* this.completeWithoutEvidence({

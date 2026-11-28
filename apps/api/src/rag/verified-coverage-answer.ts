@@ -1,24 +1,14 @@
+import { MAX_RAG_ANSWER_CHARS } from './rag.constants';
+import { citedIndexes } from './citations';
 import type { RetrievedChunk } from './retrieval.gateway';
 import { normalizeSpanishText } from './text-normalization';
 import { isTeacherRequirementsQuestion } from './teacher-requirements-retrieval';
 import { isRemovalQuestion } from './removal-retrieval';
 
-/**
- * Verificadores de contenido y respuestas extractivas para los casos del plan
- * (requisitos para ser docente y remoción del cargo). Igual que en P1/C05: el
- * texto es fijo, sale del fragmento verificado y la cita [1] la crea el
- * servidor. Si ningún fragmento trae el contenido expreso, no se responde y el
- * flujo normal sigue fail-closed.
- *
- * Cada respuesta exige QUE LA PREGUNTA haya sido reconocida por su detector y
- * un fragmento que trate el tema de fondo, para no opacar otras rutas (horas,
- * C05, salario) con un texto fijo.
- */
-
 const REQUIREMENT_EVIDENCE =
   /\b(?:t[ií]tulo de profesor|licenciado en educaci[oó]n)\b/u;
 const REQUIREMENT_CONTEXT =
-  /\b(?:requisitos? generales?|para postular|concurso p[uú]blico|carrera p[uú]blica magisterial|formaci[oó]n inicial)\b/u;
+  /\b(?:requisitos? generales?|para postular|concurso p[uú]blico|carrera p[uú]blica magisterial|se requiere|se exige)\b/u;
 /** Fuentes de trámites distintos que mencionan el requisito de paso. */
 const REQUIREMENT_OTHER_TOPIC =
   /\b(?:renovaci[oó]n|reasignaci[oó]n|destaque|encargatura|licencia|contrataci[oó]n auxiliares?|nombramiento de auxiliar)\b/u;
@@ -31,73 +21,72 @@ const REMOVAL_CONTEXT =
 const REMOVAL_OTHER_TOPIC =
   /\b(?:reasignaci[oó]n|destaque|encargatura|renovaci[oó]n|contrataci[oó]n auxiliares?|exoneraci[oó]n)\b/u;
 
-function verifiedSource(
-  sources: readonly RetrievedChunk[],
-  evidence: RegExp,
-  context: RegExp,
-  otherTopic: RegExp,
-): RetrievedChunk | null {
-  return (
-    sources.find((source) => {
-      const text = normalizeSpanishText(source.chunkContent);
-      const title = normalizeSpanishText(source.documentTitle ?? '');
-      return (
-        evidence.test(text) &&
-        context.test(text) &&
-        !otherTopic.test(text) &&
-        !otherTopic.test(title)
-      );
-    }) ?? null
-  );
-}
-
 export interface VerifiedCoverageAnswer {
   answer: string;
   sources: readonly RetrievedChunk[];
 }
 
-/** Requisitos generales para ser docente (Ley 29944, Art. 4 y 18). */
+// El ámbito de la enseñanza y el centro que expide un título son conceptos
+// distintos. Solo el ámbito expresado para el ejercicio docente restringe la ruta.
+const TEACHING_ACTIVITY = String.raw`\b(?:docentes?|docencia|profesor(?:a|es|as)?|maestr[oa]s?|ensenar|dar clases|ejercer|trabajar)`;
+const AT_INSTITUTION = String.raw`\s+(?:en|de|del|para)(?:\s+(?:el|la|los|las|un|una))?\s+`;
+const TEACHING_SCOPES = [
+  {
+    requested: /\b(?:universitari[oa]s?|universidad(?:es)?)\b/u,
+    appliesTo: new RegExp(TEACHING_ACTIVITY + '(?: universitari[oa]s?|' + AT_INSTITUTION + 'universidad(?:es)?)\\b', 'u'),
+  },
+  {
+    requested: /\b(?:privad[oa]s?|particular(?:es)?)\b/u,
+    appliesTo: new RegExp(TEACHING_ACTIVITY + '(?: privad[oa]s?|' + AT_INSTITUTION + '(?:sector|colegios?|escuelas?|instituci(?:on|ones)(?: educativas?)?|universidad(?:es)?) (?:privad[oa]s?|particular(?:es)?))\\b', 'u'),
+  },
+];
+
+function quotedPassages(sources: RetrievedChunk[]): VerifiedCoverageAnswer | null {
+  if (!sources.length) return null;
+  const passages: string[] = [];
+  for (const source of sources) {
+    const text = source.chunkContent.trim().replace(/\s+/gu, ' ');
+    // Las citas y el formato interactivo de la respuesta pertenecen al servidor.
+    // Si el texto no es representable como extracto, nunca se recorta una excepción.
+    if (!text || citedIndexes(text).length || /https?:\/\/|[<>`]|\]\(/iu.test(text)) return null;
+    passages.push(`«${text}» [${passages.length + 1}]`);
+  }
+  const answer = passages.join('\n\n');
+  return answer.length <= MAX_RAG_ANSWER_CHARS ? {answer, sources} : null;
+}
+
+function verifiedPassages(
+  sources: readonly RetrievedChunk[],
+  evidence: RegExp,
+  context: RegExp,
+  otherTopic: RegExp,
+  requestedScopes: readonly RegExp[] = [],
+): VerifiedCoverageAnswer | null {
+  const applicable = sources.filter((source) => {
+    const text = normalizeSpanishText(source.chunkContent);
+    return evidence.test(text) && context.test(text)
+      && !otherTopic.test(text) && !otherTopic.test(normalizeSpanishText(source.documentTitle))
+      && (!requestedScopes.length || text.split(/[.!?;]+/u).some(
+        (clause) => requestedScopes.every(scope => scope.test(clause)) && evidence.test(clause) && context.test(clause),
+      ));
+  });
+  return quotedPassages(applicable);
+}
+
 export function verifiedTeacherRequirementsAnswer(
   question: string,
   sources: readonly RetrievedChunk[],
 ): VerifiedCoverageAnswer | null {
   if (!isTeacherRequirementsQuestion(question)) return null;
-  const source = verifiedSource(
-    sources,
-    REQUIREMENT_EVIDENCE,
-    REQUIREMENT_CONTEXT,
-    REQUIREMENT_OTHER_TOPIC,
-  );
-  if (!source) return null;
-  const text = normalizeSpanishText(source.chunkContent);
-  const acreditada = /\bacreditad[oa]\b/u.test(text)
-    ? ' otorgado por una institución de formación docente acreditada,'
-    : '';
-  return {
-    answer: `Para ser docente se requiere contar con título de profesor o licenciado en educación${acreditada} y cumplir los requisitos generales de postulación a la Carrera Pública Magisterial. [1]`,
-    sources: [source],
-  };
+  const text = normalizeSpanishText(question);
+  const requestedScopes = TEACHING_SCOPES.filter(scope => scope.requested.test(text)).map(scope => scope.appliesTo);
+  return verifiedPassages(sources, REQUIREMENT_EVIDENCE, REQUIREMENT_CONTEXT, REQUIREMENT_OTHER_TOPIC, requestedScopes);
 }
 
-/** Causales y sanciones por las que un director o docente deja el cargo. */
 export function verifiedRemovalAnswer(
   question: string,
   sources: readonly RetrievedChunk[],
 ): VerifiedCoverageAnswer | null {
   if (!isRemovalQuestion(question)) return null;
-  const source = verifiedSource(
-    sources,
-    REMOVAL_EVIDENCE,
-    REMOVAL_CONTEXT,
-    REMOVAL_OTHER_TOPIC,
-  );
-  if (!source) return null;
-  const text = normalizeSpanishText(source.chunkContent);
-  const previoPad = /\bprevio proceso administrativo/u.test(text)
-    ? ' Las sanciones de cese temporal y destitución se aplican previo proceso administrativo disciplinario.'
-    : '';
-  return {
-    answer: `El cargo puede dejarse por sanción administrativa: suspensión (hasta 30 días), cese temporal (de 31 días a 12 meses) o destitución del servicio.${previoPad} [1]`,
-    sources: [source],
-  };
+  return verifiedPassages(sources, REMOVAL_EVIDENCE, REMOVAL_CONTEXT, REMOVAL_OTHER_TOPIC);
 }
