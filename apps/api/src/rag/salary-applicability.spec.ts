@@ -78,6 +78,23 @@ const historicalAmount = chunk({
 });
 
 describe('salaryQuestionProfile', () => {
+  it.each([
+    ['¿Qué piden para el ingreso docente?', false],
+    ['¿Cuál es el procedimiento de ingreso al magisterio?', false],
+    ['¿Cuáles son los documentos de ingreso de estudiantes?', false],
+    ['¿Cuál es el ingreso mensual de un docente?', true],
+    ['¿Cuál es el ingreso de un docente?', true],
+    ['¿Cuáles son mis ingresos al mes como docente?', true],
+    ['¿Qué ingresos al año tiene un docente?', true],
+    ['¿Cuál es el ingreso a tiempo completo de un profesor?', true],
+    [
+      '¿Cuáles son los requisitos de ingreso al magisterio y cuál es el sueldo?',
+      true,
+    ],
+  ])('distingue acceso e ingresos económicos: %s', (question, isSalary) => {
+    expect(salaryQuestionProfile(question).isSalaryQuestion).toBe(isSalary);
+  });
+
   it('reconoce la consulta salarial y los factores que ya declara', () => {
     expect(
       salaryQuestionProfile(

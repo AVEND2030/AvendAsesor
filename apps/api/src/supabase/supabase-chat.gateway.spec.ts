@@ -261,6 +261,7 @@ describe('SupabaseChatGatewayAdapter', () => {
       rpcData: {
         conversation: {
           id: conversationId,
+          lastQuestion: '¿Cuáles son los requisitos de la permuta?',
           selectedModuleId: '8c8b56af-6d0c-4fef-881e-7c00907540dd',
         },
         messages: [{ content: longAnswer, role: 'assistant' }],
@@ -276,6 +277,7 @@ describe('SupabaseChatGatewayAdapter', () => {
       }),
     ).resolves.toEqual({
       conversationId,
+      lastQuestion: '¿Cuáles son los requisitos de la permuta?',
       messages: [{ content: longAnswer, role: 'assistant' }],
       selectedModuleId: '8c8b56af-6d0c-4fef-881e-7c00907540dd',
     });

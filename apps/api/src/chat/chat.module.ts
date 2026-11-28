@@ -12,12 +12,14 @@ import { OpenAiDocumentSummaryGateway } from './catalog/openai-document-summary.
 import { OpenAiSuggestedQuestionsGateway } from './catalog/openai-suggested-questions.gateway';
 import { ChatController } from './chat.controller';
 import { ChatService } from './chat.service';
+import { TurnInterpreter } from './turn-interpreter';
 
 @Module({
   imports: [AuthorizationModule, LearningModule, RagModule, SupabaseModule],
   controllers: [ChatController],
   providers: [
     ChatService,
+    TurnInterpreter,
     ChatCatalogService,
     {
       provide: SUGGESTED_QUESTIONS_GATEWAY,
