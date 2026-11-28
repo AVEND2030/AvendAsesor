@@ -66,6 +66,17 @@ export function sourceSupportsClaim(
 
 export type ClaimSupport = 'supported' | 'contradicted' | 'unknown';
 
+const QUALIFICATION =
+  /\b(?:salvo|excepto|a menos que|siempre que|solo si|unicamente si|se exceptuan?|se dispensa[n]? de)\b/u;
+const QUALIFYING_CONTINUATION =
+  /^(?:salvo|excepto|a menos que|siempre que|solo si|unicamente si|se exceptuan?|se dispensa[n]? de|sin embargo|no obstante)\b/u;
+
+export function startsWithQualification(source: RetrievedChunk): boolean {
+  return QUALIFYING_CONTINUATION.test(
+    normalizeSpanishText(source.chunkContent),
+  );
+}
+
 /**
  * Cuando la fuente impone una condición expresa, una reformulación sin verificar
  * no puede convertirse en regla general. Se admite una oración íntegra de esa
@@ -74,30 +85,34 @@ export type ClaimSupport = 'supported' | 'contradicted' | 'unknown';
 export function omitsCitedQualification(
   claim: string,
   source: RetrievedChunk,
+  citedContinuation = '',
 ): boolean {
   const normalized = (value: string) =>
     normalizeSpanishText(value).replace(/[.!?\s]+$/u, '');
-  const condition =
-    /\b(?:salvo|excepto|a menos que|siempre que|solo si|unicamente si|se exceptua[n]?)\b/u;
   const content = normalized(source.chunkContent);
-  if (!condition.test(content)) return false;
   const prose = normalized(claimText(claim));
   if (!prose || prose === content) return false;
   const sentences = content.split(/(?<=[.!?])\s+/u).map(normalized);
   const exact = sentences.indexOf(prose);
-  if (exact >= 0)
-    return /^(?:salvo|excepto|se exceptuan?|sin embargo)\b/u.test(
-      sentences[exact + 1] ?? '',
+  if (exact >= 0) {
+    const next = sentences[exact + 1] ?? '';
+    return (
+      QUALIFYING_CONTINUATION.test(next) &&
+      next !== normalized(claimText(citedContinuation))
     );
+  }
   // Un pasaje de un solo enunciado condicionado no acredita ninguna variante
   // más categórica. Las oraciones sin relación con ese enunciado se evalúan
   // por las comprobaciones ordinarias de citas y contradicción.
   const terms = normalizedTerms(prose);
   return sentences.some((sentence, index) => {
-    const match = condition.exec(sentence);
+    const match = QUALIFICATION.exec(sentence);
     if (!match) return false;
     const main =
       sentence.slice(0, match.index).trim() ||
+      (/^(?:se exceptuan?|se dispensa[n]? de)\b/u.test(sentence)
+        ? sentences[index - 1]
+        : null) ||
       sentence
         .split(/[,;:]\s*/u)
         .slice(1)
@@ -105,7 +120,39 @@ export function omitsCitedQualification(
       sentences[index - 1] ||
       '';
     const ruleTerms = normalizedTerms(main);
-    return terms.some((term) => ruleTerms.includes(term));
+    const overlap = terms.filter((term) => ruleTerms.includes(term)).length;
+    return overlap >= Math.max(2, Math.ceil(ruleTerms.length * 0.6));
+  });
+}
+
+/** Una continuación recuperada y contigua también puede restringir la regla citada. */
+export function omitsCitedContinuation(
+  claim: string,
+  evidence: readonly RetrievedChunk[],
+  availableSources: readonly RetrievedChunk[] = evidence,
+  following?: { claim: string; evidence: readonly RetrievedChunk[] },
+): boolean {
+  return evidence.some((rule) => {
+    const index = rule.chunkIndex;
+    if (index === undefined) return false;
+    const next = availableSources.find(
+      (source) =>
+        source.documentVersionId === rule.documentVersionId &&
+        source.chunkIndex === index + 1 &&
+        (!source.articleReference ||
+          !rule.articleReference ||
+          source.articleReference === rule.articleReference) &&
+        startsWithQualification(source),
+    );
+    if (!next) return false;
+    return omitsCitedQualification(
+      claim,
+      {
+        ...rule,
+        chunkContent: `${rule.chunkContent.trim().replace(/[.!?]?$/u, '.')} ${next.chunkContent}`,
+      },
+      following?.evidence.includes(next) ? following.claim : undefined,
+    );
   });
 }
 

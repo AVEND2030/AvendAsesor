@@ -1383,6 +1383,9 @@ export class RagService {
           versionId,
           chunkIds: batch.map((source) => source.chunkId),
           abortSignal,
+        }).catch((): VersionChunk[] => {
+          abortSignal?.throwIfAborted();
+          return [];
         });
         abortSignal?.throwIfAborted();
         for (const source of batch) {

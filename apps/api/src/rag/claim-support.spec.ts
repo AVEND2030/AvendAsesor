@@ -1,6 +1,7 @@
 import {
   assessClaimSupport,
   claimNumbersAppearInSources,
+  omitsCitedContinuation,
   omitsCitedQualification,
 } from './claim-support';
 import type { RetrievedChunk } from './retrieval.gateway';
@@ -8,6 +9,82 @@ import {
   evaluateAnswerCitationQuality,
   hasContradictedCitedClaim,
 } from '../chat/chat.service';
+
+describe('alcance de las condiciones citadas', () => {
+  const rule = 'La licencia por estudios requiere autorización previa.';
+  const evidence = {
+    chunkContent: rule,
+    chunkIndex: 2,
+    documentVersionId: 'version',
+    articleReference: 'artículo 4',
+  } as RetrievedChunk;
+
+  it.each([
+    'No obstante, la autorización es innecesaria si hay un convenio.',
+    'Siempre que el solicitante presente los documentos en plazo.',
+    'Se dispensa de la autorización a quienes estén cubiertos por un convenio.',
+  ])('detecta una salvedad que inicia otra oración: %s', (continuation) => {
+    expect(
+      omitsCitedQualification(`${rule} [1]`, {
+        ...evidence,
+        chunkContent: `${rule} ${continuation}`,
+      }),
+    ).toBe(true);
+  });
+
+  it('distingue un plazo respaldado de otra regla con una excepción', () => {
+    expect(
+      omitsCitedQualification(
+        'El plazo para resolver la solicitud de autorización previa es de diez días hábiles. [1]',
+        {
+          ...evidence,
+          chunkContent:
+            'La autorización previa debe resolverse dentro de diez días hábiles. La licencia por estudios requiere autorización previa, salvo convenio.',
+        },
+      ),
+    ).toBe(false);
+  });
+
+  it('comprueba una salvedad contigua de la misma versión aunque cambie el orden de las citas', () => {
+    const exception = {
+      ...evidence,
+      chunkIndex: 3,
+      chunkContent:
+        'Se dispensa de la autorización previa cuando exista un convenio.',
+    };
+    expect(
+      omitsCitedContinuation(`${rule} [1] [2]`, [exception, evidence]),
+    ).toBe(true);
+    expect(
+      omitsCitedContinuation(`${rule} [1]`, [evidence], [evidence, exception]),
+    ).toBe(true);
+    expect(
+      omitsCitedContinuation(`${rule} [1] [2]`, [
+        { ...exception, articleReference: 'artículo 5' },
+        evidence,
+      ]),
+    ).toBe(false);
+  });
+
+  it('acepta la regla y su salvedad completas en dos bloques citados', () => {
+    const continuation = 'Siempre que se acredite la vigencia del convenio.';
+    const next = { ...evidence, chunkIndex: 3, chunkContent: continuation };
+    expect(
+      hasContradictedCitedClaim(
+        `${rule} [1]\n\n${continuation} [2]`,
+        [evidence, next],
+        true,
+      ),
+    ).toBe(false);
+    expect(
+      hasContradictedCitedClaim(
+        `${rule} [1]\n\n${continuation} [1]`,
+        [{ ...evidence, chunkContent: `${rule} ${continuation}` }],
+        true,
+      ),
+    ).toBe(false);
+  });
+});
 
 const source: RetrievedChunk = {
   articleReference: 'Artículo 20',

@@ -102,8 +102,10 @@ import {
   LIST_ITEM_LINE,
   assessClaimSupport,
   claimNumbersAppearInSources,
+  omitsCitedContinuation,
   omitsCitedQualification,
   sourceSupportsClaim,
+  startsWithQualification,
 } from '../rag/claim-support';
 import {
   SUPABASE_CHAT_GATEWAY,
@@ -535,30 +537,40 @@ export function hasUnverifiedCitedClaim(
 /** Only explicit textual contradictions are a rejection, not an unknown paraphrase. */
 export function hasContradictedCitedClaim(
   answer: string,
-  sources: RetrievedChunk[],
+  sources: readonly RetrievedChunk[],
   includeOmittedQualifications = false,
 ): boolean {
-  return answer
+  const claims = answer
     .split(/\n{2,}/gu)
     .flatMap(paragraphClaims)
-    .some(({ claim, blockCitations }) => {
+    .map(({ claim, blockCitations }) => {
       const ranks = citedIndexes(claim);
       const evidence = (ranks.length ? ranks : blockCitations)
         .map((rank) => sources[rank - 1])
         .filter((source): source is RetrievedChunk => Boolean(source));
-      const assessments = evidence.map((source) =>
-        assessClaimSupport(claim, source),
-      );
-      if (
-        includeOmittedQualifications &&
-        evidence.some((source) => omitsCitedQualification(claim, source))
-      )
-        return true;
-      return (
-        !assessments.includes('supported') &&
-        assessments.includes('contradicted')
-      );
+      return { claim, evidence };
     });
+  return claims.some(({ claim, evidence }, index) => {
+    const following = claims[index + 1];
+    if (
+      includeOmittedQualifications &&
+      (evidence.some((source) =>
+        omitsCitedQualification(
+          claim,
+          source,
+          following?.evidence.includes(source) ? following.claim : undefined,
+        ),
+      ) ||
+        omitsCitedContinuation(claim, evidence, sources, following))
+    )
+      return true;
+    const assessments = evidence.map((source) =>
+      assessClaimSupport(claim, source),
+    );
+    return (
+      !assessments.includes('supported') && assessments.includes('contradicted')
+    );
+  });
 }
 
 /**
@@ -2810,8 +2822,26 @@ export class ChatService {
     const truncated = cutByLength || finishReason === 'length';
     if (truncated) finalAnswer = `${finalAnswer}${truncationNote}`;
 
+    const citedSources = citedIndexes(finalAnswer)
+      .map((rank) => retrieval.sources[rank - 1])
+      .filter((source): source is RetrievedChunk => Boolean(source));
+    const hasRelatedContinuation = retrieval.sources.some(
+      (source) =>
+        startsWithQualification(source) &&
+        citedSources.some(
+          (rule) =>
+            rule.chunkId !== source.chunkId &&
+            rule.documentVersionId === source.documentVersionId,
+        ),
+    );
+    const validationSources = hasRelatedContinuation
+      ? await this.ragService.resolveCoverageOrdinals(
+          retrieval.sources,
+          input.abortSignal,
+        )
+      : retrieval.sources;
     if (
-      hasContradictedCitedClaim(finalAnswer, retrieval.sources, true) ||
+      hasContradictedCitedClaim(finalAnswer, validationSources, true) ||
       hasUnsupportedAdministrativeInference(effectiveQuestion, finalAnswer)
     ) {
       yield* this.completeWithoutEvidence({

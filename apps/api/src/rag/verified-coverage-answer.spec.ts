@@ -45,6 +45,22 @@ describe('respuesta verificada de requisitos docentes', () => {
       '¿Qué necesito para ser docente en un colegio privado?',
       'Para ser docente en una universidad privada se requiere título de profesor.',
     ],
+    [
+      '¿Qué se requiere para ser docente en una escuela pública?',
+      'A diferencia de la escuela pública, para ser docente se requiere constancia de inscripción en un registro privado.',
+    ],
+    [
+      '¿Qué se requiere para ser docente en una escuela pública?',
+      'Fuera de la escuela pública, para ser docente se requiere constancia de inscripción en un registro privado.',
+    ],
+    [
+      '¿Qué se requiere para ser docente en una escuela pública?',
+      'Para enseñar a aspirantes a docentes de escuela pública se requiere acreditar experiencia universitaria.',
+    ],
+    [
+      REQ_Q,
+      'Requisitos de ingreso para estudiantes. El postulante debe contar con título de profesor. Concurso público de ingreso a la escuela de posgrado.',
+    ],
   ])(
     'distingue nivel, sector y entidad que emite un título: %s',
     (question, content) => {
@@ -82,6 +98,17 @@ describe('respuesta verificada de requisitos docentes', () => {
     expect(
       verifiedTeacherRequirementsAnswer(
         '¿Qué necesito para postular a la Carrera Pública Magisterial?',
+        [source],
+      )?.sources,
+    ).toEqual([source]);
+  });
+  it('vincula una lista de requisitos con su encabezado normativo expreso', () => {
+    const source = chunk(
+      'Artículo 18. Requisitos para postular a la Carrera Pública Magisterial. a) Poseer título de profesor o de licenciado en educación.',
+    );
+    expect(
+      verifiedTeacherRequirementsAnswer(
+        '¿Qué requisitos debo cumplir para postular a la Carrera Pública Magisterial?',
         [source],
       )?.sources,
     ).toEqual([source]);
@@ -206,6 +233,25 @@ describe('robustez ante cambio de documento (paso 4)', () => {
 });
 
 describe('respuesta verificada de remoción del cargo', () => {
+  it.each([
+    [
+      '¿Pueden destituir a una directora de su cargo?',
+      'La destitución se aplica a los docentes contratados. La directora impone la sanción.',
+    ],
+    [
+      '¿Quién impone la destitución al docente?',
+      'La comisión regional impone la suspensión al docente. La destitución se regula en otro capítulo.',
+    ],
+    [
+      '¿Quién impone la destitución al director?',
+      'La UGEL impone la suspensión al director y la destitución al docente.',
+    ],
+  ])(
+    'asocia la medida, el destinatario y la competencia: %s',
+    (question, text) => {
+      expect(verifiedRemovalAnswer(question, [chunk(text)])).toBeNull();
+    },
+  );
   it('distingue a quien impone la sanción de quien la recibe también en voz activa', () => {
     const source = chunk(
       'El personal administrativo recibe como sanción el cese temporal por falta grave. El director impone la medida.',

@@ -8,7 +8,7 @@ import { isRemovalQuestion } from './removal-retrieval';
 const REQUIREMENT_EVIDENCE =
   /\b(?:titulo de profesor|licenciado en educacion|grado (?:academico )?de (?:maestr[oi]a|maestr[oa]|doctor(?:ado|a)?))\b/u;
 const REQUIREMENT_CONTEXT =
-  /\b(?:requisitos? (?:generales? )?para postular|concurso publico|carrera publica magisterial)\b/u;
+  /\brequisitos? (?:generales? )?para postular a la carrera publica magisterial\b/u;
 /** Fuentes de trámites distintos que mencionan el requisito de paso. */
 const REQUIREMENT_OTHER_TOPIC =
   /\b(?:renovaci[oó]n|reasignaci[oó]n|destaque|encargatura|licencia|contrataci[oó]n auxiliares?|nombramiento de auxiliar)\b/u;
@@ -27,6 +27,14 @@ const OTHER_DISCIPLINARY_ACTOR =
 const AUTHORITY_QUESTION = /\b(?:quien|que (?:autoridad|organo|entidad))\b/u;
 const AUTHORITY_RELATION =
   /\b(?:impone|sanciona|es competente para|corresponde a)\b/u;
+const DIRECTOR = /\bdirector(?:a|es|as)?\b/u;
+const TEACHER = /\b(?:docentes?|profesor(?:a|es|as)?|maestr[oa]s?)\b/u;
+const DISCIPLINARY_MEASURES = [
+  /\bdestitu(?:cion|ir|id[oa]s?)\b/u,
+  /\bsuspension\b/u,
+  /\bcese temporal\b/u,
+  /\bamonestacion\b/u,
+];
 
 export interface VerifiedCoverageAnswer {
   answer: string;
@@ -41,17 +49,38 @@ const TEACHING_SCOPE = [
   /\b(?:carrera publica magisterial|cpm)\b/u,
 ];
 const OCCUPATION =
-  /\b(?:docentes?|docencia|profesor(?:a|es|as)?|maestr[oa]s?|ensenar|dar clases|carrera publica magisterial|cpm)\b/u;
+  /\b(?:(?:ser|ejercer como|trabajar como|desempenarse como)\s+(?:un[ao]?\s+)?(?:docentes?|profesor(?:a|es|as)?|maestr[oa]s?)|ejercer la docencia|ensenar en|dar clases en|postular a la carrera publica magisterial|postular a la cpm)\b/u;
 const OBLIGATION =
   /\b(?:se (?:requiere[n]?|exige[n]?)|debe[n]? (?:tener|contar|acreditar|poseer)|es (?:necesario|obligatorio))\b/u;
 
+function disciplinaryRecipient(clause: string, role: RegExp): boolean {
+  return new RegExp(
+    `\\b(?:al|a la|a los|a las|para (?:el|la|los|las)) ${role.source}|^` +
+      `(?:el|la|los|las) ${role.source}[^,]*?\\b(?:recibe[n]?|es sancionad[oa]|son sancionad[oa]s|es destituid[oa]|son destituid[oa]s)\\b`,
+    'u',
+  ).test(clause);
+}
+
 // El ámbito se comprueba en el sujeto de la obligación. La institución que
 // expide un grado en el complemento no prueba dónde se puede ejercer.
-function applicableRequirement(text: string, requested: RegExp[]): boolean {
+function applicableRequirement(
+  text: string,
+  requested: RegExp[],
+  title: string,
+): boolean {
   for (const clause of text.split(/[.!?;]+/u)) {
     const obligation = OBLIGATION.exec(clause);
     if (!obligation) continue;
-    const subject = clause.slice(0, obligation.index);
+    const premise = clause.slice(0, obligation.index).trim();
+    const role = OCCUPATION.exec(premise);
+    if (!role || /\bno\s*$/u.test(premise.slice(0, role.index))) continue;
+    const subject = premise.slice(role.index).split(',')[0];
+    if (
+      /\b(?:a diferencia de|en contraste con|en lugar de|fuera de|distint[oa] de)\b/u.test(
+        subject,
+      )
+    )
+      continue;
     if (
       (TEACHING_SCOPE[0].test(subject) && TEACHING_SCOPE[1].test(subject)) ||
       (TEACHING_SCOPE[2].test(subject) && TEACHING_SCOPE[3].test(subject))
@@ -60,21 +89,26 @@ function applicableRequirement(text: string, requested: RegExp[]): boolean {
     const requirement = clause
       .slice(obligation.index + obligation[0].length)
       .trim();
-    if (
-      requirement &&
-      OCCUPATION.test(subject) &&
-      requested.every((scope) => scope.test(subject))
-    ) {
+    if (requirement && requested.every((scope) => scope.test(subject))) {
       return true;
     }
   }
   // Un encabezado o lista puede omitir el verbo. Para una pregunta de ámbito
   // explícito, se necesita una relación expresa entre el supuesto y el requisito.
-  return (
-    !requested.length &&
-    REQUIREMENT_EVIDENCE.test(text) &&
-    REQUIREMENT_CONTEXT.test(text)
-  );
+  const heading =
+    REQUIREMENT_CONTEXT.exec(text) ??
+    (!requested.length &&
+    /\b(?:reforma magisterial|docencia|docente)\b/u.test(title)
+      ? /\brequisitos? (?:generales? )?para postular(?=\s*:)/u.exec(text)
+      : null);
+  if (!heading || !requested.every((scope) => scope.test(heading[0])))
+    return false;
+  const following = text.slice(heading.index + heading[0].length);
+  const entry =
+    /^\s*[.:]?\s*(?:para participar en el concurso publico[^:]+:\s*)?(?:a\)|1[.)]|[-•])?\s*((?:poseer|tener|contar con|acreditar)\b[^.!?;]+)/u.exec(
+      following,
+    );
+  return Boolean(entry && REQUIREMENT_EVIDENCE.test(entry[1]));
 }
 
 function quotedPassages(
@@ -154,7 +188,11 @@ export function verifiedTeacherRequirementsAnswer(
       !REQUIREMENT_OTHER_TOPIC.test(
         normalizeSpanishText(source.documentTitle),
       ) &&
-      applicableRequirement(text, requested),
+      applicableRequirement(
+        text,
+        requested,
+        normalizeSpanishText(source.documentTitle),
+      ),
   );
 }
 
@@ -163,7 +201,16 @@ export function verifiedRemovalAnswer(
   sources: readonly RetrievedChunk[],
 ): VerifiedCoverageAnswer | null {
   if (!isRemovalQuestion(question)) return null;
-  const asksAuthority = AUTHORITY_QUESTION.test(normalizeSpanishText(question));
+  const normalizedQuestion = normalizeSpanishText(question);
+  const asksAuthority = AUTHORITY_QUESTION.test(normalizedQuestion);
+  const role = DIRECTOR.test(normalizedQuestion)
+    ? DIRECTOR
+    : TEACHER.test(normalizedQuestion)
+      ? TEACHER
+      : null;
+  const requestedMeasures = DISCIPLINARY_MEASURES.filter((measure) =>
+    measure.test(normalizedQuestion),
+  );
   return verifiedPassages(sources, (text, source) => {
     const metadata = normalizeSpanishText(
       [source.documentTitle, source.sectionTitle, ...source.moduleNames].join(
@@ -177,13 +224,30 @@ export function verifiedRemovalAnswer(
       OTHER_DISCIPLINARY_ACTOR.test(metadata)
     )
       return false;
-    if (asksAuthority)
-      return (
-        AUTHORITY_RELATION.test(text) &&
-        /\b(?:sancion(?:es)?|destitucion|cese temporal|suspension)\b/u.test(
-          text,
+    const namesActor = DIRECTOR.test(text) || TEACHER.test(text);
+    const clauses = text.split(/[.!?;]+/u).map((clause) => clause.trim());
+    if (asksAuthority || requestedMeasures.length || (role && namesActor)) {
+      return clauses.some((clause) => {
+        if (
+          role &&
+          (asksAuthority || namesActor) &&
+          !disciplinaryRecipient(clause, role)
         )
-      );
+          return false;
+        if (asksAuthority && !AUTHORITY_RELATION.test(clause)) return false;
+        if (
+          role &&
+          requestedMeasures.length &&
+          DISCIPLINARY_MEASURES.filter((measure) => measure.test(clause))
+            .length > 1
+        )
+          return false;
+        return requestedMeasures.length
+          ? requestedMeasures.every((measure) => measure.test(clause))
+          : REMOVAL_EVIDENCE.test(clause) ||
+              (asksAuthority && /\bsancion(?:es)?\b/u.test(clause));
+      });
+    }
     return REMOVAL_EVIDENCE.test(text) && REMOVAL_CONTEXT.test(text);
   });
 }

@@ -512,6 +512,19 @@ describe('RagService', () => {
     );
   });
 
+  it('conserva los pasajes si no puede comprobar su posición y respeta la cancelación', async () => {
+    const delivered = [source, { ...source, chunkId: 'segundo' }];
+    const load = jest.fn().mockRejectedValue(new Error('context unavailable'));
+    Object.assign(gateway, { contextChunksOfVersion: load });
+    expect(await service.resolveCoverageOrdinals(delivered)).toEqual(delivered);
+
+    const cancellation = new AbortController();
+    cancellation.abort();
+    await expect(
+      service.resolveCoverageOrdinals(delivered, cancellation.signal),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
   it('prefiere la escala salarial canónica cuando se comparan incrementos (C18)', async () => {
     const escala = {
       ...source,

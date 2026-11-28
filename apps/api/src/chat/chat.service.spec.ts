@@ -268,6 +268,43 @@ describe('ChatService', () => {
         }
       },
     );
+
+    it('retiene una regla emitida sin la salvedad de un pasaje contiguo recuperado', async () => {
+      const rule = {
+        ...source,
+        chunkContent: 'La licencia por estudios requiere autorización previa.',
+      };
+      const exception = {
+        ...rule,
+        chunkId: 'salvedad-de-licencia',
+        chunkContent: 'Se dispensa de la autorización si existe un convenio.',
+      };
+      ragService.retrieve.mockResolvedValue({
+        kind: 'evidence',
+        resolvedModule: null,
+        sources: [rule, exception],
+        topRelevanceScore: 0.9,
+      });
+      ragService.resolveCoverageOrdinals.mockResolvedValue([
+        { ...rule, chunkIndex: 9 },
+        { ...exception, chunkIndex: 10 },
+      ]);
+      answerGateway.generate.mockReturnValue(
+        (async function* () {
+          yield await Promise.resolve(`${rule.chunkContent} [1]`);
+        })(),
+      );
+
+      const events = await collect(service, { question: license });
+      expect(events.map((event) => event.type)).toEqual([
+        'conversation',
+        'no_evidence',
+        'done',
+      ]);
+      expect(historyGateway.completeTurn).toHaveBeenCalledWith(
+        expect.objectContaining({ replyRole: 'no_evidence', sources: [] }),
+      );
+    });
   });
 
   it('entrega al modelo el contexto interno del tema sin mezclarlo con las fuentes', async () => {
