@@ -357,8 +357,6 @@ function SourceTable({
         <tbody>
           {groups.map((group) => {
             const { source } = group;
-            // Se abre en la página citada (los PDF se ven en el navegador).
-            const downloadPath = `/api/chat/sources/${encodeURIComponent(source.id)}/download?pagina=${source.pageStart}`;
             const pages = groupedPages(group);
 
             return (
@@ -374,19 +372,6 @@ function SourceTable({
                     Fuente número:{" "}
                   </span>
                   <span className={styles.rank}>{source.rank}</span>
-                  {messageId
-                    ? group.sources.slice(1).map((groupedSource) => (
-                        <span
-                          className={styles.srOnly}
-                          id={sourceAnchorId(messageId, groupedSource.rank)}
-                          key={groupedSource.id}
-                          tabIndex={-1}
-                        >
-                          Fuente {groupedSource.rank} incluida en esta
-                          referencia
-                        </span>
-                      ))
-                    : null}
                 </td>
                 <td data-label="Tipo">
                   <span className={styles.documentType}>
@@ -444,25 +429,43 @@ function SourceTable({
                   </span>
                 </td>
                 <td data-label="Ver">
-                  <a
-                    aria-label={`Abrir fuente [${source.rank}]: ${source.documentTitle} (se abre en una pestaña nueva)`}
-                    className={styles.sourceLink}
-                    href={downloadPath}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                    title="Ver documento"
-                  >
-                    <svg
-                      aria-hidden="true"
-                      className={styles.linkIcon}
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M14 4h6v6M20 4l-9 9" />
-                      <path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5" />
-                    </svg>
-                    <span className={styles.srOnly}>Ver documento</span>
-                  </a>
+                  <div className={styles.sourceLinks}>
+                    {group.sources.map((reference, index) => {
+                      const page = hasPdfPagination(reference)
+                        ? `?pagina=${reference.pageStart}`
+                        : "";
+                      return (
+                        <a
+                          aria-label={`Abrir fuente [${reference.rank}]: ${reference.documentTitle} (se abre en una pestaña nueva)`}
+                          className={styles.sourceLink}
+                          href={`/api/chat/sources/${encodeURIComponent(reference.id)}/download${page}`}
+                          id={messageId && index > 0 ? sourceAnchorId(messageId, reference.rank) : undefined}
+                          key={reference.id}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                          title={
+                            page
+                              ? `Abrir en la página ${reference.pageStart}`
+                            : locationSectionTitle(reference) ?? "Ver documento"
+                          }
+                        >
+                          <svg
+                            aria-hidden="true"
+                            className={styles.linkIcon}
+                            fill="none"
+                            viewBox="0 0 24 24"
+                          >
+                            <path d="M14 4h6v6M20 4l-9 9" />
+                            <path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5" />
+                          </svg>
+                          {group.sources.length > 1 ? (
+                            <span>[{reference.rank}]</span>
+                          ) : null}
+                          <span className={styles.srOnly}>Ver documento</span>
+                        </a>
+                      );
+                    })}
+                  </div>
                 </td>
               </tr>
             );

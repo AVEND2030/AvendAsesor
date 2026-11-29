@@ -238,7 +238,9 @@ describe("ChatPanel", () => {
         name: "Soy tu asesor para resolver dudas sobre Licencias.",
       }),
     ).toBeVisible();
-    expect(screen.queryByText(/Escribe una consulta sobre procesos/u)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Escribe una consulta sobre procesos/u),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", {
         name: /Pausar mensajes de bienvenida|Reanudar mensajes de bienvenida/u,
@@ -980,7 +982,9 @@ describe("ChatPanel", () => {
   });
 
   it("acompaña la pantalla inicial con la nota de referencia legal, también en un tema", () => {
-    const { container, rerender } = render(<ChatPanel modules={[chatModule]} />);
+    const { container, rerender } = render(
+      <ChatPanel modules={[chatModule]} />,
+    );
     const generalNote = container.querySelector(".avend-chat-reference-note");
 
     expect(generalNote).not.toBeNull();
@@ -1868,16 +1872,19 @@ describe("ChatPanel", () => {
       expect(links[0]).toHaveAccessibleName(/Ver fuente 1:/u);
     });
 
-    it("lleva una cita consolidada a la fila visible aunque su ancla sea otro fragmento", () => {
+    it("conserva la cita de otra página en el historial y abre su propia ubicación", () => {
       const scrollIntoView = vi.fn();
       Object.defineProperty(Element.prototype, "scrollIntoView", {
         configurable: true,
         value: scrollIntoView,
       });
-      vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-        callback(0);
-        return 1;
-      });
+      vi.stubGlobal(
+        "requestAnimationFrame",
+        (callback: FrameRequestCallback) => {
+          callback(0);
+          return 1;
+        },
+      );
       vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: true }));
 
       renderAnswer("Segundo fragmento. [2]\n\nPrimer fragmento. [1]", [
@@ -1899,15 +1906,23 @@ describe("ChatPanel", () => {
 
       const citation = screen.getByRole("link", { name: /Ver fuente 2:/u });
       expect(citation).toHaveAttribute("href", `#fuente-${messageId}-2`);
+      expect(
+        screen.getByRole("link", { name: /Ver fuente 1:/u }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("link", { name: /Abrir fuente \[2\]/u }),
+      ).toHaveAttribute(
+        "href",
+        "/api/chat/sources/2c8b56af-6d0c-4fef-881e-7c00907540dd/download?pagina=11",
+      );
       fireEvent.click(citation);
 
-      const row = document.getElementById(`fuente-${messageId}-1`);
       expect(window.location.hash).toBe(`#fuente-${messageId}-2`);
       expect(scrollIntoView).toHaveBeenCalledWith({
         behavior: "auto",
         block: "center",
       });
-      expect(row).toHaveFocus();
+      expect(screen.getByRole("link", { name: /Abrir fuente \[2\]/u })).toHaveFocus();
     });
 
     it("conserva cada cita en su lugar cuando provienen de documentos distintos", () => {

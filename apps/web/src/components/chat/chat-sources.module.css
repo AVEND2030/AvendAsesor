@@ -166,6 +166,12 @@
   overflow-wrap: anywhere;
 }
 
+.sourceLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
 .sourceLink {
   align-items: center;
   border: 1px solid var(--avend-border);
@@ -174,6 +180,7 @@
   display: inline-flex;
   font-size: 1rem;
   font-weight: 400;
+  gap: 0.25rem;
   justify-content: center;
   line-height: 1;
   min-height: 2.75rem;

@@ -258,6 +258,16 @@ describe("orientation document model", () => {
     );
   });
 
+  it("identifica el apartado de Word sin publicar sus páginas sintéticas", () => {
+    const description = describeOrientationSource({
+      ...source,
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      sectionTitle: "Requisitos",
+    });
+    expect(description).toContain("sección Requisitos");
+    expect(description).not.toMatch(/páginas?/u);
+  });
+
   it("sanitizes filenames and emits ASCII plus RFC 5987 names without header injection", () => {
     const base = sanitizeFileBaseName(
       "  Caso / María\r\nContent-Type: text/html...  ",

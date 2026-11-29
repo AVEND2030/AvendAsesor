@@ -49,9 +49,15 @@ export function citedSourceRanks(content: string): number[] {
 
 /** Lo que basta para reconocer una fuente citada: número e identidad. */
 export interface CitedSourceIdentity {
+  articleReference?: string | null;
   documentVersionId?: string | null;
   id: string;
+  mimeType?: string | null;
+  numeralReference?: string | null;
+  pageEnd?: number;
+  pageStart?: number;
   rank: number;
+  sectionTitle?: string | null;
 }
 
 /** La versión identifica un documento real; sin ella, el historial es ambiguo. */
@@ -62,10 +68,7 @@ export function sourceDocumentKey(source: CitedSourceIdentity): string {
 }
 
 /**
- * Fuente única de una respuesta. Si todas las citas del texto apuntan al mismo
- * documento, basta mostrarla una vez (bajo la tabla o al final) en lugar de
- * repetirla en cada párrafo, viñeta o fila. Devuelve la fuente de la primera
- * cita, la que enlaza con su fila en «Referencias».
+ * Consolida solo citas con la misma ubicación comprobable en una versión.
  */
 export function singleCitedSource<T extends CitedSourceIdentity>(
   content: string,
@@ -78,9 +81,27 @@ export function singleCitedSource<T extends CitedSourceIdentity>(
   if (cited.length !== ranks.length) return undefined;
   const [first] = cited;
   if (!first) return undefined;
-  return cited.every(
-    (source) => sourceDocumentKey(source) === sourceDocumentKey(first),
-  )
+  const location = (source: CitedSourceIdentity) => {
+    const legalLocation = [
+      source.sectionTitle?.trim() || null,
+      source.articleReference?.trim() || null,
+      source.numeralReference?.trim() || null,
+    ];
+    const physicalPages =
+      (source.mimeType == null || source.mimeType === "application/pdf") &&
+      source.pageStart != null &&
+      source.pageEnd != null
+        ? [source.pageStart, source.pageEnd]
+        : null;
+    if (!physicalPages && !legalLocation.some(Boolean)) return source.id;
+    return JSON.stringify([
+      sourceDocumentKey(source),
+      physicalPages,
+      legalLocation,
+    ]);
+  };
+  const firstLocation = location(first);
+  return cited.every((source) => location(source) === firstLocation)
     ? first
     : undefined;
 }

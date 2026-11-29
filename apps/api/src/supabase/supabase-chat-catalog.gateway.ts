@@ -64,7 +64,7 @@ function databaseError(error: PostgrestError): never {
 /**
  * Documentos que el asistente puede citar hoy. Replica los criterios de
  * `search_document_chunks` (migración 20260908151631): no eliminado, no demo,
- * vigente y activo, con la versión aprobada indexada y asociado a un módulo
+ * actual y activo, con fragmentos de la versión aprobada indexada y asociado a un módulo
  * activo (con su padre activo). Así el catálogo nunca ofrece un documento que
  * el RAG no podría usar como sustento.
  */
@@ -129,9 +129,12 @@ export class SupabaseChatCatalogGatewayAdapter implements ChatCatalogGateway {
       for (const batch of batches(approvedVersionIds, CATALOG_PAGE_SIZE)) {
         const result = await client
           .from('document_versions')
-          .select('id, mime_type, original_file_name, page_count')
+          .select(
+            'id, mime_type, original_file_name, page_count, document_chunks!document_chunks_version_belongs_to_document_fkey!inner(id)',
+          )
           .in('id', batch)
-          .eq('ingestion_status', 'indexed');
+          .eq('ingestion_status', 'indexed')
+          .limit(1, { referencedTable: 'document_chunks' });
         if (result.error) databaseError(result.error);
         rows.push(...((result.data ?? []) as CatalogDocumentVersionRow[]));
       }

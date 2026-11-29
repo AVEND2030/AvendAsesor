@@ -41,10 +41,12 @@ describe("citas del modelo", () => {
 });
 
 describe("singleCitedSource", () => {
-  const source = (rank: number, documentVersionId?: string) =>
+  const source = (rank: number, documentVersionId?: string, page = 1) =>
     ({
       documentVersionId,
       id: `00000000-0000-4000-8000-00000000000${rank}`,
+      pageEnd: page,
+      pageStart: page,
       rank,
     }) as Parameters<typeof singleCitedSource>[1][number];
   const versionA = "33333333-3333-4333-8333-333333333331";
@@ -59,6 +61,27 @@ describe("singleCitedSource", () => {
   it("no agrupa citas de documentos distintos", () => {
     const sources = [source(1, versionA), source(2, versionB)];
     expect(singleCitedSource("Uno [1]. Dos [2].", sources)).toBeUndefined();
+  });
+
+  it("conserva el número de cada cita de una versión que aporta páginas distintas", () => {
+    const sources = [source(1, versionA, 11), source(2, versionA, 27)];
+    expect(singleCitedSource("Uno [1]. Dos [2].", sources)).toBeUndefined();
+  });
+
+  it("distingue secciones de Word y no consolida ubicaciones desconocidas", () => {
+    const mimeType =
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    const first = { ...source(1, versionA), mimeType };
+    const second = { ...source(2, versionA), mimeType };
+    expect(
+      singleCitedSource("Uno [1]. Dos [2].", [first, second]),
+    ).toBeUndefined();
+    expect(
+      singleCitedSource("Uno [1]. Dos [2].", [
+        { ...first, sectionTitle: "Requisitos" },
+        { ...second, sectionTitle: "Plazos" },
+      ]),
+    ).toBeUndefined();
   });
 
   it("solo cuenta lo citado: una fuente disponible pero no citada no impide agrupar", () => {
@@ -294,13 +317,8 @@ describe("ChatSources", () => {
         "Páginas 11, 27, 36 de 64 del PDF · Sin sección o artículo identificado",
       ),
     ).toBeVisible();
-    expect(document.getElementById("fuente-m-referencias-2")).toHaveAttribute(
-      "tabindex",
-      "-1",
-    );
-    expect(document.getElementById("fuente-m-referencias-5")).toHaveTextContent(
-      "Fuente 5 incluida en esta referencia",
-    );
+    expect(document.getElementById("fuente-m-referencias-2")).toHaveTextContent("[2]");
+    expect(document.getElementById("fuente-m-referencias-5")).toHaveTextContent("[5]");
     expect(
       screen.getByRole("link", {
         name: "Abrir fuente [1]: Norma técnica sobre el proceso de encargatura (se abre en una pestaña nueva)",
@@ -308,6 +326,18 @@ describe("ChatSources", () => {
     ).toHaveAttribute(
       "href",
       "/api/chat/sources/11111111-1111-4111-8111-111111111111/download?pagina=36",
+    );
+    expect(
+      screen.getByRole("link", { name: /Abrir fuente \[2\]/u }),
+    ).toHaveAttribute(
+      "href",
+      "/api/chat/sources/22222222-2222-4222-8222-222222222222/download?pagina=11",
+    );
+    expect(
+      screen.getByRole("link", { name: /Abrir fuente \[5\]/u }),
+    ).toHaveAttribute(
+      "href",
+      "/api/chat/sources/55555555-5555-4555-8555-555555555555/download?pagina=27",
     );
   });
 
@@ -798,7 +828,7 @@ describe("ChatSources", () => {
     expect(screen.queryByText(/Páginas 1–2 del PDF/u)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Abrir fuente/u })).toHaveAttribute(
       "href",
-      "/api/chat/sources/faq-word-source/download?pagina=1",
+      "/api/chat/sources/faq-word-source/download",
     );
   });
 

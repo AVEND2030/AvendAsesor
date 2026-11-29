@@ -82,6 +82,28 @@ function readZipEntry(archive: Buffer, wantedName: string): string {
 }
 
 describe("orientation binary builders", () => {
+  it("conserva la página del fragmento citado al consolidar la versión en la ficha", async () => {
+    const first = { ...content.sources[0]!, documentVersionId: "version-uno" };
+    const binary = await buildOrientationDocx({
+      ...content,
+      answer: "El requisito figura en el segundo fragmento. [2]",
+      sources: [
+        first,
+        {
+          ...first,
+          id: "otro-fragmento",
+          pageEnd: 11,
+          pageStart: 11,
+          rank: 2,
+        },
+      ],
+    });
+    const documentXml = readZipEntry(binary, "word/document.xml");
+    expect(documentXml).toContain("[2] Ley de Reforma Magisterial");
+    expect(documentXml).toContain("página 11");
+    expect(documentXml).not.toContain("página 33");
+  });
+
   it("creates a non-empty OOXML DOCX package with the expected ZIP signature", async () => {
     const binary = await buildOrientationDocx(content);
     const documentXml = readZipEntry(binary, "word/document.xml");
