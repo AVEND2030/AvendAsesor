@@ -41,7 +41,10 @@ import { exactDocumentReferencesIn } from '../rag/legal-reference';
 import { formatSalaryBulletsAsTable } from '../rag/salary-table-format';
 import { buildExtractiveSalaryAnswer } from '../rag/salary-extractive-answer';
 import { buildTeachingHoursDecisionAnswer } from '../rag/teaching-hours-answer';
-import { isTeacherRequirementsQuestion } from '../rag/teacher-requirements-retrieval';
+import {
+  isTeacherRequirementsQuestion,
+  requirementsClarificationFor,
+} from '../rag/teacher-requirements-retrieval';
 import { isRemovalQuestion } from '../rag/removal-retrieval';
 import {
   verifiedRemovalAnswer,
@@ -2389,12 +2392,27 @@ export class ChatService {
         // de sus extractos sea aplicable al caso. No se muestran citas ni
         // fuentes hasta que la persona precise la condición que permite
         // responder.
+        const directReferences = exactDocumentReferencesIn(effectiveQuestion);
+        const ambiguityReferences = directReferences.length
+          ? directReferences
+          : forceContext
+            ? (priorUserQuestions
+                .filter((prior) => isTeacherRequirementsQuestion(prior))
+                .reverse()
+                .map(exactDocumentReferencesIn)
+                .find((references) => references.length > 0) ?? [])
+            : [];
         const contextualClarification =
           causalClarificationFor(effectiveQuestion, retrieval.sources) ??
           salaryClarificationFor(
             salaryQuestion,
             retrieval.sources,
             personalSalary,
+          ) ??
+          requirementsClarificationFor(
+            effectiveQuestion,
+            retrieval.sources,
+            ambiguityReferences,
           );
         const message =
           contextualClarification?.message ??
