@@ -72,7 +72,7 @@ function prepareExportEvidence(
   return {
     answer: text,
     consolidatedRank: consolidated.rank,
-    sources: uniqueDocumentSources(sources),
+    sources: uniqueDocumentSources([consolidated, ...sources]),
   };
 }
 

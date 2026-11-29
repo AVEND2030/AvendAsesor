@@ -208,9 +208,11 @@ export function createOrientationDocumentContent(
 
 export function describeOrientationSource(source: ChatSource): string {
   const pages =
-    source.pageStart === source.pageEnd
-      ? `página ${source.pageStart}`
-      : `páginas ${source.pageStart}–${source.pageEnd}`;
+    source.mimeType == null || source.mimeType === "application/pdf"
+      ? source.pageStart === source.pageEnd
+        ? `página ${source.pageStart}`
+        : `páginas ${source.pageStart}–${source.pageEnd}`
+      : null;
   const article = source.articleReference
     ? /^art(?:ículo|iculo)?\.?(?:\s|$)/i.test(source.articleReference)
       ? source.articleReference
@@ -239,11 +241,13 @@ export function describeOrientationSource(source: ChatSource): string {
         ? "reemplazada / sin vigencia (solo antecedente histórico)"
         : "archivada (antecedente histórico)";
 
-  const suffix = details.length ? `, ${details.join(", ")}` : "";
+  const location =
+    [pages, ...details].filter(Boolean).join(", ") || "fragmento del documento";
+  const suffix = `, ${location}`;
   const closing = /[.!?…]$/u.test(suffix) ? "" : ".";
 
   return sanitizeDocumentText(
-    `[${source.rank}] ${source.documentTitle} (${situation}), versión ${source.versionNumber}, ${pages}${suffix}${closing}`,
+    `[${source.rank}] ${source.documentTitle} (${situation}), versión ${source.versionNumber}${suffix}${closing}`,
   );
 }
 

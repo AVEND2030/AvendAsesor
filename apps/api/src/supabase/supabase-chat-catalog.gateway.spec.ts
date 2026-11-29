@@ -5,7 +5,7 @@ import type { SupabaseServerClient } from './supabase.server-client';
 type Rows = Record<string, unknown>[];
 type QueryCall = { args: unknown[]; method: string; table: string };
 
-/** Cliente mínimo: cada tabla responde sus filas sin importar los filtros. */
+/** Simula paginación y la relación interna con la versión de cada fragmento. */
 function fakeClient(
   tables: Record<string, Rows>,
   failing?: string,
@@ -14,6 +14,7 @@ function fakeClient(
   return {
     from(table: string) {
       let selectedRange: [number, number] | null = null;
+      let requiresChunk = false;
       const chain: Record<string, unknown> = {};
       for (const method of [
         'select',
@@ -30,6 +31,9 @@ function fakeClient(
           if (method === 'range') {
             selectedRange = [args[0] as number, args[1] as number];
           }
+          if (method === 'select' && table === 'document_versions') {
+            requiresChunk = String(args[0]).includes('!inner(');
+          }
           return chain;
         };
       }
@@ -37,7 +41,15 @@ function fakeClient(
         if (failing === table) {
           return resolve({ data: null, error: { message: 'down' } });
         }
-        const rows = tables[table] ?? [];
+        const rows = (tables[table] ?? []).filter(
+          (row) =>
+            !requiresChunk ||
+            (tables.document_chunks ?? []).some(
+              (chunk) =>
+                chunk.document_version_id === row.id &&
+                chunk.document_id === row.document_id,
+            ),
+        );
         const data = selectedRange
           ? rows.slice(selectedRange[0], selectedRange[1] + 1)
           : rows;
@@ -50,9 +62,21 @@ function fakeClient(
 
 const baseTables: Record<string, Rows> = {
   document_chunks: [
-    { document_id: 'd1', section_title: 'Funciones' },
-    { document_id: 'd1', section_title: 'Funciones' },
-    { document_id: 'd1', section_title: 'Perfil del cargo' },
+    {
+      document_id: 'd1',
+      document_version_id: 'v1',
+      section_title: 'Funciones',
+    },
+    {
+      document_id: 'd1',
+      document_version_id: 'v1',
+      section_title: 'Funciones',
+    },
+    {
+      document_id: 'd1',
+      document_version_id: 'v1',
+      section_title: 'Perfil del cargo',
+    },
   ],
   document_modules: [
     { document_id: 'd1', module_id: 'sub' },
@@ -63,12 +87,14 @@ const baseTables: Record<string, Rows> = {
   document_versions: [
     {
       id: 'v1',
+      document_id: 'd1',
       mime_type: 'application/pdf',
       original_file_name: 'ley-a.pdf',
       page_count: 12,
     },
     {
       id: 'v2',
+      document_id: 'd2',
       mime_type: 'application/pdf',
       original_file_name: 'ley-b.pdf',
       page_count: 8,
@@ -141,6 +167,95 @@ const baseTables: Record<string, Rows> = {
 };
 
 describe('SupabaseChatCatalogGatewayAdapter', () => {
+  it('excluye la versión aprobada sin fragmentos aunque otra versión del mismo documento sí los tenga', async () => {
+    const calls: QueryCall[] = [];
+    const adapter = new SupabaseChatCatalogGatewayAdapter(
+      fakeClient(
+        {
+          ...baseTables,
+          document_chunks: [
+            {
+              document_id: 'd1',
+              document_version_id: 'v0',
+              section_title: null,
+            },
+          ],
+          document_versions: [
+            { ...baseTables.document_versions[0], id: 'v0' },
+            ...baseTables.document_versions,
+          ],
+        },
+        undefined,
+        calls,
+      ),
+    );
+
+    await expect(adapter.listAvailableDocuments()).resolves.toEqual([]);
+    expect(calls).toContainEqual({
+      args: [
+        'id, mime_type, original_file_name, page_count, document_chunks!document_chunks_version_belongs_to_document_fkey!inner(id)',
+      ],
+      method: 'select',
+      table: 'document_versions',
+    });
+    expect(calls).toContainEqual({
+      args: [1, { referencedTable: 'document_chunks' }],
+      method: 'limit',
+      table: 'document_versions',
+    });
+  });
+
+  it('excluye por sí sola una versión aprobada e indexada sin fragmentos en módulo activo', async () => {
+    const adapter = new SupabaseChatCatalogGatewayAdapter(
+      fakeClient({
+        document_chunks: [],
+        document_modules: [{ document_id: 'd4', module_id: 'root' }],
+        document_versions: [
+          {
+            id: 'v4',
+            document_id: 'd4',
+            ingestion_status: 'indexed',
+            mime_type: 'application/pdf',
+            original_file_name: 'ley-d.pdf',
+            page_count: 4,
+          },
+        ],
+        documents: [
+          {
+            approved_version_id: 'v4',
+            document_type: 'LEY',
+            id: 'd4',
+            issuance_year: null,
+            metadata: {},
+            resolution_number: null,
+            title: 'Ley D sin fragmentos',
+          },
+        ],
+        modules: [baseTables.modules[0]],
+      }),
+    );
+
+    await expect(adapter.listAvailableDocuments()).resolves.toEqual([]);
+  });
+
+  it('conserva una versión con fragmentos aunque no tengan sección', async () => {
+    const adapter = new SupabaseChatCatalogGatewayAdapter(
+      fakeClient({
+        ...baseTables,
+        document_chunks: [
+          { document_id: 'd1', document_version_id: 'v1', section_title: null },
+        ],
+      }),
+    );
+    const documents = await adapter.listAvailableDocuments();
+    expect(
+      documents.map(({ versionId, sectionTitles }) => [
+        versionId,
+        sectionTitles,
+      ]),
+    ).toEqual([['v1', []]]);
+  });
+
   it('ofrece solo lo que el RAG puede citar: indexado, no demo y en un módulo activo', async () => {
     const adapter = new SupabaseChatCatalogGatewayAdapter(
       fakeClient(baseTables),
@@ -178,12 +293,17 @@ describe('SupabaseChatCatalogGatewayAdapter', () => {
     const adapter = new SupabaseChatCatalogGatewayAdapter(
       fakeClient(
         {
-          document_chunks: [],
+          document_chunks: documents.map((document) => ({
+            document_id: document.id,
+            document_version_id: document.approved_version_id,
+            section_title: null,
+          })),
           document_modules: documents.map((document) => ({
             document_id: document.id,
             module_id: 'root',
           })),
           document_versions: documents.map((document) => ({
+            document_id: document.id,
             id: document.approved_version_id,
             mime_type: 'application/pdf',
             original_file_name: `${document.id}.pdf`,
