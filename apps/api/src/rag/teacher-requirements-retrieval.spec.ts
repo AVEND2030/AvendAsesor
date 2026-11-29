@@ -73,14 +73,18 @@ describe('requisitos para ser docente', () => {
     ];
 
     it('ofrece una sola pregunta con las tres acepciones sin citas ni cifras', () => {
-      const message = requirementsClarificationFor(question, sources, [])?.message;
+      const message = requirementsClarificationFor(
+        question,
+        sources,
+        [],
+      )?.message;
       expect(message).toContain('formación docente');
       expect(message).toContain('contratación docente');
       expect(message).toContain('Carrera Pública Magisterial');
       expect(message?.match(/\?/gu)).toHaveLength(1);
       expect(message).not.toMatch(/\[\d+\]|\b\d/u);
       expect(message).not.toMatch(/\b(?:art(?:iculo)?|numeral)\b/u);
-      expect(message).not.toContain(sources[0]!.chunkContent);
+      expect(message).not.toContain(sources[0].chunkContent);
     });
 
     it.each([
@@ -93,13 +97,13 @@ describe('requisitos para ser docente', () => {
     ])('reconoce la señal de otro trámite: %s', (tramite) => {
       const rival = chunk(`Anexo sobre ${tramite}.`, 'Otro trámite');
       expect(
-        requirementsClarificationFor(question, [sources[0]!, rival], []),
+        requirementsClarificationFor(question, [sources[0], rival], []),
       ).not.toBeNull();
     });
 
     it('no actúa si falta la señal de otro trámite', () => {
       expect(
-        requirementsClarificationFor(question, [sources[0]!], []),
+        requirementsClarificationFor(question, [sources[0]], []),
       ).toBeNull();
     });
 

@@ -69,7 +69,9 @@ export function requirementsClarificationFor(
   if (STRUCTURAL_REFERENCE.test(normalizeSpanishText(question))) return null;
 
   const evidence = normalizeSpanishText(
-    sources.map((source) => `${source.documentTitle} ${source.chunkContent}`).join(' '),
+    sources
+      .map((source) => `${source.documentTitle} ${source.chunkContent}`)
+      .join(' '),
   );
   if (
     !REQUIREMENT_SOURCE_SIGNAL.test(evidence) ||

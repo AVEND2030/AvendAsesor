@@ -2916,7 +2916,9 @@ describe('ChatService', () => {
       question: '¿Qué se requiere para ser docente?',
     });
 
-    const clarification = events.find((event) => event.type === 'clarification');
+    const clarification = events.find(
+      (event) => event.type === 'clarification',
+    );
     if (!clarification || clarification.type !== 'clarification') {
       throw new Error('Expected a clarification event.');
     }
@@ -2943,7 +2945,9 @@ describe('ChatService', () => {
       question: '¿Qué se requiere para ser docente?',
     });
 
-    const clarification = events.find((event) => event.type === 'clarification');
+    const clarification = events.find(
+      (event) => event.type === 'clarification',
+    );
     if (!clarification || clarification.type !== 'clarification') {
       throw new Error('Expected a clarification event.');
     }
