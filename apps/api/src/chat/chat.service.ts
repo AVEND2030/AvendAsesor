@@ -36,6 +36,8 @@ import { exactDocumentReferencesIn } from '../rag/legal-reference';
 import { formatSalaryBulletsAsTable } from '../rag/salary-table-format';
 import { buildExtractiveSalaryAnswer } from '../rag/salary-extractive-answer';
 import { buildTeachingHoursDecisionAnswer } from '../rag/teaching-hours-answer';
+import { isTeacherRequirementsQuestion } from '../rag/teacher-requirements-retrieval';
+import { isRemovalQuestion } from '../rag/removal-retrieval';
 import {
   verifiedRemovalAnswer,
   verifiedTeacherRequirementsAnswer,
@@ -100,7 +102,10 @@ import {
   LIST_ITEM_LINE,
   assessClaimSupport,
   claimNumbersAppearInSources,
+  omitsCitedContinuation,
+  omitsCitedQualification,
   sourceSupportsClaim,
+  startsWithQualification,
 } from '../rag/claim-support';
 import {
   SUPABASE_CHAT_GATEWAY,
@@ -532,24 +537,40 @@ export function hasUnverifiedCitedClaim(
 /** Only explicit textual contradictions are a rejection, not an unknown paraphrase. */
 export function hasContradictedCitedClaim(
   answer: string,
-  sources: RetrievedChunk[],
+  sources: readonly RetrievedChunk[],
+  includeOmittedQualifications = false,
 ): boolean {
-  return answer
+  const claims = answer
     .split(/\n{2,}/gu)
     .flatMap(paragraphClaims)
-    .some(({ claim, blockCitations }) => {
+    .map(({ claim, blockCitations }) => {
       const ranks = citedIndexes(claim);
       const evidence = (ranks.length ? ranks : blockCitations)
         .map((rank) => sources[rank - 1])
         .filter((source): source is RetrievedChunk => Boolean(source));
-      const assessments = evidence.map((source) =>
-        assessClaimSupport(claim, source),
-      );
-      return (
-        !assessments.includes('supported') &&
-        assessments.includes('contradicted')
-      );
+      return { claim, evidence };
     });
+  return claims.some(({ claim, evidence }, index) => {
+    const following = claims[index + 1];
+    if (
+      includeOmittedQualifications &&
+      (evidence.some((source) =>
+        omitsCitedQualification(
+          claim,
+          source,
+          following?.evidence.includes(source) ? following.claim : undefined,
+        ),
+      ) ||
+        omitsCitedContinuation(claim, evidence, sources, following))
+    )
+      return true;
+    const assessments = evidence.map((source) =>
+      assessClaimSupport(claim, source),
+    );
+    return (
+      !assessments.includes('supported') && assessments.includes('contradicted')
+    );
+  });
 }
 
 /**
@@ -2406,10 +2427,38 @@ export class ChatService {
     // Paso 3: respuestas extractivas para requisitos docentes y remoción del
     // cargo. Solo se emiten si un fragmento verificado dice expresamente el
     // contenido; se rechaza la encargatura, que no regula ninguno de los dos.
-    const coverageAnswer = salaryProfileForTurn.isSalaryQuestion
-      ? null
-      : (verifiedTeacherRequirementsAnswer(effectiveQuestion, scopedSources) ??
-        verifiedRemovalAnswer(effectiveQuestion, scopedSources));
+    const requirementsQuestion =
+      isTeacherRequirementsQuestion(effectiveQuestion);
+    const needsCoverage =
+      !salaryProfileForTurn.isSalaryQuestion &&
+      (requirementsQuestion || isRemovalQuestion(effectiveQuestion));
+    const coverageSources =
+      needsCoverage && scopedSources.length > 1
+        ? await this.ragService.resolveCoverageOrdinals(
+            scopedSources,
+            input.abortSignal,
+          )
+        : scopedSources;
+    const coverageAnswer = needsCoverage
+      ? (requirementsQuestion
+          ? verifiedTeacherRequirementsAnswer
+          : verifiedRemovalAnswer)(effectiveQuestion, coverageSources)
+      : null;
+    if (needsCoverage && !coverageAnswer) {
+      yield* this.completeWithoutEvidence({
+        abortSignal: input.abortSignal,
+        conversationId: turn.conversationId,
+        faqMemory,
+        message: requirementsQuestion
+          ? 'Los pasajes disponibles no permiten confirmar los requisitos para el ámbito docente que consulta.'
+          : 'Los pasajes disponibles no permiten confirmar la medida ni las condiciones aplicables al cargo que consulta.',
+        retrievalScope,
+        topRelevanceScore: retrieval.topRelevanceScore,
+        userId: input.authorization.userId,
+        userMessageId: turn.userMessageId,
+      });
+      return;
+    }
     if (coverageAnswer) {
       if (input.abortSignal?.aborted) return;
       const coverageCitations = toCitationBundle(
@@ -2773,8 +2822,26 @@ export class ChatService {
     const truncated = cutByLength || finishReason === 'length';
     if (truncated) finalAnswer = `${finalAnswer}${truncationNote}`;
 
+    const citedSources = citedIndexes(finalAnswer)
+      .map((rank) => retrieval.sources[rank - 1])
+      .filter((source): source is RetrievedChunk => Boolean(source));
+    const hasRelatedContinuation = retrieval.sources.some(
+      (source) =>
+        startsWithQualification(source) &&
+        citedSources.some(
+          (rule) =>
+            rule.chunkId !== source.chunkId &&
+            rule.documentVersionId === source.documentVersionId,
+        ),
+    );
+    const validationSources = hasRelatedContinuation
+      ? await this.ragService.resolveCoverageOrdinals(
+          retrieval.sources,
+          input.abortSignal,
+        )
+      : retrieval.sources;
     if (
-      hasContradictedCitedClaim(finalAnswer, retrieval.sources) ||
+      hasContradictedCitedClaim(finalAnswer, validationSources, true) ||
       hasUnsupportedAdministrativeInference(effectiveQuestion, finalAnswer)
     ) {
       yield* this.completeWithoutEvidence({

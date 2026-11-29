@@ -14,12 +14,12 @@ import { normalizeSpanishText } from './text-normalization';
  */
 
 const REMOVAL_WORD =
-  /\b(?:remocion|remov(?:er|ido|ida|idos|idas|ieron)|remuev(?:en|e)|destitu(?:cion|ir|ido|ida)|cese|suspension|sancion(?:es|ada)?|separacion\s+del\s+cargo)\b/u;
+  /\b(?:remocion|remov(?:er|id[oa]s?|ieron)|remuev(?:en|e)|destitu(?:cion|ir|id[oa]s?)|expuls(?:ion|ad[oa]s?)|cese|suspension|sancion(?:es|ada)?|separacion\s+del\s+cargo)\b/u;
 const POSITION_HOLDER =
   /\b(?:director(?:a|es|as)?|docente|profesor(?:a|es|as)?|maestr[oa]|cargo|puesto)\b/u;
 /** Otros trámites que pueden mencionar sanciones/cese de paso. */
 const OTHER_PROCESS =
-  /\b(?:encargatura|encargado|exoneraci[oó]n|reasignaci[oó]n|destaque|renovaci[oó]n|contrataci[oó]n auxiliares?|nombramiento de auxiliar|racionalizaci[oó]n)\b/u;
+  /\b(?:encargatura|encargado|exoneraci[oó]n|reasignaci[oó]n|destaque|renovaci[oó]n|contrataci[oó]n auxiliares?|nombramiento de auxiliar|racionalizaci[oó]n|jubilacion|limite de edad|compensacion por tiempo de servicios|beneficios? por cese)\b/u;
 
 /** La pregunta pide las causales o el procedimiento de remoción del cargo. */
 export function isRemovalQuestion(question: string): boolean {

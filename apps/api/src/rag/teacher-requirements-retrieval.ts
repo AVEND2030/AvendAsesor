@@ -18,7 +18,7 @@ import { normalizeSpanishText } from './text-normalization';
 const REQUIREMENT_WORD =
   /\b(?:requisit[oa]s?|requiere|requieren|necesita|necesito|pide|piden|exige|exigen|condicion(?:es)?)\b/u;
 const TEACHER_ROLE =
-  /\b(?:docente|profesor(?:a|es|as)?|profe|maestr[oa]|educativ[oa]s?|licenciad[oa]\s+en\s+educaci[oó]n|cpms?|ense[nñ]ar|dar\s+clases)\b/u;
+  /\b(?:docentes?|profesor(?:a|es|as)?|profe|maestr[oa]s?|educativ[oa]s?|licenciad[oa]\s+en\s+educaci[oó]n|cpms?|carrera publica magisterial|ense[nñ]ar|dar\s+clases)\b/u;
 const BE_TEACHER =
   /\b(?:ser|para\s+ser|llegar\s+a\s+ser|ejercer\s+como|trabajar\s+como|dedicarse\s+a|postular\s+a\s+la|ense[nñ]ar|dar\s+clases)\b/u;
 /** Excluir requisitos de trámites concretos (contratación, auxiliares, etc.). */

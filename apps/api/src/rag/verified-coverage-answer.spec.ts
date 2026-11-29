@@ -32,6 +32,116 @@ const REQ_Q = '¿Qué se requiere para ser docente?';
 const REM_Q = '¿Cuándo un director es removido de su cargo?';
 
 describe('respuesta verificada de requisitos docentes', () => {
+  it.each([
+    [
+      '¿Qué necesito para ser docente en un colegio privado?',
+      'Para postular a la Carrera Pública Magisterial se requiere título de profesor de una universidad privada.',
+    ],
+    [
+      '¿Qué necesito para ser docente en una universidad pública?',
+      'Para ser docente en una universidad privada se requiere grado de maestro.',
+    ],
+    [
+      '¿Qué necesito para ser docente en un colegio privado?',
+      'Para ser docente en una universidad privada se requiere título de profesor.',
+    ],
+    [
+      '¿Qué se requiere para ser docente en una escuela pública?',
+      'A diferencia de la escuela pública, para ser docente se requiere constancia de inscripción en un registro privado.',
+    ],
+    [
+      '¿Qué se requiere para ser docente en una escuela pública?',
+      'Fuera de la escuela pública, para ser docente se requiere constancia de inscripción en un registro privado.',
+    ],
+    [
+      '¿Qué se requiere para ser docente en una escuela pública?',
+      'Para enseñar a aspirantes a docentes de escuela pública se requiere acreditar experiencia universitaria.',
+    ],
+    [
+      REQ_Q,
+      'Requisitos de ingreso para estudiantes. El postulante debe contar con título de profesor. Concurso público de ingreso a la escuela de posgrado.',
+    ],
+  ])(
+    'distingue nivel, sector y entidad que emite un título: %s',
+    (question, content) => {
+      expect(
+        verifiedTeacherRequirementsAnswer(question, [chunk(content)]),
+      ).toBeNull();
+    },
+  );
+  it('admite un requisito de experiencia expresamente ligado al puesto', () => {
+    const source = chunk(
+      'Para ser docente en un colegio privado se requiere acreditar dos años de experiencia en el aula.',
+    );
+    expect(
+      verifiedTeacherRequirementsAnswer(
+        '¿Qué se requiere para ser docente en un colegio privado?',
+        [source],
+      )?.sources,
+    ).toEqual([source]);
+  });
+  it('conserva un requisito universitario expreso aunque difiera de la titulación escolar', () => {
+    const source = chunk(
+      'Para ejercer como docente universitario se requiere grado de maestro en este supuesto.',
+    );
+    expect(
+      verifiedTeacherRequirementsAnswer(
+        '¿Qué se requiere para ser docente universitario?',
+        [source],
+      )?.sources,
+    ).toEqual([source]);
+  });
+  it('reconoce el ingreso a la carrera pública por su nombre completo', () => {
+    const source = chunk(
+      'Para postular a la Carrera Pública Magisterial se requiere título de profesor.',
+    );
+    expect(
+      verifiedTeacherRequirementsAnswer(
+        '¿Qué necesito para postular a la Carrera Pública Magisterial?',
+        [source],
+      )?.sources,
+    ).toEqual([source]);
+  });
+  it('vincula una lista de requisitos con su encabezado normativo expreso', () => {
+    const source = chunk(
+      'Artículo 18. Requisitos para postular a la Carrera Pública Magisterial. a) Poseer título de profesor o de licenciado en educación.',
+    );
+    expect(
+      verifiedTeacherRequirementsAnswer(
+        '¿Qué requisitos debo cumplir para postular a la Carrera Pública Magisterial?',
+        [source],
+      )?.sources,
+    ).toEqual([source]);
+  });
+  it('distingue la institución que otorga el título del ámbito para ejercer', () => {
+    const source = chunk(
+      'Para postular a la Carrera Pública Magisterial se requiere título de profesor otorgado por una universidad privada.',
+    );
+    expect(
+      verifiedTeacherRequirementsAnswer(
+        '¿Qué necesito para ser docente en un colegio privado?',
+        [source],
+      ),
+    ).toBeNull();
+    expect(
+      verifiedTeacherRequirementsAnswer(
+        '¿Qué necesito para ser docente universitario?',
+        [source],
+      ),
+    ).toBeNull();
+  });
+
+  it('conserva una disposición que sí trata la docencia en el ámbito solicitado', () => {
+    const source = chunk(
+      'Para ser docente en un colegio privado se requiere título de profesor en el supuesto descrito.',
+    );
+    const result = verifiedTeacherRequirementsAnswer(
+      '¿Qué se requiere para ser docente en un colegio privado?',
+      [source],
+    );
+    expect(result?.answer).toContain(source.chunkContent);
+    expect(result?.sources).toEqual([source]);
+  });
   it('responde con el Art. 18 cuando la pregunta y el fragmento coinciden', () => {
     const source = chunk(
       'Artículo 18. Requisitos para postular a la Carrera Pública Magisterial. Para participar en el concurso público de acceso a una plaza vacante se requiere: a) Poseer título de profesor o de licenciado en educación, otorgado por una institución de formación docente acreditada en el país o en el exterior.',
@@ -123,6 +233,79 @@ describe('robustez ante cambio de documento (paso 4)', () => {
 });
 
 describe('respuesta verificada de remoción del cargo', () => {
+  it.each([
+    [
+      '¿Pueden destituir a una directora de su cargo?',
+      'La destitución se aplica a los docentes contratados. La directora impone la sanción.',
+    ],
+    [
+      '¿Quién impone la destitución al docente?',
+      'La comisión regional impone la suspensión al docente. La destitución se regula en otro capítulo.',
+    ],
+    [
+      '¿Quién impone la destitución al director?',
+      'La UGEL impone la suspensión al director y la destitución al docente.',
+    ],
+  ])(
+    'asocia la medida, el destinatario y la competencia: %s',
+    (question, text) => {
+      expect(verifiedRemovalAnswer(question, [chunk(text)])).toBeNull();
+    },
+  );
+  it('distingue a quien impone la sanción de quien la recibe también en voz activa', () => {
+    const source = chunk(
+      'El personal administrativo recibe como sanción el cese temporal por falta grave. El director impone la medida.',
+    );
+    expect(verifiedRemovalAnswer(REM_Q, [source])).toBeNull();
+  });
+  it('admite una competencia expresa sin exigir una duración o medida', () => {
+    const source = chunk('La comisión regional impone la sanción al docente.');
+    expect(
+      verifiedRemovalAnswer('¿Qué autoridad impone una sanción al docente?', [
+        source,
+      ])?.sources,
+    ).toEqual([source]);
+  });
+  it('no traslada una medida contra el personal administrativo al director que la impone', () => {
+    const source = chunk(
+      'El director impone el cese temporal al personal administrativo por falta grave.',
+    );
+    expect(verifiedRemovalAnswer(REM_Q, [source])).toBeNull();
+  });
+  it('mantiene el cese por límite de edad en su propio procedimiento', () => {
+    const source = chunk(
+      'El cese temporal es una sanción aplicable por falta grave.',
+    );
+    expect(
+      verifiedRemovalAnswer(
+        '¿Cómo se calcula el beneficio por cese de un docente?',
+        [source],
+      ),
+    ).toBeNull();
+  });
+  it('conserva una excepción consecutiva de la misma versión y su cita', () => {
+    const general = {
+      ...chunk('El cese temporal es una sanción aplicable por falta grave.'),
+      chunkIndex: 4,
+    };
+    const exception = {
+      ...chunk('Se exceptúa de esta sanción a los directores en funciones.'),
+      chunkId: 'excepcion',
+      chunkIndex: 5,
+      pageStart: 7,
+      pageEnd: 7,
+    };
+    const other = { ...exception, documentVersionId: 'version-ajena' };
+    const result = verifiedRemovalAnswer(REM_Q, [other, exception, general]);
+    expect(result?.sources).toEqual([general, exception]);
+    expect(result?.answer).toContain(exception.chunkContent + '» [2]');
+    expect(
+      verifiedRemovalAnswer(REM_Q, [
+        general,
+        { ...exception, chunkIndex: undefined },
+      ]),
+    ).toBeNull();
+  });
   const sanciones = chunk(
     'Las sanciones son: a) Amonestación escrita. b) Suspensión en el cargo hasta por treinta (30) días sin goce de remuneraciones. c) Cese temporal en el cargo desde treinta y un (31) días hasta doce (12) meses. d) Destitución del servicio. Las sanciones de cese temporal y destitución se aplican previo proceso administrativo disciplinario.',
   );
