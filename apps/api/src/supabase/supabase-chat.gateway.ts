@@ -201,6 +201,9 @@ function parseConversationSnapshot(
 
   return {
     conversationId: expectedConversationId,
+    ...(typeof data.conversation.lastQuestion === 'string'
+      ? { lastQuestion: data.conversation.lastQuestion }
+      : {}),
     messages: parseConversationMessages(data),
     selectedModuleId: data.conversation.selectedModuleId,
   };

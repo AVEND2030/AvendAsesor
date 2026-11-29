@@ -19,6 +19,7 @@ import {
 } from './chat.service';
 import type { ChatHistoryGateway } from './chat-history.gateway';
 import { buildConversationalReply } from './intent/conversational-replies';
+import type { TurnInterpreter } from './turn-interpreter';
 
 /** Tope de la respuesta del modelo: se reserva espacio para el aviso de corte. */
 const ANSWER_CAP = MAX_RAG_ANSWER_CHARS - `\n\n${RAG_TRUNCATION_NOTE}`.length;
@@ -124,6 +125,300 @@ describe('ChatService', () => {
       configService as never,
       faqMemoryService as never,
     );
+  });
+
+  describe('comprensión conversacional antes de recuperar', () => {
+    const conversationId = '9c8b56af-6d0c-4fef-881e-7c00907540dd';
+    const interpret = jest.fn();
+    const getConversationSnapshot = jest.fn();
+
+    beforeEach(() => {
+      interpret.mockReset();
+      getConversationSnapshot.mockReset();
+      historyGateway.listActiveModules.mockResolvedValue([]);
+      ragService.retrieve.mockResolvedValue({
+        kind: 'no_evidence',
+        sources: [],
+        topRelevanceScore: 0,
+        resolvedModule: null,
+      });
+      service = new ChatService(
+        answerGateway,
+        { ...historyGateway, getConversationSnapshot },
+        ragService as never,
+        configService as never,
+        faqMemoryService as never,
+        undefined,
+        undefined,
+        { interpret } as unknown as TurnInterpreter,
+      );
+    });
+
+    it('sustituye el cargo, usa esa consulta en el tercer turno y corta el contexto al cambiar de tema', async () => {
+      const first = '¿Cuándo pueden destituir a un director?';
+      const second = '¿Y a un docente?';
+      const third = '¿Y por abandono?';
+      const secondEffective = '¿Cuándo pueden destituir a un docente?';
+      const thirdEffective =
+        '¿Cuándo pueden destituir a un docente por abandono?';
+      const independent =
+        '¿Qué piden para ingresar por primera vez a la docencia?';
+      let lastQuestion = first;
+      let literal = first;
+      historyGateway.beginTurn.mockImplementation(
+        (input: Parameters<ChatHistoryGateway['beginTurn']>[0]) => {
+          lastQuestion = input.effectiveQuestion ?? input.question;
+          literal = input.question;
+          return Promise.resolve({
+            conversationId,
+            userMessageId: 'user-message',
+          });
+        },
+      );
+      getConversationSnapshot.mockImplementation(() =>
+        Promise.resolve({
+          conversationId,
+          lastQuestion,
+          selectedModuleId: null,
+          messages: [
+            { role: 'user', content: literal },
+            {
+              role: 'assistant',
+              content: 'Texto anterior que no se usa como fuente.',
+            },
+          ],
+        }),
+      );
+      interpret
+        .mockResolvedValueOnce({ kind: 'follow_up', question: secondEffective })
+        .mockResolvedValueOnce({ kind: 'follow_up', question: thirdEffective });
+
+      await collect(service, { question: first });
+      await collect(service, { conversationId, question: second });
+      await collect(service, { conversationId, question: third });
+      await collect(service, { conversationId, question: independent });
+
+      expect(interpret.mock.calls).toEqual([
+        [first, second, undefined],
+        [secondEffective, third, undefined],
+      ]);
+      expect(
+        ragService.retrieve.mock.calls.map((call: unknown[]) =>
+          call.slice(0, 3),
+        ),
+      ).toEqual([
+        [first, null, []],
+        [secondEffective, null, []],
+        [thirdEffective, null, []],
+        [independent, null, []],
+      ]);
+      expect(historyGateway.beginTurn).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          question: second,
+          effectiveQuestion: secondEffective,
+        }),
+      );
+      expect(historyGateway.beginTurn).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          conversationId,
+          question: independent,
+          effectiveQuestion: null,
+        }),
+      );
+    });
+
+    it.each([
+      '¿Qué piden para el ingreso docente?',
+      '¿Y qué piden para el ingreso docente?',
+    ])(
+      'busca ingreso docente por sí mismo aunque el turno anterior fuera salarial: %s',
+      async (question) => {
+        getConversationSnapshot.mockResolvedValue({
+          conversationId,
+          lastQuestion: '¿Cuánto gana un director de 40 horas?',
+          selectedModuleId: null,
+          messages: [{ role: 'assistant', content: 'Salario S/ 3000  [1]' }],
+        });
+        await collect(service, { conversationId, question });
+        expect(interpret).not.toHaveBeenCalled();
+        expect(ragService.retrieve).toHaveBeenCalledWith(
+          question,
+          null,
+          [],
+          expect.objectContaining({ forceContext: false }),
+        );
+        const [completion] =
+          (historyGateway.completeTurn.mock.lastCall as
+            Parameters<ChatHistoryGateway['completeTurn']> | undefined) ?? [];
+        expect(completion?.replyRole).toBe('no_evidence');
+        expect(completion?.answer).not.toMatch(
+          /remuneración|sueldo|40 horas/iu,
+        );
+      },
+    );
+
+    it('conserva las declaraciones de la persona cuando responde una aclaración médica', async () => {
+      const previous = 'Me dieron descanso médico. ¿Qué documentos presento?';
+      const messages = [
+        { role: 'user' as const, content: previous },
+        { role: 'clarification' as const, content: '¿Cuál es tu cargo?' },
+      ];
+      getConversationSnapshot.mockResolvedValue({
+        conversationId,
+        selectedModuleId: null,
+        lastQuestion: previous,
+        messages,
+      });
+      historyGateway.getConversationContext.mockResolvedValue({
+        conversationId,
+        selectedModuleId: null,
+        messages,
+      });
+      await collect(service, { conversationId, question: 'Profesor' });
+      expect(interpret).not.toHaveBeenCalled();
+      expect(
+        (ragService.retrieve.mock.lastCall as unknown[] | undefined)?.[3],
+      ).toMatchObject({
+        medicalApplicability: { subject: 'self', regime: 'docente' },
+      });
+      const [recorded] =
+        (historyGateway.beginTurn.mock.lastCall as
+          Parameters<ChatHistoryGateway['beginTurn']> | undefined) ?? [];
+      expect(recorded).toMatchObject({
+        question: 'Profesor',
+        effectiveQuestion: `${previous} Profesor`,
+      });
+      const latestMessages = [
+        { role: 'user', content: 'Profesor' },
+        { role: 'assistant', content: 'Orientación anterior.' },
+      ];
+      getConversationSnapshot.mockResolvedValue({
+        conversationId,
+        selectedModuleId: null,
+        lastQuestion: recorded?.effectiveQuestion,
+        messages: latestMessages,
+      });
+      historyGateway.getConversationContext.mockResolvedValue({
+        conversationId,
+        selectedModuleId: null,
+        messages: [...messages, ...latestMessages],
+      });
+      await collect(service, { conversationId, question: '¿Y el plazo?' });
+      expect(interpret).not.toHaveBeenCalled();
+      expect(
+        (ragService.retrieve.mock.lastCall as unknown[] | undefined)?.[3],
+      ).toMatchObject({
+        medicalApplicability: { subject: 'self', regime: 'docente' },
+      });
+    });
+
+    it('conserva una jornada declarada como continuación salarial después de responder', async () => {
+      const previous = '¿Cuánto gana un docente?';
+      const messages = [
+        { role: 'user', content: previous },
+        {
+          role: 'assistant',
+          content: 'Orientación anterior sobre remuneración.',
+        },
+      ];
+      getConversationSnapshot.mockResolvedValue({
+        conversationId,
+        lastQuestion: previous,
+        selectedModuleId: null,
+        messages,
+      });
+      historyGateway.getConversationContext.mockResolvedValue({
+        conversationId,
+        selectedModuleId: null,
+        messages,
+      });
+      await collect(service, { conversationId, question: '30 horas' });
+      expect(interpret).not.toHaveBeenCalled();
+      expect(historyGateway.beginTurn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          conversationId,
+          question: '30 horas',
+          effectiveQuestion: `${previous} 30 horas`,
+        }),
+      );
+    });
+
+    it('pide precisar un seguimiento sin interpretar y conserva el módulo activo', async () => {
+      const selectedModuleId = source.moduleIds[0];
+      getConversationSnapshot.mockResolvedValue({
+        conversationId,
+        lastQuestion: '¿Cuándo pueden destituir a un director?',
+        selectedModuleId,
+        messages: [],
+      });
+      interpret.mockResolvedValue(null);
+      const events = await collect(service, {
+        conversationId,
+        question: '¿Y a un docente?',
+      });
+      expect(events.map((event) => event.type)).toEqual([
+        'conversation',
+        'clarification',
+        'done',
+      ]);
+      expect(historyGateway.beginTurn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          conversationId,
+          selectedModuleId,
+          question: '¿Y a un docente?',
+        }),
+      );
+      expect(ragService.retrieve).not.toHaveBeenCalled();
+      expect(answerGateway.generate).not.toHaveBeenCalled();
+    });
+
+    it('usa la misma consulta efectiva en la búsqueda y la generación con evidencia', async () => {
+      const previous = '¿Cómo se tramita la licencia por estudios?';
+      const followUp = '¿Y por motivos familiares?';
+      const question = '¿Cómo se tramita la licencia por motivos familiares?';
+      getConversationSnapshot.mockResolvedValue({
+        conversationId,
+        lastQuestion: previous,
+        selectedModuleId: null,
+        messages: [
+          {
+            role: 'assistant',
+            content: 'La licencia anterior cita una norma distinta.',
+          },
+        ],
+      });
+      interpret.mockResolvedValue({ kind: 'follow_up', question });
+      ragService.retrieve.mockResolvedValue({
+        kind: 'evidence',
+        sources: [source],
+        topRelevanceScore: 0.9,
+        resolvedModule: null,
+      });
+      answerGateway.generate.mockReturnValue(
+        (async function* () {
+          yield await Promise.resolve(`${source.chunkContent} [1]`);
+        })(),
+      );
+      const events = await collect(service, {
+        conversationId,
+        question: followUp,
+      });
+      expect(ragService.retrieve).toHaveBeenCalledWith(
+        question,
+        null,
+        [],
+        expect.any(Object),
+      );
+      expect(answerGateway.generate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          question,
+          conversationContext: [],
+          sources: [source],
+        }),
+      );
+      expect(events.map((event) => event.type)).toContain('token');
+    });
   });
 
   describe('fidelidad de la orientación que se emite y se guarda', () => {

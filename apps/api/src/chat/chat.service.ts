@@ -15,6 +15,11 @@ import {
 } from './catalog/chat-catalog.service';
 import type { AvailableDocument } from './catalog/chat-catalog.types';
 import { detectOverviewRequest, matchTopicModule } from './catalog/topic-match';
+import {
+  needsTurnAntecedent,
+  suppliesTurnDetail,
+  TurnInterpreter,
+} from './turn-interpreter';
 import type { AuthorizationContext } from '../authorization';
 import { FaqMemoryService } from '../learning/faq-memory.service';
 import type { AnswerGateway } from '../rag/answer.gateway';
@@ -68,6 +73,7 @@ import { hasStrongDomainSignal, hasTopicTerm } from '../rag/domain-lexicon';
 import {
   MAX_CHAT_CONTEXT_CHARS,
   MAX_CHAT_CONTEXT_MESSAGES,
+  MAX_CONTEXT_MESSAGE_CHARS,
   MAX_RAG_ADVISORY_CHARS,
   MAX_RAG_ANSWER_CHARS,
   MAX_RAG_SUMMARY_CHARS,
@@ -1029,7 +1035,6 @@ const MODULES_CACHE_MS = 2 * 60 * 1000;
 export class ChatService {
   private readonly logger = new Logger(ChatService.name);
   /** Pregunta salarial del turno en curso: solo afecta al texto de insuficiencia. */
-  private salaryFallbackQuestion: string | null = null;
   private modulesCache: {
     expiresAt: number;
     promise: Promise<ActiveChatModule[]>;
@@ -1046,6 +1051,7 @@ export class ChatService {
     @Optional()
     @Inject(SUPABASE_TEACHER_UPDATES_GATEWAY)
     private readonly teacherUpdates?: TeacherUpdatesGateway,
+    @Optional() private readonly turnInterpreter?: TurnInterpreter,
   ) {}
 
   /**
@@ -1290,11 +1296,7 @@ export class ChatService {
       // elección manda y no se reutiliza una propuesta del módulo anterior.
       acceptedQuestion = null;
     }
-    const effectiveQuestion = acceptedQuestion ?? question;
-    this.salaryFallbackQuestion = salaryQuestionProfile(effectiveQuestion)
-      .isSalaryQuestion
-      ? effectiveQuestion
-      : null;
+    let effectiveQuestion = acceptedQuestion ?? question;
 
     if (!acceptedQuestion && isAboutTheSystem(question)) {
       yield* this.answerAboutSystem({
@@ -1422,9 +1424,17 @@ export class ChatService {
       return;
     }
 
-    const faqMemory = this.faqMemoryService.prepare(
+    let faqMemory = this.faqMemoryService.prepare(
       acceptedQuestion ?? input.question,
     );
+    const withoutEvidence = (
+      completion: Parameters<ChatService['completeWithoutEvidence']>[0],
+    ) =>
+      this.completeWithoutEvidence({
+        ...completion,
+        salaryQuestion:
+          salaryQuestionProfile(effectiveQuestion).isSalaryQuestion,
+      });
 
     // Primera consulta sin tema ni módulo elegido: se pide precisar el trámite
     // antes de buscar (tantas interpretaciones como procesos).
@@ -1447,8 +1457,29 @@ export class ChatService {
     // responde en una conversación nueva, sin arrastrar el tema anterior.
     const explicitTopicChange =
       Boolean(input.conversationId) && announcesNewTopicWithSubject(question);
+    const interpretTurn =
+      this.turnInterpreter &&
+      !acceptedQuestion &&
+      !explicitTopicChange &&
+      !isAffirmativeFollowUpAnswer(question) &&
+      !refersToPreviouslyMentionedDocument(question) &&
+      !asksForEvidenceProvenance(question) &&
+      !sourceLocationRequestIn(question, { inConversation: true });
+    const semanticSnapshot =
+      interpretTurn &&
+      input.conversationId &&
+      this.historyGateway.getConversationSnapshot
+        ? await this.historyGateway
+            .getConversationSnapshot({
+              conversationId: input.conversationId,
+              limit: 2,
+              userId: input.authorization.userId,
+            })
+            .catch(() => null)
+        : null;
     const storedContext =
       prefetchedContext ??
+      semanticSnapshot ??
       (input.conversationId
         ? await this.historyGateway.getConversationContext({
             characterLimit: MAX_CHAT_CONTEXT_CHARS,
@@ -1515,20 +1546,6 @@ export class ChatService {
     // la entrada para decidir: un chat de módulo lo conserva desde el
     // historial y no debe degradarse a general.
     const generalChat = selectedModuleId === null;
-    const detectedIntent = generalChat
-      ? detectTopicIntent(effectiveQuestion)
-      : null;
-    // La intención de proceso no manda sobre una pregunta de cifra: la
-    // respuesta salarial ya combina la norma con la tabla y sus condiciones.
-    // La asignación por ruralidad es la excepción porque el pago es el tema.
-    let topicIntent =
-      detectedIntent &&
-      !(
-        salaryQuestionProfile(effectiveQuestion).isSalaryQuestion &&
-        detectedIntent.id !== 'rural-allocation'
-      )
-        ? detectedIntent
-        : null;
     const explanation = jornadaClarificationExplanation(
       question,
       conversationContext.at(-1),
@@ -1605,7 +1622,7 @@ export class ChatService {
         },
         type: 'conversation',
       };
-      yield* this.completeWithoutEvidence({
+      yield* withoutEvidence({
         abortSignal: input.abortSignal,
         conversationId: turn.conversationId,
         faqMemory,
@@ -1620,6 +1637,92 @@ export class ChatService {
       });
       return;
     }
+    let interpretedFollowUp = false;
+    let specializedAnchor: string | null = null;
+    if (interpretTurn && continuesConversation) {
+      const previous =
+        semanticSnapshot?.lastQuestion ||
+        conversationContext.findLast((message) => message.role === 'user')
+          ?.content;
+      const answersClarification =
+        conversationContext.at(-1)?.role === 'clarification';
+      const suppliesDetail = suppliesTurnDetail(question);
+      const needsContext =
+        needsTurnAntecedent(question) ||
+        (answersClarification && suppliesDetail);
+      const declaredFactors = salaryQuestionProfile(question);
+      const salaryDetail =
+        suppliesDetail &&
+        (answersClarification ||
+          declaredFactors.jornadaHours !== null ||
+          declaredFactors.scale !== null ||
+          declaredFactors.condition !== null ||
+          declaredFactors.role !== null);
+      // Estos resolutores conservan las declaraciones de varios turnos.
+      const specializedContinuation =
+        previous &&
+        ((isMedicalLeaveQuestion(previous) &&
+          (needsContext || suppliesDetail)) ||
+          (salaryDetail && salaryQuestionProfile(previous).isSalaryQuestion));
+      if (specializedContinuation) {
+        // El literal sigue siendo el mensaje visible. La próxima lectura
+        // conserva el tema aunque el último mensaje solo diga «Profesor».
+        specializedAnchor = `${previous} ${question}`.slice(
+          0,
+          MAX_CONTEXT_MESSAGE_CHARS,
+        );
+        if (semanticSnapshot && conversationId)
+          conversationContext = (
+            await this.historyGateway.getConversationContext({
+              characterLimit: MAX_CHAT_CONTEXT_CHARS,
+              conversationId,
+              messageLimit: MAX_CHAT_CONTEXT_MESSAGES,
+              userId: input.authorization.userId,
+            })
+          ).messages;
+      } else {
+        const interpretation =
+          needsContext && previous
+            ? await this.turnInterpreter?.interpret(
+                previous,
+                question,
+                input.abortSignal,
+              )
+            : null;
+        input.abortSignal?.throwIfAborted();
+        if (needsContext && interpretation?.kind !== 'follow_up') {
+          yield* this.askForTopic({
+            abortSignal: input.abortSignal,
+            conversationId,
+            faqMemory,
+            message:
+              '¿A qué trámite o situación te refieres? Indícame también el cargo o la condición, si cambia tu consulta.',
+            question: input.question,
+            selectedModuleId,
+            userId: input.authorization.userId,
+          });
+          return;
+        }
+        if (interpretation?.kind === 'follow_up') {
+          effectiveQuestion = interpretation.question;
+          interpretedFollowUp = true;
+          faqMemory = this.faqMemoryService.prepare(effectiveQuestion);
+        }
+        // El turno previo ya no es una fuente ni una entrada adicional.
+        conversationContext = [];
+      }
+    }
+    const detectedIntent = generalChat
+      ? detectTopicIntent(effectiveQuestion)
+      : null;
+    let topicIntent =
+      detectedIntent &&
+      !(
+        salaryQuestionProfile(effectiveQuestion).isSalaryQuestion &&
+        detectedIntent.id !== 'rural-allocation'
+      )
+        ? detectedIntent
+        : null;
     const priorUserQuestions = conversationContext
       .filter(
         (message, index) =>
@@ -1975,7 +2078,9 @@ export class ChatService {
       // "sí" literal, pero la pregunta efectiva es la que se responde y la que
       // debe aparecer en `last_question` y en la cola sin sustento.
       effectiveQuestion:
-        acceptedQuestion && !startedNewConversation ? effectiveQuestion : null,
+        (acceptedQuestion && !startedNewConversation) || interpretedFollowUp
+          ? effectiveQuestion
+          : specializedAnchor,
       selectedModuleId,
       userId: input.authorization.userId,
     });
@@ -2027,7 +2132,7 @@ export class ChatService {
       retrieval.kind === 'evidence' &&
       !crossModuleAnswer
     ) {
-      yield* this.completeWithoutEvidence({
+      yield* withoutEvidence({
         abortSignal: input.abortSignal,
         conversationId: turn.conversationId,
         faqMemory,
@@ -2147,7 +2252,7 @@ export class ChatService {
               )
           : null;
       if (!reviewed) {
-        yield* this.completeWithoutEvidence({
+        yield* withoutEvidence({
           abortSignal: input.abortSignal,
           conversationId: turn.conversationId,
           faqMemory,
@@ -2258,7 +2363,7 @@ export class ChatService {
           ? salaryInsufficiencyMessage()
           : buildConversationalReply('unrelated_no_evidence');
       }
-      yield* this.completeWithoutEvidence({
+      yield* withoutEvidence({
         abortSignal: input.abortSignal,
         conversationId: turn.conversationId,
         faqMemory,
@@ -2445,7 +2550,7 @@ export class ChatService {
           : verifiedRemovalAnswer)(effectiveQuestion, coverageSources)
       : null;
     if (needsCoverage && !coverageAnswer) {
-      yield* this.completeWithoutEvidence({
+      yield* withoutEvidence({
         abortSignal: input.abortSignal,
         conversationId: turn.conversationId,
         faqMemory,
@@ -2542,7 +2647,7 @@ export class ChatService {
     if (useExtractiveSalary) {
       if (input.abortSignal?.aborted) return;
       if (!extractiveSalary) {
-        yield* this.completeWithoutEvidence({
+        yield* withoutEvidence({
           abortSignal: input.abortSignal,
           conversationId: turn.conversationId,
           faqMemory,
@@ -2686,7 +2791,10 @@ export class ChatService {
       onFinish: (reason) => {
         finishReason = reason;
       },
-      question: acceptedQuestion ?? input.question,
+      question:
+        acceptedQuestion || interpretedFollowUp
+          ? effectiveQuestion
+          : input.question,
       sources: retrieval.sources,
       selectedModuleName,
       topicContext,
@@ -2776,7 +2884,7 @@ export class ChatService {
         };
         return;
       }
-      yield* this.completeWithoutEvidence({
+      yield* withoutEvidence({
         abortSignal: input.abortSignal,
         conversationId: turn.conversationId,
         faqMemory,
@@ -2844,7 +2952,7 @@ export class ChatService {
       hasContradictedCitedClaim(finalAnswer, validationSources, true) ||
       hasUnsupportedAdministrativeInference(effectiveQuestion, finalAnswer)
     ) {
-      yield* this.completeWithoutEvidence({
+      yield* withoutEvidence({
         abortSignal: input.abortSignal,
         conversationId: turn.conversationId,
         faqMemory,
@@ -3251,6 +3359,7 @@ export class ChatService {
     message?: string;
     modules?: ResolvedModule[];
     retrievalScope: RetrievalScope;
+    salaryQuestion?: boolean;
     topRelevanceScore: number | null;
     userId: string;
     userMessageId: string;
@@ -3258,7 +3367,7 @@ export class ChatService {
     const generic =
       !input.message || input.message.startsWith('Por ahora no encontré');
     const base =
-      generic && this.salaryFallbackQuestion
+      generic && input.salaryQuestion
         ? salaryInsufficiencyMessage()
         : (input.message ?? noEvidenceMessage(input.retrievalScope));
     const message = base;
@@ -3379,29 +3488,35 @@ export class ChatService {
     abortSignal?: AbortSignal;
     conversationId?: string | null;
     faqMemory: ReturnType<FaqMemoryService['prepare']>;
+    message?: string;
     question: string;
+    selectedModuleId?: string | null;
     userId: string;
   }): AsyncIterable<ChatStreamEvent> {
-    const modules = ((await this.activeTopics()) ?? []).slice(0, 8);
+    const selectedModuleId = input.selectedModuleId ?? null;
+    const modules = selectedModuleId
+      ? []
+      : ((await this.activeTopics()) ?? []).slice(0, 8);
     input.abortSignal?.throwIfAborted();
     const turn = await this.historyGateway.beginTurn({
       conversationId: input.conversationId ?? null,
       question: input.question,
-      selectedModuleId: null,
+      selectedModuleId,
       userId: input.userId,
     });
     yield {
       data: {
         conversationId: turn.conversationId,
-        moduleId: null,
+        moduleId: selectedModuleId,
         startedNewConversation: !input.conversationId,
         userMessageId: turn.userMessageId,
       },
       type: 'conversation',
     };
+    const clarification = input.message ?? RAG_TOPIC_CLARIFICATION_MESSAGE;
     const message = modules.length
-      ? `${RAG_TOPIC_CLARIFICATION_MESSAGE} También puedes elegir uno de estos temas.`
-      : RAG_TOPIC_CLARIFICATION_MESSAGE;
+      ? `${clarification} También puedes elegir uno de estos temas.`
+      : clarification;
     input.abortSignal?.throwIfAborted();
     const completed = await this.historyGateway.completeTurn({
       answer: message,

@@ -63,20 +63,29 @@ const DOCUMENT_NOMINAL_COORDINATION =
 const SALARY_VALUE_REQUEST =
   /\b(?:cuant[oa]s?|montos?|importes?|cifras?|calcul[a-z]*|gan(?:a[a-z]*|o)|cobr[a-z]*|percib[a-z]*|paga[a-z]*|paguen)\b/u;
 
+// «Ingreso» describe también el acceso a un puesto, proceso o institución.
+const ENTRY_DESTINATION =
+  /\bingresos?(?=\s+(?:al|a)\s+(?:(?:el|la|los|las|un|una)\s+)?(?:magisterio|carrera|colegio|escuela|universidad|docencia|aula|institucion|programa|proceso|cargo|puesto|servicio|sistema|educacion|concurso|funcion|trabajo)\b)/gu;
+const ENTRY_REQUIREMENTS =
+  /\b((?:requisitos?|condiciones|documentos|piden|exigen|solicitan|tramites?)\b[^.!?;:]{0,48}\b(?:para|de|del)\s+(?:el\s+)?)ingreso\b(?!\s+(?:mensual|anual|economico|monetario|bruto|neto))/gu;
+
 /**
  * Solo se excluye la cláusula de finalidad. Las demás conservan sus señales
  * salariales aunque no usen un verbo de cobro («y el sueldo que recibe...»).
  * Estas coordinaciones nominales del título no son un segundo pedido.
  */
 function salaryRequestText(text: string): string {
+  const salaryText = text
+    .replace(ENTRY_DESTINATION, '')
+    .replace(ENTRY_REQUIREMENTS, '$1');
   if (
-    !DOCUMENT_PURPOSE_REQUEST.test(text) ||
-    SALARY_VALUE_REQUEST.test(text) ||
-    AMOUNT_PATTERN.test(text)
+    !DOCUMENT_PURPOSE_REQUEST.test(salaryText) ||
+    SALARY_VALUE_REQUEST.test(salaryText) ||
+    AMOUNT_PATTERN.test(salaryText)
   ) {
-    return text;
+    return salaryText;
   }
-  return text
+  return salaryText
     .replace(
       DOCUMENT_NOMINAL_COORDINATION,
       (match: string, head: string, next: string) =>

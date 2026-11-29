@@ -30,6 +30,8 @@ export interface ChatConversationContext {
 
 export interface ChatConversationSnapshot {
   conversationId: string;
+  /** Última consulta efectiva, que puede diferir de lo escrito en el mensaje visible. */
+  lastQuestion?: string;
   messages: ChatContextMessage[];
   selectedModuleId: string | null;
 }
@@ -82,7 +84,7 @@ export interface ChatHistoryGateway {
   beginTurn(input: {
     conversationId: string | null;
     question: string;
-    /** Pregunta efectiva cuando la persona aceptó una propuesta con "sí". */
+    /** Pregunta efectiva resuelta para persistir junto al mensaje literal. */
     effectiveQuestion?: string | null;
     selectedModuleId: string | null;
     userId: string;
