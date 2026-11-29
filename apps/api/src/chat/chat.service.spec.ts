@@ -2823,6 +2823,137 @@ describe('ChatService', () => {
     });
   });
 
+  it('acota I3 a formación, contratación o ingreso sin citas ni cifras', async () => {
+    ragService.retrieve.mockResolvedValue({
+      kind: 'ambiguous',
+      modules: [
+        { id: source.moduleIds[0], name: 'Ley y reglamento' },
+        { id: 'module-2', name: 'Encargatura docente' },
+      ],
+      sources: [
+        {
+          ...source,
+          chunkContent:
+            'Se requiere título de profesor para postular a la Carrera Pública Magisterial.',
+          documentTitle: 'Ley N 29944, Ley de Reforma Magisterial',
+        },
+        {
+          ...source,
+          chunkContent: 'Anexo sobre la encargatura docente.',
+          documentTitle: 'Encargatura docente',
+        },
+      ],
+      topRelevanceScore: 0.9,
+    });
+
+    const events = await collect(service, {
+      question: '¿Qué se requiere para ser docente?',
+    });
+
+    expect(events.map((event) => event.type)).toEqual([
+      'conversation',
+      'clarification',
+      'done',
+    ]);
+    const clarification = events[1];
+    if (!clarification || clarification.type !== 'clarification') {
+      throw new Error('Expected a clarification event.');
+    }
+    expect(clarification.data.message).toContain('formación docente');
+    expect(clarification.data.message).toContain('contratación docente');
+    expect(clarification.data.message).toContain('Carrera Pública Magisterial');
+    expect(clarification.data.message.match(/\?/gu)).toHaveLength(1);
+    expect(clarification.data.message).not.toMatch(/\[\d+\]|\b\d/u);
+    expect(answerGateway.generate).not.toHaveBeenCalled();
+    const completionCalls = historyGateway.completeTurn.mock.calls as Array<
+      [Parameters<ChatHistoryGateway['completeTurn']>[0]]
+    >;
+    expect(completionCalls[0]?.[0]).toMatchObject({
+      replyRole: 'clarification',
+      unansweredReason: 'ambiguous_request',
+      sources: [],
+    });
+  });
+
+  const ambiguousRequirementsRetrieval = {
+    kind: 'ambiguous' as const,
+    modules: [
+      { id: 'module-1', name: 'Ley y reglamento' },
+      { id: 'module-2', name: 'Encargatura docente' },
+    ],
+    sources: [
+      {
+        ...source,
+        chunkContent:
+          'Se requiere título de profesor para postular a la Carrera Pública Magisterial.',
+        documentTitle: 'Ley N 29944, Ley de Reforma Magisterial',
+      },
+      {
+        ...source,
+        chunkContent: 'Anexo sobre la encargatura docente.',
+        documentTitle: 'Encargatura docente',
+      },
+    ],
+    topRelevanceScore: 0.9,
+  };
+
+  it('no aplica I3 cuando el hilo trae una referencia exacta pertinente', async () => {
+    historyGateway.getConversationContext.mockResolvedValue({
+      conversationId: '9c8b56af-6d0c-4fef-881e-7c00907540dd',
+      selectedModuleId: null,
+      messages: [
+        {
+          role: 'user',
+          content: 'Según la Ley 29944, ¿qué se requiere para ser docente?',
+        },
+        { role: 'clarification', content: '¿Qué trámite deseas consultar?' },
+      ],
+    });
+    ragService.retrieve.mockResolvedValue(ambiguousRequirementsRetrieval);
+
+    const events = await collect(service, {
+      conversationId: '9c8b56af-6d0c-4fef-881e-7c00907540dd',
+      question: '¿Qué se requiere para ser docente?',
+    });
+
+    const clarification = events.find(
+      (event) => event.type === 'clarification',
+    );
+    if (!clarification || clarification.type !== 'clarification') {
+      throw new Error('Expected a clarification event.');
+    }
+    expect(clarification.data.message).toContain('identificar el trámite');
+    expect(clarification.data.message).not.toContain('formación docente');
+  });
+
+  it('aplica I3 aunque el hilo traiga una referencia de otro asunto', async () => {
+    historyGateway.getConversationContext.mockResolvedValue({
+      conversationId: '9c8b56af-6d0c-4fef-881e-7c00907540dd',
+      selectedModuleId: null,
+      messages: [
+        {
+          role: 'user',
+          content: 'Según la Ley 29944, ¿cuánto gana un docente?',
+        },
+        { role: 'clarification', content: '¿Qué trámite deseas consultar?' },
+      ],
+    });
+    ragService.retrieve.mockResolvedValue(ambiguousRequirementsRetrieval);
+
+    const events = await collect(service, {
+      conversationId: '9c8b56af-6d0c-4fef-881e-7c00907540dd',
+      question: '¿Qué se requiere para ser docente?',
+    });
+
+    const clarification = events.find(
+      (event) => event.type === 'clarification',
+    );
+    if (!clarification || clarification.type !== 'clarification') {
+      throw new Error('Expected a clarification event.');
+    }
+    expect(clarification.data.message).toContain('formación docente');
+  });
+
   it('pide un único dato en una ambigüedad salarial sin acumular condiciones', async () => {
     ragService.retrieve.mockResolvedValue({
       kind: 'ambiguous',
