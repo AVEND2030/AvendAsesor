@@ -214,6 +214,7 @@ describe('SupabaseChatCatalogGatewayAdapter', () => {
           {
             id: 'v4',
             document_id: 'd4',
+            ingestion_status: 'indexed',
             mime_type: 'application/pdf',
             original_file_name: 'ley-d.pdf',
             page_count: 4,
