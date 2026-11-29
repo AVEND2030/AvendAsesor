@@ -192,10 +192,49 @@ describe('SupabaseChatCatalogGatewayAdapter', () => {
 
     await expect(adapter.listAvailableDocuments()).resolves.toEqual([]);
     expect(calls).toContainEqual({
+      args: [
+        'id, mime_type, original_file_name, page_count, document_chunks!document_chunks_version_belongs_to_document_fkey!inner(id)',
+      ],
+      method: 'select',
+      table: 'document_versions',
+    });
+    expect(calls).toContainEqual({
       args: [1, { referencedTable: 'document_chunks' }],
       method: 'limit',
       table: 'document_versions',
     });
+  });
+
+  it('excluye por sí sola una versión aprobada e indexada sin fragmentos en módulo activo', async () => {
+    const adapter = new SupabaseChatCatalogGatewayAdapter(
+      fakeClient({
+        document_chunks: [],
+        document_modules: [{ document_id: 'd4', module_id: 'root' }],
+        document_versions: [
+          {
+            id: 'v4',
+            document_id: 'd4',
+            mime_type: 'application/pdf',
+            original_file_name: 'ley-d.pdf',
+            page_count: 4,
+          },
+        ],
+        documents: [
+          {
+            approved_version_id: 'v4',
+            document_type: 'LEY',
+            id: 'd4',
+            issuance_year: null,
+            metadata: {},
+            resolution_number: null,
+            title: 'Ley D sin fragmentos',
+          },
+        ],
+        modules: [baseTables.modules[0]],
+      }),
+    );
+
+    await expect(adapter.listAvailableDocuments()).resolves.toEqual([]);
   });
 
   it('conserva una versión con fragmentos aunque no tengan sección', async () => {
