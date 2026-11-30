@@ -32,6 +32,7 @@ import {
   isDirectRemunerationEvidence,
   isRuralAllocationQuestion,
 } from './remuneration-retrieval';
+import { isTeacherRequirementsQuestion } from './teacher-requirements-retrieval';
 import { normalizeSpanishText } from './text-normalization';
 import type { MedicalLeaveApplicability } from './medical-leave-applicability';
 import {
@@ -264,6 +265,31 @@ export function detectTopicIntent(question: string): TopicIntent | null {
     return INTENTS['position-classifier'];
   }
   return null;
+}
+
+/**
+ * Par de intenciones que una pregunta compara de forma explícita. Se limita al
+ * destaque y la reasignación que `detectTopicIntent` ya deja abiertos (L210-222);
+ * usa solo COMPARISON_CUE, no COMPARISON_CUE_EXTENDED, porque «ventajas» o
+ * «recomiendan» abrirían remoción, licencia o requisitos.
+ */
+export function comparisonTopicIntents(question: string): TopicIntent[] {
+  const text = normalizeSpanishText(question);
+  if (
+    !isTemporaryPlacementQuestion(question) ||
+    !isReassignmentQuestion(question)
+  )
+    return [];
+  if (
+    NEGATED_PREFERENCE.test(text) ||
+    isMedicalLeaveQuestion(question) ||
+    isDisciplinaryQuestion(question) ||
+    isTeacherRequirementsQuestion(question)
+  )
+    return [];
+  if (!COMPARISON_CUE.test(text)) return [];
+  if (NEGATED_EQUIVALENCE.test(text) && PREFERENCE_CUE.test(text)) return [];
+  return [INTENTS['temporary-placement'], INTENTS.reassignment];
 }
 
 /**

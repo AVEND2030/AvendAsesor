@@ -52,6 +52,7 @@ import {
   RAG_ROUTING_SCORE_MARGIN,
   RAG_SCHEDULE_CHUNKS_PER_VERSION,
   RAG_SCHEDULE_SEMANTIC_FLOOR,
+  RAG_COMPARISON_SCORE_MARGIN,
   RAG_SOURCE_SCORE_MARGIN,
   RAG_TOPIC_SWITCH_SCORE_MARGIN,
 } from './rag.constants';
@@ -117,7 +118,11 @@ import {
   isDirectTeachingPositionEvidence,
   teachingPositionEvidenceQueries,
 } from './teaching-position-retrieval';
-import { isTopicIntentEvidence, type TopicIntent } from './topic-intent';
+import {
+  comparisonTopicIntents,
+  isTopicIntentEvidence,
+  type TopicIntent,
+} from './topic-intent';
 import {
   isDirectTemporaryPlacementEvidence,
   temporaryPlacementQueries,
@@ -622,6 +627,10 @@ function relevantSources(
           isDirectAuxiliaryEvidence(question, source),
       )
     : [];
+  const comparisonIntents = question ? comparisonTopicIntents(question) : [];
+  const comparisonPool = comparisonIntents.length
+    ? withinScoreMargin(ranked, RAG_COMPARISON_SCORE_MARGIN)
+    : [];
   const eligible = prepareDelivery(
     uniqueSources([
       ...withinScoreMargin(ranked, scoreMargin),
@@ -666,6 +675,23 @@ function relevantSources(
     if (selected.length === limit) {
       return withSalaryRuleContext(selected, sources, question);
     }
+  }
+
+  // En comparaciones explícitas, cada intención necesita una fuente propia.
+  // El pozo es la banda acotada de comparación, nunca `direct`, y se comparte
+  // el registro de selección para no duplicar versión ni fragmento.
+  for (const intent of comparisonIntents) {
+    if (selected.length === limit) break;
+    const candidate = comparisonPool.find(
+      (source) =>
+        !selectedChunks.has(source.chunkId) &&
+        !selectedDocuments.has(source.documentVersionId) &&
+        isTopicIntentEvidence(intent, question ?? '', source),
+    );
+    if (!candidate) continue;
+    selected.push(candidate);
+    selectedChunks.add(candidate.chunkId);
+    selectedDocuments.add(candidate.documentVersionId);
   }
 
   for (const source of eligible) {
