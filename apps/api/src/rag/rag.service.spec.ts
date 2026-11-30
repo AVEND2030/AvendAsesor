@@ -3186,6 +3186,288 @@ describe('reserva comparativa CD-07 (banco congelado 2026-11-05)', () => {
   });
 });
 
+/**
+ * Banco con la traza real de producción del 2026-11-30 (diagnóstico
+ * `comparison_probe` id 27). A diferencia del banco de 2026-11-05, aquí la
+ * figura nombrada NO es la mejor puntuada: la norma de reasignación y permuta
+ * ocupa las diez primeras plazas (0.783 … 0.738) y la de destaque puntúa 0.529
+ * y 0.506, fuera de la banda de 0.2 y fuera del cálculo de la ruta.
+ *
+ * Los módulos también son los reales: «Destaque» y «Reasignación docente» son
+ * submódulos hermanos de «Contratación y desplazamientos», así que atribuir la
+ * evidencia a uno solo descarta la otra figura.
+ */
+describe('comparación de figuras con la traza real de producción (2026-11-30)', () => {
+  const ROOT = 'root-contratacion-desplazamientos';
+  const REASSIGNMENT_MODULE = 'submodulo-reasignacion-docente';
+  const DESTAQUE_MODULE = 'submodulo-destaque';
+  const LEGAL_ROOT = 'root-ley-y-reglamento';
+
+  const question =
+    '¿En qué se diferencian destaque, reasignación y permuta? No sé cuál es temporal.';
+
+  const embeddings = { embed: jest.fn() };
+  const gateway = { search: jest.fn(), searchExactReferences: jest.fn() };
+  const service = new RagService(embeddings, gateway, {
+    get: jest.fn((key: string) => (key === 'RAG_MATCH_COUNT' ? 5 : 0.7)),
+  } as never);
+
+  function productionChunk(input: {
+    chunkId: string;
+    title: string;
+    body: string;
+    semanticScore: number;
+    rootModuleId: string;
+    submoduleId: string | null;
+    submoduleName: string;
+    sectionTitle?: string;
+  }): RetrievedChunk {
+    return {
+      ...source,
+      articleReference: null,
+      chunkContent: input.body,
+      chunkId: input.chunkId,
+      documentId: `doc-${input.chunkId}`,
+      documentSituation: 'current',
+      documentTitle: input.title,
+      documentVersionId: `version-${input.chunkId}`,
+      lexicalScore: 0,
+      // `module_ids` de la RPC es la raíz (`coalesce(parent.id, module.id)`),
+      // no el submódulo: banco fiel a la tabla real.
+      moduleIds: [input.rootModuleId],
+      moduleNames: [
+        input.rootModuleId === LEGAL_ROOT
+          ? 'Ley y reglamento'
+          : 'Contratación y desplazamientos',
+      ],
+      moduleAssociations: [
+        {
+          rootModuleId: input.rootModuleId,
+          rootModuleName:
+            input.rootModuleId === LEGAL_ROOT
+              ? 'Ley y reglamento'
+              : 'Contratación y desplazamientos',
+          submoduleId: input.submoduleId,
+          submoduleName: input.submoduleId ? input.submoduleName : null,
+        },
+      ],
+      numeralReference: null,
+      sectionTitle: input.sectionTitle ?? null,
+      semanticScore: input.semanticScore,
+    };
+  }
+
+  const reassignmentScores = [
+    0.783, 0.775, 0.76, 0.756, 0.755, 0.753, 0.749, 0.74, 0.738, 0.737,
+  ];
+
+  function traceSources(): RetrievedChunk[] {
+    return [
+      ...reassignmentScores.map((score, index) =>
+        productionChunk({
+          chunkId: `reasignacion-${index}`,
+          title: 'Norma técnica de la reasignación y permuta docente 2026',
+          body: `Numeral ${index + 1}. La reasignación es el desplazamiento del profesor por interés personal o unidad familiar.`,
+          semanticScore: score,
+          rootModuleId: ROOT,
+          submoduleId: REASSIGNMENT_MODULE,
+          submoduleName: 'Reasignación docente',
+        }),
+      ),
+      productionChunk({
+        chunkId: 'reglamento-0',
+        title:
+          'Decreto Supremo N 004-2013-ED, Reglamento de la Ley de Reforma Magisterial',
+        body: 'Artículo 5. El reglamento desarrolla la Ley de Reforma Magisterial.',
+        semanticScore: 0.766,
+        rootModuleId: LEGAL_ROOT,
+        submoduleId: null,
+        submoduleName: 'Reglamento de la Ley de Reforma Magisterial',
+      }),
+      productionChunk({
+        chunkId: 'destaque-0',
+        title: 'Norma técnica del destaque 2026',
+        body: 'Numeral 4.1. El destaque es el desplazamiento temporal del profesor a una plaza de otra institución educativa por necesidad del servicio.',
+        semanticScore: 0.529,
+        rootModuleId: ROOT,
+        submoduleId: DESTAQUE_MODULE,
+        submoduleName: 'Destaque',
+      }),
+      productionChunk({
+        chunkId: 'destaque-1',
+        title: 'Norma técnica del destaque 2026',
+        body: 'Numeral 5.2. Los requisitos del destaque se verifican en la institución educativa de origen antes del desplazamiento.',
+        semanticScore: 0.506,
+        rootModuleId: ROOT,
+        submoduleId: DESTAQUE_MODULE,
+        submoduleName: 'Destaque',
+      }),
+      productionChunk({
+        chunkId: 'reglamento-1',
+        title:
+          'Decreto Supremo N 004-2013-ED, Reglamento de la Ley de Reforma Magisterial',
+        body: 'Artículo 6. Son derechos del profesor los reconocidos por la ley.',
+        semanticScore: 0.511,
+        rootModuleId: LEGAL_ROOT,
+        submoduleId: null,
+        submoduleName: 'Reglamento de la Ley de Reforma Magisterial',
+      }),
+      productionChunk({
+        chunkId: 'reglamento-2',
+        title:
+          'Decreto Supremo N 004-2013-ED, Reglamento de la Ley de Reforma Magisterial',
+        body: 'Artículo 7. El profesor contratado se rige por las disposiciones del reglamento.',
+        semanticScore: 0.503,
+        rootModuleId: LEGAL_ROOT,
+        submoduleId: null,
+        submoduleName: 'Reglamento de la Ley de Reforma Magisterial',
+      }),
+    ];
+  }
+
+  function serviceWithTrace(sources = traceSources()) {
+    embeddings.embed.mockResolvedValue(sources.map(() => vector(0.2)));
+    gateway.search.mockResolvedValue(sources);
+    return service;
+  }
+
+  it('entrega la norma de destaque junto a la de reasignación', async () => {
+    const result = await serviceWithTrace().retrieve(question, null);
+    if (result.kind !== 'evidence') {
+      throw new Error(`Expected evidence, got ${result.kind}`);
+    }
+    expect(result.sources).toHaveLength(5);
+    expect(
+      result.sources.some(
+        (item) => item.documentTitle === 'Norma técnica del destaque 2026',
+      ),
+    ).toBe(true);
+    expect(
+      result.sources.some((item) =>
+        item.documentTitle.includes('reasignación'),
+      ),
+    ).toBe(true);
+    expect(new Set(result.sources.map((item) => item.chunkId)).size).toBe(
+      result.sources.length,
+    );
+  });
+
+  it('contraprueba: por puntaje puro el destaque no entra', () => {
+    const ranked = [...traceSources()].sort(
+      (left, right) => right.semanticScore - left.semanticScore,
+    );
+    expect(
+      ranked
+        .slice(0, 5)
+        .some((item) => item.documentTitle.includes('destaque')),
+    ).toBe(false);
+    expect(
+      ranked.slice(0, 5).every((item) => item.semanticScore >= 0.583),
+    ).toBe(true);
+  });
+
+  it('prefiere el fragmento que desarrolla la figura sobre el cronograma', async () => {
+    const sources = traceSources();
+    // Un cronograma de destaque puntúa por encima de la norma: su título acredita
+    // la figura, pero su cuerpo no la desarrolla, así que no debe ocupar la
+    // plaza reservada.
+    sources.push(
+      productionChunk({
+        chunkId: 'cronograma-0',
+        title: 'Aprobación del cronograma de destaque 2026',
+        body: 'ACTIVIDADES RESPONSABLES INICIO FIN Presentación de solicitudes 13.01.2026 14.01.2026.',
+        semanticScore: 0.561,
+        rootModuleId: ROOT,
+        submoduleId: DESTAQUE_MODULE,
+        submoduleName: 'Destaque',
+      }),
+    );
+    const result = await serviceWithTrace(sources).retrieve(question, null);
+    if (result.kind !== 'evidence') {
+      throw new Error(`Expected evidence, got ${result.kind}`);
+    }
+    expect(
+      result.sources.some(
+        (item) => item.documentTitle === 'Norma técnica del destaque 2026',
+      ),
+    ).toBe(true);
+    expect(
+      result.sources.some((item) =>
+        item.documentTitle.includes('cronograma de destaque'),
+      ),
+    ).toBe(false);
+  });
+
+  it('también prefiere el cuerpo de la reasignación sobre su cronograma', async () => {
+    // Banco aislado: ninguna de las dos fuentes de reasignación entra por la
+    // banda (0.58 y 0.55 frente a 0.783 − 0.2 = 0.583), así que la única vía de
+    // entrada es la plaza reservada. Sin la preferencia por el cuerpo, el
+    // cronograma (mejor puntuado) se la llevaría.
+    const sources = [
+      productionChunk({
+        chunkId: 'reasignacion-norma',
+        title: 'Norma técnica de la reasignación y permuta docente 2026',
+        body: 'Numeral 4.1. La reasignación es el desplazamiento del profesor por unidad familiar.',
+        semanticScore: 0.55,
+        rootModuleId: ROOT,
+        submoduleId: REASSIGNMENT_MODULE,
+        submoduleName: 'Reasignación docente',
+      }),
+      productionChunk({
+        chunkId: 'cronograma-reasignacion',
+        title: 'Aprobación del cronograma de reasignación docente 2026',
+        body: 'ACTIVIDADES RESPONSABLES INICIO FIN Presentación de solicitudes 12.01.2026 20.01.2026.',
+        semanticScore: 0.58,
+        rootModuleId: ROOT,
+        submoduleId: REASSIGNMENT_MODULE,
+        submoduleName: 'Reasignación docente',
+      }),
+      productionChunk({
+        chunkId: 'destaque-0',
+        title: 'Norma técnica del destaque 2026',
+        body: 'Numeral 4.1. El destaque es el desplazamiento temporal del profesor por necesidad del servicio.',
+        semanticScore: 0.783,
+        rootModuleId: ROOT,
+        submoduleId: DESTAQUE_MODULE,
+        submoduleName: 'Destaque',
+      }),
+    ];
+    const result = await serviceWithTrace(sources).retrieve(question, null);
+    if (result.kind !== 'evidence') {
+      throw new Error(`Expected evidence, got ${result.kind}`);
+    }
+    expect(
+      result.sources.some((item) =>
+        item.documentTitle.includes('cronograma de reasignación'),
+      ),
+    ).toBe(false);
+    expect(
+      result.sources.some((item) =>
+        item.chunkId.startsWith('reasignacion-norma'),
+      ),
+    ).toBe(true);
+  });
+
+  it('una consulta de una sola figura no cambia por la reserva comparativa', async () => {
+    const sources = traceSources().filter(
+      (item) => !item.documentTitle.includes('reasignación'),
+    );
+    const result = await serviceWithTrace(sources).retrieve(
+      '¿Qué es el destaque?',
+      null,
+    );
+    if (result.kind !== 'evidence') {
+      throw new Error(`Expected evidence, got ${result.kind}`);
+    }
+    expect(comparisonTopicIntents('¿Qué es el destaque?')).toEqual([]);
+    expect(
+      result.sources.every(
+        (item) => !item.documentTitle.includes('reasignación'),
+      ),
+    ).toBe(true);
+  });
+});
+
 describe('RagService - preguntas por fechas', () => {
   // Redacción real del sello SINAD (expediente y clave anonimizados) pegada a
   // la tabla del cronograma, como la extrae el PDF del oficio del destaque.

@@ -125,6 +125,7 @@ import {
 } from './topic-intent';
 import {
   isDirectTemporaryPlacementEvidence,
+  namesTemporaryPlacementProcess,
   temporaryPlacementQueries,
 } from './temporary-placement-retrieval';
 import {
@@ -604,6 +605,25 @@ function withSalaryRuleContext(
 }
 
 /**
+ * Un fragmento desarrolla la figura en su cuerpo y no solo en el título del
+ * documento. Los cronogramas y anexos llevan el nombre del proceso en el título
+ * sin desarrollarlo, y `isTopicIntentEvidence` los acepta por ese título; cuando
+ * existe un fragmento que sí lo trata, la plaza reservada es para él.
+ */
+function namesFigureInBody(
+  intent: TopicIntent,
+  source: RetrievedChunk,
+): boolean {
+  if (intent.id === 'temporary-placement')
+    return namesTemporaryPlacementProcess(source);
+  if (intent.id === 'reassignment')
+    return /\breasignacion(?:es)?\b/u.test(
+      normalizeSpanishText(source.chunkContent),
+    );
+  return true;
+}
+
+/**
  * Evidencia que se entrega al modelo y al usuario: dentro de la banda de
  * relevancia, consolidada por documento (una referencia visible por versión,
  * salvo que otra ubicación aporte algo materialmente distinto) y en orden
@@ -629,7 +649,19 @@ function relevantSources(
     : [];
   const comparisonIntents = question ? comparisonTopicIntents(question) : [];
   const comparisonPool = comparisonIntents.length
-    ? withinScoreMargin(ranked, RAG_COMPARISON_SCORE_MARGIN)
+    ? uniqueSources([
+        ...withinScoreMargin(ranked, RAG_COMPARISON_SCORE_MARGIN),
+        // Una figura nombrada en la pregunta no puede quedar fuera del pozo por
+        // puntuación: la banda protege contra coincidencias de vocabulario, no
+        // contra la norma que el propio turno nombra. En CD-07 la norma de
+        // destaque puntúa 0.529 frente a 0.783 de la de reasignación y quedaba
+        // fuera por 0.054, así que la reserva nunca encontraba su figura.
+        ...ranked.filter((source) =>
+          comparisonIntents.some((intent) =>
+            isTopicIntentEvidence(intent, question ?? '', source),
+          ),
+        ),
+      ])
     : [];
   const eligible = prepareDelivery(
     uniqueSources([
@@ -682,12 +714,19 @@ function relevantSources(
   // el registro de selección para no duplicar versión ni fragmento.
   for (const intent of comparisonIntents) {
     if (selected.length === limit) break;
-    const candidate = comparisonPool.find(
+    const candidates = comparisonPool.filter(
       (source) =>
         !selectedChunks.has(source.chunkId) &&
         !selectedDocuments.has(source.documentVersionId) &&
         isTopicIntentEvidence(intent, question ?? '', source),
     );
+    // El título de una norma basta para acreditar la figura, pero un anexo o un
+    // cronograma lo llevan en el título sin desarrollar el trámite. Cuando
+    // existe un fragmento que sí nombra el proceso en su cuerpo, la plaza
+    // reservada es para él.
+    const candidate =
+      candidates.find((source) => namesFigureInBody(intent, source)) ??
+      candidates[0];
     if (!candidate) continue;
     selected.push(candidate);
     selectedChunks.add(candidate.chunkId);
