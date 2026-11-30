@@ -107,6 +107,7 @@ import {
   withoutCitations,
 } from '../rag/citations';
 import { placeBlockCitations } from '../rag/block-citations';
+import { cleanTruncatedAnswer } from '../rag/truncated-answer';
 import {
   LIST_ITEM_LINE,
   assessClaimSupport,
@@ -2946,7 +2947,19 @@ export class ChatService {
       ? formatSalaryBulletsAsTable(normalizedAnswer)
       : placedAnswer;
     const truncated = cutByLength || finishReason === 'length';
-    if (truncated) finalAnswer = `${finalAnswer}${truncationNote}`;
+    if (truncated) {
+      // El corte por caracteres ya respeta su tope exacto (M6). El corte del
+      // proveedor puede dejar media palabra o un numeral a medias, así que se
+      // cierra en el último límite legítimo. El panorama salarial ya se
+      // formateó como tabla y se conserva íntegro.
+      finalAnswer = `${
+        !cutByLength
+          ? cleanTruncatedAnswer(finalAnswer, {
+              isSalaryQuestion: salaryProfile.isSalaryQuestion,
+            })
+          : finalAnswer
+      }${truncationNote}`;
+    }
 
     const citedSources = citedIndexes(finalAnswer)
       .map((rank) => retrieval.sources[rank - 1])
@@ -3047,19 +3060,16 @@ export class ChatService {
       return;
     }
     // La calidad se evalúa sobre la respuesta, sin el aviso de corte (que no
-    // lleva citas y marcaría toda respuesta cortada para revisión).
+    // lleva citas y marcaría toda respuesta cortada para revisión) y sin la
+    // cola incompleta que pudo dejar el proveedor.
     const reviewAnswer = truncated
       ? finalAnswer.slice(0, -truncationNote.length)
       : finalAnswer;
-    const lastCompleteSentence = Math.max(
-      reviewAnswer.lastIndexOf('.'),
-      reviewAnswer.lastIndexOf('!'),
-      reviewAnswer.lastIndexOf('?'),
-      reviewAnswer.lastIndexOf(']'),
-    );
     const citationQuality = evaluateAnswerCitationQualityDetails(
-      truncated && lastCompleteSentence > 0
-        ? reviewAnswer.slice(0, lastCompleteSentence + 1)
+      truncated
+        ? cleanTruncatedAnswer(reviewAnswer, {
+            isSalaryQuestion: salaryProfile.isSalaryQuestion,
+          })
         : reviewAnswer,
       retrieval.sources,
       { reviewUnverified: true },

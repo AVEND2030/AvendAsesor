@@ -12,9 +12,17 @@ export const MAX_RAG_ANSWER_CHARS = 20_000;
 /** Nota fija cuando la respuesta se corta por su extensión (tope de tokens o de caracteres). */
 export const RAG_TRUNCATION_NOTE =
   '(La respuesta se acortó por su extensión. Si necesitas más detalle, pregúntame por un punto específico).';
-/** Tope de tokens de salida del proveedor: acota coste/latencia y mantiene la
- * respuesta muy por debajo de MAX_RAG_ANSWER_CHARS (evita el corte por longitud). */
-export const MAX_RAG_ANSWER_TOKENS = 1_500;
+/**
+ * Tope de tokens de salida del proveedor: acota coste/latencia y mantiene la
+ * respuesta por debajo de MAX_RAG_ANSWER_CHARS.
+ *
+ * La campaña F1/F2 del 2026-11-30 midió cortes con `finish_reason = 'length'`
+ * en 2 de 9 respuestas con 1500 tokens, aunque el texto visible ocupaba
+ * ~420-520 tokens: el resto del presupuesto no llegó como contenido emitido.
+ * 3000 deja holgura sobre ese consumo oculto (~1340) sin acercarse al tope de
+ * 20 000 caracteres. Ver `truncated-answer.ts` para el cierre limpio.
+ */
+export const MAX_RAG_ANSWER_TOKENS = 3_000;
 /** Orientación general (modo asesor): breve y acotada. */
 export const MAX_RAG_ADVISORY_TOKENS = 600;
 export const MAX_RAG_ADVISORY_CHARS = 4_000;

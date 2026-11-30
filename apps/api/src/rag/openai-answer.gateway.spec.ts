@@ -1,4 +1,4 @@
-import { ServiceUnavailableException } from '@nestjs/common';
+import { Logger, ServiceUnavailableException } from '@nestjs/common';
 
 const mockCreate = jest.fn();
 const mockOpenAi = jest.fn().mockImplementation(() => ({
@@ -74,8 +74,9 @@ describe('OpenAiAnswerGateway', () => {
       expect.objectContaining({
         model: 'gpt-4o-mini',
         stream: true,
+        stream_options: { include_usage: true },
         temperature: 0,
-        max_tokens: 1_500,
+        max_tokens: 3_000,
       }),
       expect.any(Object),
     );
@@ -168,6 +169,79 @@ describe('OpenAiAnswerGateway', () => {
 
     expect(tokens).toEqual(['Respuesta']);
     expect(onFinish).toHaveBeenCalledWith('length');
+  });
+
+  describe('consumo del proveedor cuando la respuesta se corta', () => {
+    const usage = {
+      completion_tokens: 1234,
+      completion_tokens_details: { reasoning_tokens: 987 },
+      prompt_tokens: 800,
+      total_tokens: 2034,
+    };
+
+    function gateway() {
+      return new OpenAiAnswerGateway({
+        get: jest.fn((key: string) =>
+          key === 'OPENAI_API_KEY' ? 'test-key' : 'gpt-4o-mini',
+        ),
+      } as never);
+    }
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('registra el consumo del fragmento final sin opciones (forma OpenAI)', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      mockCreate.mockResolvedValue({
+        async *[Symbol.asyncIterator]() {
+          await Promise.resolve();
+          yield { choices: [{ delta: { content: 'Respuesta' } }] };
+          yield { choices: [{ delta: {}, finish_reason: 'length' }] };
+          yield { choices: [], usage };
+        },
+      });
+
+      await collect(gateway());
+
+      expect(warn).toHaveBeenCalledTimes(1);
+      const message = String(warn.mock.calls[0]?.[0]);
+      expect(message).toContain('gpt-4o-mini');
+      expect(message).toContain('1234');
+      expect(message).toContain('987');
+    });
+
+    it('registra el consumo aunque el fragmento final repita el motivo (forma OpenRouter)', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      mockCreate.mockResolvedValue({
+        async *[Symbol.asyncIterator]() {
+          await Promise.resolve();
+          yield { choices: [{ delta: { content: 'Respuesta' } }] };
+          yield {
+            choices: [{ delta: { content: '' }, finish_reason: 'length' }],
+            usage,
+          };
+        },
+      });
+
+      await collect(gateway());
+
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]?.[0])).toContain('1234');
+    });
+
+    it('no registra consumo cuando la respuesta termina normalmente', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      mockCreate.mockResolvedValue({
+        async *[Symbol.asyncIterator]() {
+          await Promise.resolve();
+          yield { choices: [{ delta: { content: 'Respuesta' } }] };
+          yield { choices: [{ delta: {}, finish_reason: 'stop' }] };
+        },
+      });
+
+      await collect(gateway());
+
+      expect(warn).not.toHaveBeenCalled();
+    });
   });
 
   it('falls back to the paid model only when the primary provider fails technically', async () => {

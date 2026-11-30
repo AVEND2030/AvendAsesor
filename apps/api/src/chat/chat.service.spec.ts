@@ -3528,6 +3528,45 @@ describe('ChatService', () => {
     );
   });
 
+  it('cierra el corte del proveedor en el último cierre válido y no deja numerales a medias', async () => {
+    ragService.retrieve.mockResolvedValue({
+      kind: 'evidence',
+      sources: [source],
+      topRelevanceScore: 0.9,
+    });
+    answerGateway.generate.mockImplementation(
+      (input: { onFinish?: (reason: string) => void }) => ({
+        async *[Symbol.asyncIterator]() {
+          await Promise.resolve();
+          yield 'Según la norma técnica de reasignación y permuta, las causales son el interés personal y la unidad familiar (numeral 4.1.10). [1]\n\n';
+          yield 'La reasignación exige un plazo de cinco (5) días hábiles (numeral 11.3.17';
+          input.onFinish?.('length');
+        },
+      }),
+    );
+
+    const events = await collect(service, {
+      question: '¿Cuáles son las causales de la reasignación docente?',
+    });
+
+    const streamed = events
+      .filter((event) => event.type === 'token')
+      .map((event) => event.data.text)
+      .join('');
+    const completionCalls = historyGateway.completeTurn.mock.calls as Array<
+      [Parameters<ChatHistoryGateway['completeTurn']>[0]]
+    >;
+    const completion = completionCalls[0]?.[0];
+
+    // Lo transmitido coincide con lo guardado y termina en el cierre legítimo.
+    expect(streamed).toBe(completion?.answer);
+    expect(streamed).toBe(
+      `Según la norma técnica de reasignación y permuta, las causales son el interés personal y la unidad familiar (numeral 4.1.10). [1]\n\n${RAG_TRUNCATION_NOTE}`,
+    );
+    // Sin el cierre limpio quedaría «(numeral 11.3», una referencia a medias.
+    expect(streamed).not.toContain('11.3');
+  });
+
   it('no coloca citas en una respuesta salarial', async () => {
     ragService.retrieve.mockResolvedValue({
       kind: 'evidence',
