@@ -419,6 +419,54 @@ describe('ChatService', () => {
       );
       expect(events.map((event) => event.type)).toContain('token');
     });
+
+    it('responde la comparación de figuras sin pedir la causal de la reasignación', async () => {
+      // E9/CD-07: la aclaración de causales solo corresponde a requisitos y
+      // plazos; una comparación explícita de figuras se responde con sus normas.
+      const placementSource = {
+        ...source,
+        chunkContent:
+          'El destaque es un desplazamiento temporal del profesor nombrado a otra plaza por necesidad del servicio.',
+        chunkId: 'cd07-destaque',
+        documentTitle: 'Norma técnica del destaque 2026',
+        documentVersionId: 'cd07-destaque-version',
+        moduleNames: ['Contratación y desplazamientos'],
+        sectionTitle: 'Destaque',
+      };
+      const reassignmentSource = {
+        ...source,
+        chunkContent:
+          'La reasignación por salud, por emergencia o por unidad familiar se solicita según el cronograma vigente.',
+        chunkId: 'cd07-reasignacion',
+        documentTitle: 'Norma técnica de la reasignación y permuta docente',
+        documentVersionId: 'cd07-reasignacion-version',
+        moduleNames: ['Contratación y desplazamientos'],
+        sectionTitle: 'Reasignación',
+      };
+      ragService.retrieve.mockResolvedValue({
+        kind: 'evidence',
+        resolvedModule: null,
+        sources: [placementSource, reassignmentSource],
+        topRelevanceScore: 0.9,
+      });
+      answerGateway.generate.mockReturnValue(
+        (async function* () {
+          await Promise.resolve();
+          yield 'El destaque es temporal; la reasignación depende de una causal. [1][2]';
+        })(),
+      );
+
+      const events = await collect(service, {
+        question:
+          '¿En qué se diferencian destaque, reasignación y permuta? No sé cuál es temporal.',
+      });
+
+      expect(events.some((event) => event.type === 'clarification')).toBe(
+        false,
+      );
+      expect(events.some((event) => event.type === 'sources')).toBe(true);
+      expect(events.some((event) => event.type === 'token')).toBe(true);
+    });
   });
 
   describe('fidelidad de la orientación que se emite y se guarda', () => {

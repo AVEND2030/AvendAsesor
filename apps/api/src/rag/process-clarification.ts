@@ -1,4 +1,5 @@
 import type { RetrievedChunk } from './retrieval.gateway';
+import { requestsFigureComparison } from './figure-comparison';
 import { exactDocumentReferencesIn } from './legal-reference';
 import { normalizeSpanishText } from './text-normalization';
 
@@ -121,6 +122,11 @@ export function causalClarificationFor(
     REASSIGNMENT_DESTINATION.test(text)
   )
     return null;
+  // La comparación de dos figuras —«en qué se diferencian destaque y
+  // reasignación»— se responde con la comparación y sus normas; pedir la causal
+  // dejaría sin contestar lo que se preguntó y, además, el turno perdería las
+  // citas (E9/CD-07 de la auditoría integral de 2026-11-27).
+  if (requestsFigureComparison(text)) return null;
   if (causalsInQuestion(question).length) return null;
   // La identidad de la norma se responde con la norma; pedir la causal la
   // dejaría sin contestar. Un pedido de requisitos, plazos o documentos solo

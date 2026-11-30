@@ -33,6 +33,11 @@ import {
   isRuralAllocationQuestion,
 } from './remuneration-retrieval';
 import { isTeacherRequirementsQuestion } from './teacher-requirements-retrieval';
+import {
+  COMPARISON_CUE,
+  COMPARISON_CUE_EXTENDED,
+  requestsFigureComparison,
+} from './figure-comparison';
 import { normalizeSpanishText } from './text-normalization';
 import type { MedicalLeaveApplicability } from './medical-leave-applicability';
 import {
@@ -73,27 +78,9 @@ export interface TopicIntent {
   moduleName: string;
 }
 
-/**
- * Señales de comparación entre el destaque y la reasignación. Las dos normas
- * responden la comparación, así que la intención no elige una sola: «vs»,
- * «comparame», «es lo mismo», «cuál me recomiendas», «en qué se distinguen» y
- * las diferencias pedidas de cualquier forma.
- */
-const COMPARISON_CUE =
-  /\b(?:compar\p{L}*|diferencia(?:s|n|rse)?|en lugar de|en vez de|versus|vs|me conviene|conviene mas|mejor opcion|(?:es|son) lo mismo|compatibles?)\b|\bcual(?:es)?\b[^.?]{0,25}\b(?:conviene|es mejor|solicito|elijo|primero)\b/u;
-
 /** Preferencia negada: elige un proceso en lugar de compararlos. */
 const NEGATED_PREFERENCE =
   /\b(?:no|nunca)\s+(?:me\s+)?(?:conviene|interesa|sirve)\b/u;
-
-/**
- * Comparaciones que también se preguntan con otras palabras: «cuál es más
- * conveniente», «cuál me recomiendas», «en qué se distinguen», «cuál tiene más
- * ventajas». El alternante de «cuál» exige dos procesos nombrados en la misma
- * pregunta, así que no se dispara en una consulta de un solo tema.
- */
-const COMPARISON_CUE_EXTENDED =
-  /\b(?:recomiend\p{L}*|distingu\p{L}*|distingan|ventajas?|convenient\p{L}*)\b|\bcual(?:es)?\b[^.?]{0,40}\b(?:conviene|es mejor|recomiendas|ventajas|distinguen|solicito|elijo|primero)\b/u;
 
 /**
  * Negación de la equivalencia («no es lo mismo X que Y»). Compara, salvo que el
@@ -269,9 +256,10 @@ export function detectTopicIntent(question: string): TopicIntent | null {
 
 /**
  * Par de intenciones que una pregunta compara de forma explícita. Se limita al
- * destaque y la reasignación que `detectTopicIntent` ya deja abiertos (L210-222);
- * usa solo COMPARISON_CUE, no COMPARISON_CUE_EXTENDED, porque «ventajas» o
- * «recomiendan» abrirían remoción, licencia o requisitos.
+ * destaque y la reasignación que `detectTopicIntent` ya deja abiertos (L210-222) y
+ * usa exactamente la misma condición que la guarda de la aclaración de causales
+ * (`figure-comparison.ts`), para que el enrutamiento comparativo y esa guarda no
+ * puedan divergir: si el turno no se interrumpe con la causal, la reserva abre.
  */
 export function comparisonTopicIntents(question: string): TopicIntent[] {
   const text = normalizeSpanishText(question);
@@ -287,7 +275,7 @@ export function comparisonTopicIntents(question: string): TopicIntent[] {
     isTeacherRequirementsQuestion(question)
   )
     return [];
-  if (!COMPARISON_CUE.test(text)) return [];
+  if (!requestsFigureComparison(text)) return [];
   if (NEGATED_EQUIVALENCE.test(text) && PREFERENCE_CUE.test(text)) return [];
   return [INTENTS['temporary-placement'], INTENTS.reassignment];
 }

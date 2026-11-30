@@ -3136,6 +3136,19 @@ describe('reserva comparativa CD-07 (banco congelado 2026-11-05)', () => {
     expect(comparisonTopicIntents('¿Y entre ellos?')).toEqual([]);
   });
 
+  it('abre la reserva con las formas que la aclaración de causales ya no corta', () => {
+    // La guarda de `process-clarification` y el enrutamiento comparativo usan la
+    // misma función: si el turno responde la comparación, la reserva debe abrir.
+    for (const question of [
+      '¿En qué difieren el destaque y la reasignación?',
+      '¿La reasignación y el destaque son lo mismo?',
+      '¿Qué me recomiendas, el destaque o la reasignación?',
+      'Destaque vs reasignación: ¿cuál me conviene?',
+    ]) {
+      expect(comparisonTopicIntents(question)).toHaveLength(2);
+    }
+  });
+
   it('una sola norma conserva una fuente principal sin forzar la reserva', async () => {
     const single = frozenSources.filter(
       (item) => !item.documentTitle.includes('reasignación'),
