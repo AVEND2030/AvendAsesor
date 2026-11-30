@@ -140,6 +140,34 @@ describe("linkPageReferences", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
+  // Una prueba por condición del guard: si el guard pierde una cláusula, solo
+  // falla su caso y el informe la nombra. La tercera con «pageEnd» ausente no
+  // producía `undefined` sino un enlace a `pageStart`; se degrada a texto
+  // porque sin `pageEnd` no hay rango que validar.
+  const pageGuardCases: Array<[string, Partial<ChatSource>]> = [
+    ["pageStart ausente", { pageStart: undefined }],
+    ["pageEnd ausente", { pageEnd: undefined }],
+    ["pageStart no positivo", { pageEnd: 0, pageStart: 0 }],
+    ["pageEnd anterior a pageStart", { pageEnd: 3, pageStart: 5 }],
+    ["pageStart no entero", { pageEnd: 17, pageStart: 17.5 }],
+  ];
+
+  it.each(pageGuardCases)(
+    "no enlaza con páginas ausentes o incoherentes: %s",
+    (_label, overrides) => {
+      const broken = { ...source(), ...overrides } as unknown as ChatSource;
+      renderReference("Página 17 de 41", [broken], 1);
+
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+      expect(screen.getByTestId("content")).toHaveTextContent(
+        "Página 17 de 41",
+      );
+      expect(screen.getByTestId("content").innerHTML).not.toContain(
+        "undefined",
+      );
+    },
+  );
+
   it("deja intacto el texto que no menciona una página", () => {
     renderReference(
       "La remuneración se fija por decreto supremo. [1]",

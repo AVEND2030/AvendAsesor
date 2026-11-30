@@ -35,6 +35,21 @@ export function linkPageReferences(
   if (!source) return [text];
   // El visor abre la página en PDF; en Word u otros formatos no hay página.
   if (source.mimeType && source.mimeType !== "application/pdf") return [text];
+  // Sin páginas numéricas coherentes no hay destino: el texto queda intacto
+  // antes que emitir un `?pagina=undefined` o un enlace a la página 0 (LOW de
+  // la revisión P3). Con `pageEnd` desconocido el comportamiento previo
+  // enlazaba a `pageStart`; se degrada a texto porque sin rango no hay nada que
+  // validar. Hoy no ocurre —la base es NOT NULL y Zod exige enteros—; es
+  // defensa en profundidad para el punto que deriva la página de una
+  // comparación.
+  if (
+    !Number.isInteger(source.pageStart) ||
+    !Number.isInteger(source.pageEnd) ||
+    source.pageStart < 1 ||
+    source.pageEnd < source.pageStart
+  ) {
+    return [text];
+  }
 
   const parts: ReactNode[] = [];
   let cursor = 0;
