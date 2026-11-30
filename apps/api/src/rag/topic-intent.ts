@@ -33,6 +33,7 @@ import {
   isRuralAllocationQuestion,
 } from './remuneration-retrieval';
 import { isTeacherRequirementsQuestion } from './teacher-requirements-retrieval';
+import { requestsFigureComparison } from './figure-comparison';
 import { normalizeSpanishText } from './text-normalization';
 import type { MedicalLeaveApplicability } from './medical-leave-applicability';
 import {
@@ -269,9 +270,13 @@ export function detectTopicIntent(question: string): TopicIntent | null {
 
 /**
  * Par de intenciones que una pregunta compara de forma explícita. Se limita al
- * destaque y la reasignación que `detectTopicIntent` ya deja abiertos (L210-222);
- * usa solo COMPARISON_CUE, no COMPARISON_CUE_EXTENDED, porque «ventajas» o
- * «recomiendan» abrirían remoción, licencia o requisitos.
+ * destaque y la reasignación que `detectTopicIntent` ya deja abiertos (L210-222) y
+ * usa el mismo léxico que la guarda de la aclaración de causales
+ * (`figure-comparison.ts`), para que el enrutamiento comparativo y esa guarda no
+ * puedan divergir. No se suma COMPARISON_CUE_EXTENDED completo porque «ventajas» o
+ * «recomiendan» abrirían remoción, licencia o requisitos; la señal compartida sí
+ * admite esas formas solo cuando la consulta nombra las dos figuras y no cae en
+ * las guardas de abajo.
  */
 export function comparisonTopicIntents(question: string): TopicIntent[] {
   const text = normalizeSpanishText(question);
@@ -287,7 +292,7 @@ export function comparisonTopicIntents(question: string): TopicIntent[] {
     isTeacherRequirementsQuestion(question)
   )
     return [];
-  if (!COMPARISON_CUE.test(text)) return [];
+  if (!COMPARISON_CUE.test(text) && !requestsFigureComparison(text)) return [];
   if (NEGATED_EQUIVALENCE.test(text) && PREFERENCE_CUE.test(text)) return [];
   return [INTENTS['temporary-placement'], INTENTS.reassignment];
 }

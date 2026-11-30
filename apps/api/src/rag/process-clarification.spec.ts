@@ -183,6 +183,52 @@ describe('causalClarificationFor', () => {
     expect(clarification?.message.match(/\?/gu)).toHaveLength(1);
   });
 
+  it('no pregunta cuando la consulta compara dos figuras distintas', () => {
+    // E9/CD-07: la persona pide la diferencia entre figuras, no un requisito que
+    // cambie según el motivo. La aclaración dejaría la comparación sin respuesta
+    // y el turno sin citas.
+    for (const question of [
+      '¿En qué se diferencian destaque, reasignación y permuta? No sé cuál es temporal.',
+      '¿Cuál es la diferencia entre destaque y reasignación docente?',
+      '¿La reasignación y el destaque son lo mismo?',
+      'Destaque vs reasignación: ¿cuál me conviene?',
+      '¿En qué difieren el destaque y la reasignación?',
+      '¿Qué distingue al destaque de la reasignación?',
+      '¿Qué me recomiendas, el destaque o la reasignación?',
+      '¿Qué diferencia hay entre destacarme y reasignarme?',
+    ]) {
+      expect(causalClarificationFor(question, [SALUD, EMERGENCIA])).toBeNull();
+    }
+  });
+
+  it('conserva la aclaración cuando la consulta trata una sola figura', () => {
+    // La guarda de comparación exige dos figuras: estos pedidos siguen
+    // dependiendo del motivo aunque usen el léxico de comparación.
+    for (const question of [
+      '¿Los requisitos de la reasignación difieren si soy nombrado o contratado?',
+      '¿En qué se diferencia la reasignación para nombrados y contratados?',
+      'Soy docente distinguido, ¿qué requisitos tengo para reasignarme?',
+      '¿Cómo comparo mis requisitos de reasignación según mi UGEL?',
+      '¿Cuál es el plazo de la reasignación o del destaque?',
+    ]) {
+      expect(
+        causalClarificationFor(question, [SALUD, EMERGENCIA])?.message,
+      ).toContain('causal');
+    }
+  });
+
+  it('la comparación manda en una consulta mixta de requisitos y figuras', () => {
+    // Decisión explícita: si la persona mezcla un pedido de requisitos con una
+    // comparación, se responde la comparación; los requisitos dependientes de la
+    // causal no se presentan como regla general.
+    expect(
+      causalClarificationFor(
+        '¿Cuáles son los requisitos de la reasignación y en qué se diferencia del destaque?',
+        [SALUD, EMERGENCIA],
+      ),
+    ).toBeNull();
+  });
+
   it('no pregunta en un trámite que no depende de la causal', () => {
     expect(
       causalClarificationFor('¿Cuáles son los requisitos de la licencia?', [
