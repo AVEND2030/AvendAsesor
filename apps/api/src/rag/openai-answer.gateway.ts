@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type OpenAI from 'openai';
 import {
@@ -24,6 +24,8 @@ import {
 
 @Injectable()
 export class OpenAiAnswerGateway implements AnswerGateway {
+  private readonly logger = new Logger(OpenAiAnswerGateway.name);
+
   constructor(private readonly configService: ConfigService) {}
 
   async *generate(input: AnswerGatewayInput): AsyncIterable<string> {
@@ -64,10 +66,12 @@ export class OpenAiAnswerGateway implements AnswerGateway {
 
     let stream:
       Awaited<ReturnType<OpenAiAnswerGateway['createStream']>> | undefined;
+    let usedModel: string | null = null;
     let lastError: unknown;
     for (const model of models) {
       try {
         stream = await this.createStream(client, input, model);
+        usedModel = model;
         break;
       } catch (error) {
         // Fallback SOLO ante error técnico del proveedor (límite, caída o
@@ -80,14 +84,31 @@ export class OpenAiAnswerGateway implements AnswerGateway {
     if (!stream) throw lastError;
 
     let finishReason: string | null = null;
+    let usage: OpenAI.CompletionUsage | null = null;
     for await (const part of stream) {
-      const choice = part.choices[0];
+      const choice = part.choices?.[0];
       const token = choice?.delta.content;
-      finishReason = choice?.finish_reason ?? finishReason;
+      // 'length' no se pierde si un fragmento posterior repite otro motivo: es
+      // el que explica una respuesta incompleta.
+      if (choice?.finish_reason) {
+        finishReason =
+          finishReason === 'length' ? 'length' : choice.finish_reason;
+      }
+      // El fragmento de cierre llega sin contenido y trae el consumo real.
+      if (part.usage) usage = part.usage;
 
       if (token) {
         yield token;
       }
+    }
+    if (finishReason === 'length') {
+      // Deja rastro de por qué se agotó el presupuesto: sin esto no se puede
+      // distinguir generación oculta de un corte del proveedor.
+      this.logger.warn(
+        `Respuesta truncada por longitud (modelo ${usedModel}): ${
+          usage ? JSON.stringify(usage) : 'consumo no informado'
+        }`,
+      );
     }
     input.onFinish?.(finishReason);
   }
@@ -135,6 +156,9 @@ export class OpenAiAnswerGateway implements AnswerGateway {
         ],
         model,
         stream: true,
+        // El cierre del stream trae el consumo real; se necesita para saber por
+        // qué se agotó el presupuesto cuando `finish_reason` es 'length'.
+        stream_options: { include_usage: true },
         temperature: mode === 'grounded' ? 0 : mode === 'summary' ? 0.2 : 0.4,
         max_tokens:
           mode === 'summary'
