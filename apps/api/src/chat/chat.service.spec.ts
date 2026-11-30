@@ -464,6 +464,7 @@ describe('ChatService', () => {
       expect(events.some((event) => event.type === 'clarification')).toBe(
         false,
       );
+      expect(events.some((event) => event.type === 'sources')).toBe(true);
       expect(events.some((event) => event.type === 'token')).toBe(true);
     });
   });

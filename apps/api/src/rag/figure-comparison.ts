@@ -48,12 +48,38 @@ const FIGURES: ReadonlyArray<{
  * pregunta de requisitos sobre una sola figura conserva su aclaración.
  */
 const COMPARISON_SIGNAL =
-  /\b(?:diferencia(?:n|s|rse|r)?|difieren|difiera|compar\p{L}*|distingu\p{L}*|vs|versus|(?:es|son)\s+lo\s+mismo|compatibles?|conviene(?:n)?(?:\s+mas)?|conveniente(?:s)?|mejor\s+opcion|recomiend\p{L}*|ventajas?|en\s+lugar\s+de|en\s+vez\s+de|elijo|elige)\b|\bcual\b[^?]{0,25}\bprimero\b/iu;
+  /\b(?:diferencia(?:n|s|rse|r)?|difieren|difiera|compar\p{L}*|distingu\p{L}*|vs|versus|(?:es|son)\s+lo\s+mismo|compatibles?|conviene(?:n)?(?:\s+mas)?|conveniente(?:s)?|mejor\s+opcion|recomiend\p{L}*|ventajas?|en\s+lugar\s+de|en\s+vez\s+de|elijo|elige)\b|\bcual(?:es)?\b[^?]{0,40}\b(?:es\s+temporal|es\s+mejor|primero)\b/iu;
+
+/**
+ * Señales de comparación entre el destaque y la reasignación. Las dos normas
+ * responden la comparación, así que la intención no elige una sola: «vs»,
+ * «comparame», «es lo mismo», «cuál me recomiendas», «en qué se distinguen» y
+ * las diferencias pedidas de cualquier forma.
+ *
+ * Vivían en `topic-intent.ts`; se mueven aquí para que el enrutamiento de la
+ * comparación y la guarda de la aclaración de causales usen exactamente la misma
+ * condición. Este módulo es la hoja común: no importa ninguno de los dos.
+ */
+export const COMPARISON_CUE =
+  /\b(?:compar\p{L}*|diferencia(?:s|n|rse)?|en lugar de|en vez de|versus|vs|me conviene|conviene mas|mejor opcion|(?:es|son) lo mismo|compatibles?)\b|\bcual(?:es)?\b[^.?]{0,25}\b(?:conviene|es mejor|solicito|elijo|primero)\b/u;
+
+/**
+ * Comparaciones que también se preguntan con otras palabras: «cuál es más
+ * conveniente», «cuál me recomiendas», «en qué se distinguen», «cuál tiene más
+ * ventajas». El alternante de «cuál» exige dos procesos nombrados en la misma
+ * pregunta, así que no se dispara en una consulta de un solo tema.
+ */
+export const COMPARISON_CUE_EXTENDED =
+  /\b(?:recomiend\p{L}*|distingu\p{L}*|distingan|ventajas?|convenient\p{L}*)\b|\bcual(?:es)?\b[^.?]{0,40}\b(?:conviene|es mejor|recomiendas|ventajas|distinguen|solicito|elijo|primero)\b/u;
 
 export function requestsFigureComparison(text: string): boolean {
   const figures = FIGURES.filter((figure) =>
     figure.patterns.some((pattern) => pattern.test(text)),
   ).length;
   if (figures < 2) return false;
-  return COMPARISON_SIGNAL.test(text);
+  return (
+    COMPARISON_CUE.test(text) ||
+    COMPARISON_CUE_EXTENDED.test(text) ||
+    COMPARISON_SIGNAL.test(text)
+  );
 }

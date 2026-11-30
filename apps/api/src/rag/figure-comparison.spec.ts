@@ -24,6 +24,18 @@ describe('requestsFigureComparison', () => {
       compares('¿Qué me recomiendas, el destaque o la reasignación?'),
     ).toBe(true);
     expect(compares('Destaque o reasignación, ¿cuál primero?')).toBe(true);
+    expect(compares('¿Cuál es temporal, el destaque o la reasignación?')).toBe(
+      true,
+    );
+    expect(
+      compares('¿Cuál de los dos es temporal, destaque o reasignación?'),
+    ).toBe(true);
+    expect(
+      compares('Destaque, reasignación y permuta: ¿cuál es temporal?'),
+    ).toBe(true);
+    expect(compares('¿Cuál es mejor, el destaque o la reasignación?')).toBe(
+      true,
+    );
     expect(
       compares('Compara el destaque con la reasignación para mi caso.'),
     ).toBe(true);
@@ -67,5 +79,12 @@ describe('requestsFigureComparison', () => {
       compares('¿Cuál es el plazo de la reasignación o del destaque?'),
     ).toBe(false);
     expect(compares('¿Cuánto gana un docente?')).toBe(false);
+    // Los requisitos de dos figuras sí dependen de la causal, pero la consulta
+    // pide compararlos: se responde la comparación (decisión explícita del plan).
+    expect(
+      compares(
+        '¿Los requisitos del destaque difieren de los de la reasignación?',
+      ),
+    ).toBe(true);
   });
 });

@@ -196,6 +196,11 @@ describe('causalClarificationFor', () => {
       '¿Qué distingue al destaque de la reasignación?',
       '¿Qué me recomiendas, el destaque o la reasignación?',
       '¿Qué diferencia hay entre destacarme y reasignarme?',
+      '¿Cuál es temporal, el destaque o la reasignación?',
+      '¿Cuál es mejor, el destaque o la reasignación?',
+      // Requisitos de dos figuras comparados entre sí: la comparación manda y
+      // los requisitos dependientes de causal no se presentan como regla general.
+      '¿Los requisitos del destaque difieren de los de la reasignación?',
     ]) {
       expect(causalClarificationFor(question, [SALUD, EMERGENCIA])).toBeNull();
     }
