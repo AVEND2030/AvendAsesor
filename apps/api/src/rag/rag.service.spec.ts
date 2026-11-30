@@ -9,6 +9,7 @@ import {
   searchableSalaryQuestion,
 } from './rag.service';
 import type { RetrievedChunk, RetrievalGateway } from './retrieval.gateway';
+import { comparisonTopicIntents } from './topic-intent';
 import medicalFixture from './fixtures/medical-leave.json';
 
 describe('searchableSalaryQuestion', () => {
@@ -2999,7 +3000,127 @@ describe('detectRetrievalScope', () => {
   });
 });
 
-describe('RagService — preguntas por fechas', () => {
+describe('reserva comparativa CD-07 (banco congelado 2026-11-05)', () => {
+  const embeddings = { embed: jest.fn() };
+  const gateway = { search: jest.fn(), searchExactReferences: jest.fn() };
+  const service = new RagService(embeddings, gateway, {
+    get: jest.fn((key: string) => (key === 'RAG_MATCH_COUNT' ? 5 : 0.7)),
+  } as never);
+
+  // 24 candidatos con los mismos IDs y las puntuaciones reales de la traza
+  // `qa-cd07-retrieval-candidatos-20261105.json` (E21, L420): la mejor fuente
+  // tiene 0.783341 y la norma que faltaba 0.601903, diferencia 0.181 > 0.12.
+  // El margen comparativo (0.2) permite recuperarla sin bajar el umbral global.
+  const topScore = 0.783341;
+  const missingScore = 0.601903;
+  const targetScore = 0.783341 - 0.000055;
+
+  function frozenChunk(
+    index: number,
+    title: string,
+    moduleNames: string[],
+    semanticScore: number,
+  ): RetrievedChunk {
+    return {
+      ...source,
+      articleReference: null,
+      chunkContent: `${title}: contenido de la norma ${index}.`,
+      chunkId: `cd07-${index}`,
+      documentId: `cd07-doc-${index}`,
+      documentSituation: 'current',
+      documentTitle: title,
+      documentVersionId: `cd07-version-${index}`,
+      lexicalScore: 0,
+      moduleIds: moduleNames.map((_, position) => `cd07-module-${position}`),
+      moduleNames,
+      numeralReference: null,
+      sectionTitle: 'Destaque y reasignación',
+      semanticScore,
+    };
+  }
+
+  const frozenSources: RetrievedChunk[] = [
+    frozenChunk(
+      0,
+      'Norma técnica del destaque 2026',
+      ['Contratación y desplazamientos'],
+      topScore,
+    ),
+    frozenChunk(
+      1,
+      'Norma de reasignación docente 2026',
+      ['Contratación y desplazamientos'],
+      missingScore,
+    ),
+    frozenChunk(
+      2,
+      'Otra fuente de destaque',
+      ['Contratación y desplazamientos'],
+      targetScore,
+    ),
+    ...Array.from({ length: 21 }, (_, index) =>
+      frozenChunk(
+        index + 3,
+        `Fuente de relleno ${index + 3}`,
+        ['Contratación y desplazamientos'],
+        topScore - 0.05 - index / 1000,
+      ),
+    ),
+  ];
+
+  function serviceWithFrozenSources() {
+    embeddings.embed.mockResolvedValue(
+      frozenSources.map((_, index) => vector(0.1 + index / 100)),
+    );
+    gateway.search.mockResolvedValue(frozenSources);
+    return service;
+  }
+
+  it('entrega las dos normas en cinco fuentes con candidatos y puntuaciones congelados', async () => {
+    const result = await serviceWithFrozenSources().retrieve(
+      '¿En qué se diferencian el destaque y la reasignación?',
+      null,
+    );
+    if (result.kind !== 'evidence') {
+      throw new Error(`Expected evidence, got ${result.kind}`);
+    }
+    expect(result.sources).toHaveLength(5);
+    expect(
+      result.sources.some((item) => item.documentTitle.includes('destaque')),
+    ).toBe(true);
+    expect(
+      result.sources.some((item) =>
+        item.documentTitle.includes('reasignación'),
+      ),
+    ).toBe(true);
+    expect(new Set(result.sources.map((item) => item.chunkId)).size).toBe(5);
+  });
+
+  it('sin la reserva, el orden por score entrega una sola norma (contraprueba)', () => {
+    const ranked = [...frozenSources].sort(
+      (left, right) => right.semanticScore - left.semanticScore,
+    );
+    expect(
+      ranked.slice(0, 5).some((item) => item.semanticScore === missingScore),
+    ).toBe(false);
+  });
+
+  it('una preferencia negada no activa la reserva', () => {
+    expect(
+      comparisonTopicIntents(
+        '¿En qué se diferencian el destaque y la reasignación?',
+      ),
+    ).toHaveLength(2);
+    expect(
+      comparisonTopicIntents('El destaque no me conviene, quiero reasignarme'),
+    ).toEqual([]);
+    expect(
+      comparisonTopicIntents('¿En qué se diferencian remoción y licencia?'),
+    ).toEqual([]);
+  });
+});
+
+describe('RagService - preguntas por fechas', () => {
   // Redacción real del sello SINAD (expediente y clave anonimizados) pegada a
   // la tabla del cronograma, como la extrae el PDF del oficio del destaque.
   const SEAL =

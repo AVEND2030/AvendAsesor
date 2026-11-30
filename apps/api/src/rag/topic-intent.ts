@@ -273,6 +273,26 @@ export function detectTopicIntent(question: string): TopicIntent | null {
  * El fragmento se pasa completo para que una intención pueda exigir además la
  * asociación de la fuente a su módulo.
  */
+/**
+ * Par de intenciones que una pregunta compara de forma explícita. Se limita al
+ * destaque y la reasignación que `detectTopicIntent` ya deja abiertos (L210-222);
+ * no reutiliza COMPARISON_CUE_EXTENDED porque abriría remoción o licencia.
+ */
+export function comparisonTopicIntents(question: string): TopicIntent[] {
+  const text = normalizeSpanishText(question);
+  if (
+    !isTemporaryPlacementQuestion(question) ||
+    !isReassignmentQuestion(question)
+  )
+    return [];
+  if (NEGATED_PREFERENCE.test(text) || isMedicalLeaveQuestion(question))
+    return [];
+  if (!(COMPARISON_CUE.test(text) || COMPARISON_CUE_EXTENDED.test(text)))
+    return [];
+  if (NEGATED_EQUIVALENCE.test(text) && PREFERENCE_CUE.test(text)) return [];
+  return [INTENTS['temporary-placement'], INTENTS.reassignment];
+}
+
 export function isTopicIntentEvidence(
   intent: TopicIntent,
   question: string,

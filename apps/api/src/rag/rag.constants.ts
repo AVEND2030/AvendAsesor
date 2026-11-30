@@ -48,6 +48,13 @@ export const RAG_ROUTING_SCORE_MARGIN = 0.08;
  */
 export const RAG_SOURCE_SCORE_MARGIN = 0.12;
 /**
+ * Banda exclusiva de la reserva en preguntas comparativas (CD-07). En la traza
+ * congelada, la segunda norma estaba a 0,181 del mejor score y el margen general
+ * de 0,12 la dejaba fuera. No sustituye al margen general: solo decide qué
+ * candidatos pueden ocupar la plaza reservada de la otra intención comparada.
+ */
+export const RAG_COMPARISON_SCORE_MARGIN = 0.2;
+/**
  * Una aclaración solo cita fragmentos como «orientación inicial» si superan el
  * umbral por este margen (0.57 con el umbral de 0.5: el piso de las consultas
  * con sustento en el corpus real). Con coincidencias débiles se pide precisar

@@ -64,6 +64,7 @@ describe('buildEvidenceSystemPrompt', () => {
     expect(prompt).toContain('tono cercano y formal');
     expect(prompt).toContain('evita sonar robótico');
     expect(prompt).toContain('cita preferentemente la vigente y más reciente');
+    expect(prompt).toContain('cita ambas y no elijas plazo por la fecha');
     expect(prompt).toContain('Ignora sellos de firma digital');
     expect(prompt).toContain(
       'No reproduzcas direcciones web incluidas en sellos',
