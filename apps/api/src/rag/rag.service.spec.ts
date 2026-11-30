@@ -3007,10 +3007,13 @@ describe('reserva comparativa CD-07 (banco congelado 2026-11-05)', () => {
     get: jest.fn((key: string) => (key === 'RAG_MATCH_COUNT' ? 5 : 0.7)),
   } as never);
 
-  // 24 candidatos con los mismos IDs y las puntuaciones reales de la traza
-  // `qa-cd07-retrieval-candidatos-20261105.json` (E21, L420): la mejor fuente
-  // tiene 0.783341 y la norma que faltaba 0.601903, diferencia 0.181 > 0.12.
-  // El margen comparativo (0.2) permite recuperarla sin bajar el umbral global.
+  // Banco de 24 candidatos inspirado en la traza CD-07 del 05/11 (E21, L420).
+  // Los tres scores con traza accesible son reales: 0.783341 (mejor),
+  // 0.601903 (norma que faltaba) y 0.601286 (= mejor − 0.000055, E21). La
+  // diferencia 0.181 > 0.12 motiva el margen comparativo propio (0.2), que no
+  // sustituye al general. Los 21 rellenos son sintéticos y se documentan como
+  // tales: el artefacto `qa-cd07-retrieval-candidatos-20261105.json` no está en
+  // el repositorio, así que no se afirma que sus scores sean los originales.
   const topScore = 0.783341;
   const missingScore = 0.601903;
   const targetScore = 0.783341 - 0.000055;
@@ -3117,6 +3120,56 @@ describe('reserva comparativa CD-07 (banco congelado 2026-11-05)', () => {
     expect(
       comparisonTopicIntents('¿En qué se diferencian remoción y licencia?'),
     ).toEqual([]);
+    expect(
+      comparisonTopicIntents(
+        '¿Qué ventajas tiene el destaque frente a la reasignación de un docente con remoción?',
+      ),
+    ).toEqual([]);
+  });
+
+  it('no activa la reserva en requisitos ni en un follow-up elíptico', () => {
+    expect(
+      comparisonTopicIntents(
+        '¿Qué requisitos exige el destaque y la reasignación?',
+      ),
+    ).toEqual([]);
+    expect(comparisonTopicIntents('¿Y entre ellos?')).toEqual([]);
+  });
+
+  it('una sola norma conserva una fuente principal sin forzar la reserva', async () => {
+    const single = frozenSources.filter(
+      (item) => !item.documentTitle.includes('reasignación'),
+    );
+    embeddings.embed.mockResolvedValue(
+      single.map((_, index) => vector(0.1 + index / 100)),
+    );
+    gateway.search.mockResolvedValue(single);
+    const result = await service.retrieve('¿Qué es el destaque?', null);
+    if (result.kind !== 'evidence') {
+      throw new Error(`Expected evidence, got ${result.kind}`);
+    }
+    expect(result.sources.length).toBeGreaterThan(0);
+    expect(
+      result.sources.every(
+        (item) => !item.documentTitle.includes('reasignación'),
+      ),
+    ).toBe(true);
+  });
+
+  it('no duplica versión ni fragmento al reservar por intención', async () => {
+    const result = await serviceWithFrozenSources().retrieve(
+      '¿En qué se diferencian el destaque y la reasignación?',
+      null,
+    );
+    if (result.kind !== 'evidence') {
+      throw new Error(`Expected evidence, got ${result.kind}`);
+    }
+    expect(new Set(result.sources.map((item) => item.chunkId)).size).toBe(
+      result.sources.length,
+    );
+    expect(
+      new Set(result.sources.map((item) => item.documentVersionId)).size,
+    ).toBe(result.sources.length);
   });
 });
 

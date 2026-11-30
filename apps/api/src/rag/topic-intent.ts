@@ -32,6 +32,7 @@ import {
   isDirectRemunerationEvidence,
   isRuralAllocationQuestion,
 } from './remuneration-retrieval';
+import { isTeacherRequirementsQuestion } from './teacher-requirements-retrieval';
 import { normalizeSpanishText } from './text-normalization';
 import type { MedicalLeaveApplicability } from './medical-leave-applicability';
 import {
@@ -267,16 +268,10 @@ export function detectTopicIntent(question: string): TopicIntent | null {
 }
 
 /**
- * Evidencia que trata directamente la intención identificada. Se usa para
- * separar la documentación del tema de las coincidencias de vocabulario
- * laboral: la lista de módulos alternativos no debe nacer de esas coincidencias.
- * El fragmento se pasa completo para que una intención pueda exigir además la
- * asociación de la fuente a su módulo.
- */
-/**
  * Par de intenciones que una pregunta compara de forma explícita. Se limita al
  * destaque y la reasignación que `detectTopicIntent` ya deja abiertos (L210-222);
- * no reutiliza COMPARISON_CUE_EXTENDED porque abriría remoción o licencia.
+ * usa solo COMPARISON_CUE, no COMPARISON_CUE_EXTENDED, porque «ventajas» o
+ * «recomiendan» abrirían remoción, licencia o requisitos.
  */
 export function comparisonTopicIntents(question: string): TopicIntent[] {
   const text = normalizeSpanishText(question);
@@ -285,14 +280,25 @@ export function comparisonTopicIntents(question: string): TopicIntent[] {
     !isReassignmentQuestion(question)
   )
     return [];
-  if (NEGATED_PREFERENCE.test(text) || isMedicalLeaveQuestion(question))
+  if (
+    NEGATED_PREFERENCE.test(text) ||
+    isMedicalLeaveQuestion(question) ||
+    isDisciplinaryQuestion(question) ||
+    isTeacherRequirementsQuestion(question)
+  )
     return [];
-  if (!(COMPARISON_CUE.test(text) || COMPARISON_CUE_EXTENDED.test(text)))
-    return [];
+  if (!COMPARISON_CUE.test(text)) return [];
   if (NEGATED_EQUIVALENCE.test(text) && PREFERENCE_CUE.test(text)) return [];
   return [INTENTS['temporary-placement'], INTENTS.reassignment];
 }
 
+/**
+ * Evidencia que trata directamente la intención identificada. Se usa para
+ * separar la documentación del tema de las coincidencias de vocabulario
+ * laboral: la lista de módulos alternativos no debe nacer de esas coincidencias.
+ * El fragmento se pasa completo para que una intención pueda exigir además la
+ * asociación de la fuente a su módulo.
+ */
 export function isTopicIntentEvidence(
   intent: TopicIntent,
   question: string,
