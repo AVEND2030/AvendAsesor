@@ -100,6 +100,23 @@ describe('causalClarificationFor', () => {
     ).toBeNull();
   });
 
+  it('mantiene la pregunta de causal cuando la persona ya eligió el proceso', () => {
+    // «Quiero reasignarme» es una preferencia, no una comparación: la reserva
+    // comparativa no debe abrirse y la causal se sigue pidiendo.
+    expect(
+      causalClarificationFor('Quiero reasignarme por motivos de mi familia.', [
+        SALUD,
+        EMERGENCIA,
+      ]),
+    ).toBeNull();
+    const clarification = causalClarificationFor('Quiero reasignarme.', [
+      SALUD,
+      EMERGENCIA,
+    ]);
+    expect(clarification).not.toBeNull();
+    expect(clarification?.message).toContain('causal');
+  });
+
   it('no corta una consulta de elegibilidad para otra UGEL', () => {
     expect(
       causalClarificationFor(

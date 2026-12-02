@@ -33,11 +33,7 @@ import {
   isRuralAllocationQuestion,
 } from './remuneration-retrieval';
 import { isTeacherRequirementsQuestion } from './teacher-requirements-retrieval';
-import {
-  COMPARISON_CUE,
-  COMPARISON_CUE_EXTENDED,
-  requestsFigureComparison,
-} from './figure-comparison';
+import { comparesNamedFigures, processPreference } from './figure-comparison';
 import { normalizeSpanishText } from './text-normalization';
 import type { MedicalLeaveApplicability } from './medical-leave-applicability';
 import {
@@ -76,70 +72,6 @@ export interface TopicIntent {
   label: string;
   /** Módulo del catálogo que trata el tema. */
   moduleName: string;
-}
-
-/** Preferencia negada: elige un proceso en lugar de compararlos. */
-const NEGATED_PREFERENCE =
-  /\b(?:no|nunca)\s+(?:me\s+)?(?:conviene|interesa|sirve)\b/u;
-
-/**
- * Negación de la equivalencia («no es lo mismo X que Y»). Compara, salvo que el
- * turno además exprese una preferencia: ahí la persona ya eligió.
- */
-const NEGATED_EQUIVALENCE = /\bno\s+(?:es|son)\s+(?:lo mismo|compatibles?)\b/u;
-
-const PREFERENCE_CUE =
-  /\b(?:prefiero|preferiria|me quedo con|voy a solicitar|voy por|elijo)\b|\b(?:quiero|quisiera|necesito)\s+(?:la\s+)?(?:reasignacion|reasignarme|el\s+destaque|destaque|destacarme)\b/u;
-
-/** Verbos con los que la persona elige uno de los dos procesos. */
-const PREFERENCE_VERB =
-  '(?:quiero|quisiera|prefiero|preferiria|elijo|necesito|me quedo con|voy por|voy a solicitar)';
-
-const DESTAQUE_PREFERENCE = new RegExp(
-  `\\b${PREFERENCE_VERB}\\s+(?:el\\s+|un\\s+)?(?:destaque|destacarme)\\b`,
-  'u',
-);
-const REASSIGNMENT_PREFERENCE = new RegExp(
-  `\\b${PREFERENCE_VERB}\\s+(?:la\\s+|una\\s+)?(?:reasignacion|reasignarme)\\b`,
-  'u',
-);
-
-/** Verbos y objetos con los que la persona rechaza un proceso. */
-const REJECTION_VERB =
-  '(?:no|nunca|tampoco|ni)\\s+(?:me\\s+)?(?:quiero|quisiera|prefiero|preferiria|elijo|necesito|me\\s+interesa|deseo|solicito|pido|me\\s+quedo\\s+con|voy\\s+(?:por|a\\s+solicitar))';
-
-const REJECTED_DESTAQUE = new RegExp(
-  `\\b${REJECTION_VERB}\\s+(?:el\\s+|un\\s+)?(?:destaque|destacarme)\\b`,
-  'gu',
-);
-const REJECTED_REASSIGNMENT = new RegExp(
-  `\\b${REJECTION_VERB}\\s+(?:la\\s+|una\\s+)?(?:reasignacion|reasignarme)\\b`,
-  'gu',
-);
-
-/**
- * Quita la mención del proceso cuando la persona la rechaza: «no quiero la
- * reasignación» no es elegirla. El rechazo puede ir antes o después de la
- * elección, así que se descarta del texto antes de leer la preferencia.
- */
-function withoutRejectedProcess(text: string, rejected: RegExp): string {
-  return text.replace(rejected, ' ');
-}
-
-/**
- * Proceso que la persona elige cuando nombra los dos. Devuelve `null` si no hay
- * preferencia clara, incluida la que se niega o se contrapone.
- */
-function processPreference(text: string): 'destaque' | 'reassignment' | null {
-  const destaque = DESTAQUE_PREFERENCE.test(
-    withoutRejectedProcess(text, REJECTED_DESTAQUE),
-  );
-  const reassignment = REASSIGNMENT_PREFERENCE.test(
-    withoutRejectedProcess(text, REJECTED_REASSIGNMENT),
-  );
-  if (destaque && !reassignment) return 'destaque';
-  if (reassignment && !destaque) return 'reassignment';
-  return null;
 }
 
 // La denominación y el módulo viven en la configuración declarativa; la
@@ -200,14 +132,17 @@ export function detectTopicIntent(question: string): TopicIntent | null {
     // las dos normas. Sin señal de comparación se conserva la reasignación,
     // que es lo que el sistema resolvía antes de reconocer el destaque.
     //
-    // La preferencia negada no compara: «el destaque no me conviene, quiero
-    // reasignarme» elige la reasignación y conserva su compuerta. Tampoco
-    // compara negar la equivalencia cuando el turno ya expresa una preferencia.
-    const compares =
-      (COMPARISON_CUE.test(text) || COMPARISON_CUE_EXTENDED.test(text)) &&
-      !NEGATED_PREFERENCE.test(text) &&
-      !(NEGATED_EQUIVALENCE.test(text) && PREFERENCE_CUE.test(text));
-    if (compares) return null;
+    // `comparesNamedFigures` es la misma decisión que usa la reserva
+    // comparativa: exige señal, descarta la preferencia negada y la elección
+    // explícita, y deja abierta una disyuntiva («destaque o reasignación,
+    // ¿cuál me conviene?»), donde todavía no eligió. El pedido de requisitos
+    // conserva su compuerta, igual que en `comparisonTopicIntents`.
+    if (
+      comparesNamedFigures(text) &&
+      !isTeacherRequirementsQuestion(question)
+    ) {
+      return null;
+    }
     // Quien elige el destaque no recibe la norma de reasignación: la preferencia
     // por uno de los dos procesos decide, y solo su ausencia conserva la
     // reasignación que el sistema resolvía antes de reconocer el destaque.
@@ -268,15 +203,15 @@ export function comparisonTopicIntents(question: string): TopicIntent[] {
     !isReassignmentQuestion(question)
   )
     return [];
+  // Las exclusiones de dominio son de enrutamiento: una consulta médica,
+  // disciplinaria o de requisitos no se responde con la comparación.
   if (
-    NEGATED_PREFERENCE.test(text) ||
     isMedicalLeaveQuestion(question) ||
     isDisciplinaryQuestion(question) ||
     isTeacherRequirementsQuestion(question)
   )
     return [];
-  if (!requestsFigureComparison(text)) return [];
-  if (NEGATED_EQUIVALENCE.test(text) && PREFERENCE_CUE.test(text)) return [];
+  if (!comparesNamedFigures(text)) return [];
   return [INTENTS['temporary-placement'], INTENTS.reassignment];
 }
 

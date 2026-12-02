@@ -14,6 +14,12 @@ import { INTENT_TRIGGERS } from './intent-routing.config';
  * aclaraciones útiles en preguntas de una sola figura, como «¿los requisitos de
  * la reasignación difieren si soy nombrado o contratado?».
  *
+ * Aquí vive también el léxico de **preferencia**: una elección explícita
+ * («elijo el destaque», «prefiero reasignarme») no es una comparación, aunque el
+ * turno nombre las dos figuras. Antes estaba en `topic-intent.ts` y solo lo
+ * consultaba el enrutamiento; la reserva comparativa y la aclaración de causales
+ * no lo veían, así que las tres decisiones podían discrepar sobre el mismo turno.
+ *
  * Este módulo no importa `process-clarification` ni `topic-intent`: ambos lo
  * consumen, y esos dos módulos sí se importan entre sí a través de los
  * recuperadores de destaque y reasignación. Recibe texto ya normalizado por
@@ -42,6 +48,59 @@ const FIGURES: ReadonlyArray<{
   },
 ];
 
+/** Verbos con los que la persona elige uno de los dos procesos. */
+const PREFERENCE_VERB =
+  '(?:quiero|quisiera|prefiero|preferiria|elijo|necesito|me quedo con|voy por|voy a solicitar)';
+
+const DESTAQUE_PREFERENCE = new RegExp(
+  `\\b${PREFERENCE_VERB}\\s+(?:el\\s+|un\\s+)?(?:destaque|destacarme)\\b`,
+  'u',
+);
+const REASSIGNMENT_PREFERENCE = new RegExp(
+  `\\b${PREFERENCE_VERB}\\s+(?:la\\s+|una\\s+)?(?:reasignacion|reasignarme)\\b`,
+  'u',
+);
+
+/** Verbos y objetos con los que la persona rechaza un proceso. */
+const REJECTION_VERB =
+  '(?:no|nunca|tampoco|ni)\\s+(?:me\\s+)?(?:quiero|quisiera|prefiero|preferiria|elijo|necesito|me\\s+interesa|deseo|solicito|pido|me\\s+quedo\\s+con|voy\\s+(?:por|a\\s+solicitar))';
+
+const REJECTED_DESTAQUE = new RegExp(
+  `\\b${REJECTION_VERB}\\s+(?:el\\s+|un\\s+)?(?:destaque|destacarme)\\b`,
+  'gu',
+);
+const REJECTED_REASSIGNMENT = new RegExp(
+  `\\b${REJECTION_VERB}\\s+(?:la\\s+|una\\s+)?(?:reasignacion|reasignarme)\\b`,
+  'gu',
+);
+
+/**
+ * Quita la mención del proceso cuando la persona la rechaza: «no quiero la
+ * reasignación» no es elegirla. El rechazo puede ir antes o después de la
+ * elección, así que se descarta del texto antes de leer la preferencia.
+ */
+function withoutRejectedProcess(text: string, rejected: RegExp): string {
+  return text.replace(rejected, ' ');
+}
+
+/**
+ * Proceso que la persona elige cuando nombra los dos. Devuelve `null` si no hay
+ * preferencia clara, incluida la que se niega o se contrapone.
+ */
+export function processPreference(
+  text: string,
+): 'destaque' | 'reassignment' | null {
+  const destaque = DESTAQUE_PREFERENCE.test(
+    withoutRejectedProcess(text, REJECTED_DESTAQUE),
+  );
+  const reassignment = REASSIGNMENT_PREFERENCE.test(
+    withoutRejectedProcess(text, REJECTED_REASSIGNMENT),
+  );
+  if (destaque && !reassignment) return 'destaque';
+  if (reassignment && !destaque) return 'reassignment';
+  return null;
+}
+
 /**
  * Señal de comparación, equivalencia o elección entre figuras. No se usa sola:
  * siempre acompaña a la mención de dos figuras distintas, de modo que una
@@ -60,7 +119,7 @@ const COMPARISON_SIGNAL =
  * comparación y la guarda de la aclaración de causales usen exactamente la misma
  * condición. Este módulo es la hoja común: no importa ninguno de los dos.
  */
-export const COMPARISON_CUE =
+const COMPARISON_CUE =
   /\b(?:compar\p{L}*|diferencia(?:s|n|rse)?|en lugar de|en vez de|versus|vs|me conviene|conviene mas|mejor opcion|(?:es|son) lo mismo|compatibles?)\b|\bcual(?:es)?\b[^.?]{0,25}\b(?:conviene|es mejor|solicito|elijo|primero)\b/u;
 
 /**
@@ -69,17 +128,56 @@ export const COMPARISON_CUE =
  * ventajas». El alternante de «cuál» exige dos procesos nombrados en la misma
  * pregunta, así que no se dispara en una consulta de un solo tema.
  */
-export const COMPARISON_CUE_EXTENDED =
+const COMPARISON_CUE_EXTENDED =
   /\b(?:recomiend\p{L}*|distingu\p{L}*|distingan|ventajas?|convenient\p{L}*)\b|\bcual(?:es)?\b[^.?]{0,40}\b(?:conviene|es mejor|recomiendas|ventajas|distinguen|solicito|elijo|primero)\b/u;
 
-export function requestsFigureComparison(text: string): boolean {
-  const figures = FIGURES.filter((figure) =>
-    figure.patterns.some((pattern) => pattern.test(text)),
-  ).length;
-  if (figures < 2) return false;
+/**
+ * Disyuntiva con interrogativo: «el destaque o la reasignación, ¿cuál me
+ * conviene?». Nombra las dos figuras y usa un verbo de elección, pero todavía no
+ * eligió; tratarla como preferencia cerraría la comparación antes de responderla.
+ */
+const DISJUNCTIVE_CHOICE =
+  /\b(?:o|u)\b[^?.]{0,60}\b(?:cual|cuales)\b|\b(?:cual|cuales)\b[^?.]{0,60}\b(?:o|u)\b/u;
+
+/** Hay una señal de comparación, sin mirar cuántas figuras se nombran. */
+function hasComparisonSignal(text: string): boolean {
   return (
     COMPARISON_CUE.test(text) ||
     COMPARISON_CUE_EXTENDED.test(text) ||
     COMPARISON_SIGNAL.test(text)
   );
+}
+
+/**
+ * Comparación sobre una o más figuras. Exige que la señal venga acompañada de
+ * **dos figuras distintas**: es la condición que protege la aclaración de
+ * causales en preguntas de una sola figura.
+ */
+export function requestsFigureComparison(text: string): boolean {
+  const figures = FIGURES.filter((figure) =>
+    figure.patterns.some((pattern) => pattern.test(text)),
+  ).length;
+  if (figures < 2) return false;
+  return hasComparisonSignal(text);
+}
+
+/**
+ * Comparación cuando el turno **ya nombró dos figuras por sus propios
+ * detectores de proceso** (destaque y reasignación). No repite el conteo —los
+ * detectores admiten formas que `FIGURES` no enumera, como «ser destacado» o
+ * «trasladarme»— y en cambio aplica la preferencia: quien eligió un proceso no
+ * está comparando, salvo que la pregunta siga siendo disyuntiva.
+ *
+ * Solo la preferencia **positiva** cierra la comparación. Un rechazo suelto
+ * («el destaque no me conviene, ¿cuál es la diferencia con la reasignación?»)
+ * sigue pidiendo la comparación; cuando el rechazo viene con la elección de la
+ * otra figura —«el destaque no me conviene, quiero reasignarme»—, es esa
+ * elección la que cierra el tema.
+ */
+export function comparesNamedFigures(text: string): boolean {
+  if (!hasComparisonSignal(text)) return false;
+  if (processPreference(text) !== null && !DISJUNCTIVE_CHOICE.test(text)) {
+    return false;
+  }
+  return true;
 }
