@@ -1,0 +1,105 @@
+# ⚠️ PLANTILLA — CÓPIELA A .github/workflows/ PARA ACTIVARLA ⚠️
+#
+# El flujo completo de creación de la puerta de calidad:
+#
+#   1. git switch feat/eval-harness-rag   (o la rama donde viva scripts/eval)
+#   2. copy scripts\eval\plantillas\workflow-eval-calidad.yml .github\workflows\eval-calidad.yml
+#      (en PowerShell: Copy-Item scripts/eval/plantillas/workflow-eval-calidad.yml .github/workflows/eval-calidad.yml)
+#   3. git add .github/workflows/eval-calidad.yml
+#   4. git commit -m "ci(eval): activar puerta de calidad del banco de casos dorados"
+#   5. git push
+#
+# La razón de esta plantilla: el asistente de creación de ramas no puede crear
+# archivos bajo .github/workflows/ (permiso de la integración), así que ese
+# paso queda para el repo local. El resto del harness ya está commiteado.
+#
+# ────────────────────────────────────────────────────────────────────────────
+
+name: Calidad RAG (eval)
+
+# Puerta de calidad del banco de casos dorados, en dos niveles:
+#
+# 1. En cada PR que toque scripts/eval/**: "verificación" valida la sintaxis
+#    de los módulos y el esquema de los casos dorados. No llama al API ni
+#    consume saldo del proveedor (costo cero).
+#
+# 2. Manual (workflow_dispatch): "corrida" ejecuta el corredor contra el API
+#    configurada y compara el resultado con scripts/eval/linea-base.json
+#    (trinquete: una caída de la tasa de aprobación falla el job). La corrida
+#    espacia las consultas 7 s para respetar el límite de 10/min del chat.
+#
+# La actualización de la línea base se hace en local
+# (node scripts/eval/corredor.mjs --actualizar-linea-base) y se commitea:
+# CI compara, nunca reescribe.
+#
+# Configuración necesaria para la corrida manual
+# (Settings → Secrets and variables → Actions):
+#   Variables: EVAL_API_URL — URL base del API (p. ej. https://…onrender.com).
+#   Secretos:  EVAL_TOKEN, o bien el cuarteto EVAL_SUPABASE_URL,
+#              EVAL_SUPABASE_ANON_KEY, EVAL_USUARIO, EVAL_CLAVE para el login
+#              automático (el token dura ~1 h). Opcional: OPENROUTER_API_KEY
+#              para el juez LLM (habilitar con la entrada "con_juez").
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/eval/**'
+      - '.github/workflows/eval-calidad.yml'
+  workflow_dispatch:
+    inputs:
+      con_juez:
+        description: 'Evaluar también con el juez LLM (consume saldo de OpenRouter)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval-calidad-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificacion:
+    name: Verificación del banco de casos
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Validar módulos y esquema de casos dorados
+        run: node scripts/eval/corredor.mjs --verificar
+
+  corrida:
+    name: Corrida contra el API y trinquete de calidad
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: verificacion
+    # Solo manual y solo si el repositorio definió el destino de la corrida.
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      vars.EVAL_API_URL != ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Ejecutar corredor de casos dorados
+        env:
+          EVAL_API_URL: ${{ vars.EVAL_API_URL }}
+          EVAL_TOKEN: ${{ secrets.EVAL_TOKEN }}
+          EVAL_SUPABASE_URL: ${{ secrets.EVAL_SUPABASE_URL }}
+          EVAL_SUPABASE_ANON_KEY: ${{ secrets.EVAL_SUPABASE_ANON_KEY }}
+          EVAL_USUARIO: ${{ secrets.EVAL_USUARIO }}
+          EVAL_CLAVE: ${{ secrets.EVAL_CLAVE }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: node scripts/eval/corredor.mjs${{ inputs.con_juez && ' --con-juez' || '' }}
+      - name: Subir informe y resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-eval-rag
+          path: scripts/eval/reportes/
+          if-no-files-found: ignore
