@@ -1352,6 +1352,10 @@ describe("ChatPanel", () => {
     await submitQuestion(user);
 
     expect(await screen.findByText(FRIENDLY_ERRORS.streamFailed)).toBeVisible();
+    // Un fallo corriente sí se puede reintentar: el botón sigue ahí.
+    expect(
+      screen.getByRole("button", { name: "Volver a enviar" }),
+    ).toBeVisible();
     expect(document.querySelectorAll(".avend-chat-message--user")).toHaveLength(
       1,
     );
@@ -1385,6 +1389,17 @@ describe("ChatPanel", () => {
     expect(
       screen.getByRole("textbox", { name: "Escribe tu consulta" }),
     ).toHaveValue("¿Cómo solicito una licencia?");
+    // El foco vuelve al cuadro, así que Enter reenviaría en el acto: el envío
+    // debe detenerse sin gastar otra petición mientras falte el saldo.
+    const fetchMock = globalThis.fetch as unknown as {
+      mock: { calls: unknown[][] };
+    };
+    const callsBefore = fetchMock.mock.calls.length;
+    await user.click(screen.getByRole("button", { name: "Enviar consulta" }));
+    expect(fetchMock.mock.calls.length).toBe(callsBefore);
+    expect(
+      screen.getByText(FRIENDLY_ERRORS.assistantUnavailable),
+    ).toBeVisible();
   });
 
   it("does not retain a partial reply when the stream closes without a done event", async () => {
@@ -1951,7 +1966,9 @@ describe("ChatPanel", () => {
         behavior: "auto",
         block: "center",
       });
-      expect(screen.getByRole("link", { name: /Abrir fuente \[2\]/u })).toHaveFocus();
+      expect(
+        screen.getByRole("link", { name: /Abrir fuente \[2\]/u }),
+      ).toHaveFocus();
     });
 
     it("conserva cada cita en su lugar cuando provienen de documentos distintos", () => {

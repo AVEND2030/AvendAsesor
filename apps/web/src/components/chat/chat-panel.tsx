@@ -765,7 +765,9 @@ export function ChatPanel({
     () => {
       const initialSelection =
         initialConversation?.conversation.selectedModuleId ?? initialModuleId;
-      return resolveActiveParentId(modules, initialSelection) ?? initialSelection;
+      return (
+        resolveActiveParentId(modules, initialSelection) ?? initialSelection
+      );
     },
   );
   // Se conserva el alcance con el que nació una conversación histórica. Si
@@ -852,8 +854,7 @@ export function ChatPanel({
     moduleId: string | undefined,
     forceNewConversation = false,
   ) {
-    const parentModuleId =
-      resolveActiveParentId(modules, moduleId) ?? moduleId;
+    const parentModuleId = resolveActiveParentId(modules, moduleId) ?? moduleId;
     if (
       isStreaming ||
       (!forceNewConversation && parentModuleId === selectedModuleId)
@@ -1119,6 +1120,10 @@ export function ChatPanel({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Mientras el proveedor no tenga saldo, reenviar no puede funcionar: el
+    // aviso en pantalla ya lo explica y el envío no gasta un viaje más. Cubre
+    // tanto el botón como el Enter del cuadro.
+    if (error === FRIENDLY_ERRORS.assistantUnavailable) return;
     await sendQuestion(question.trim());
   }
 
@@ -1261,17 +1266,18 @@ export function ChatPanel({
     // servidor usa el módulo guardado. La excepción es una conversación
     // histórica creada con un subtema: declarar su padre fuerza una nueva
     // conversación con el alcance completo, sin reescribir el historial.
-    const targetModuleId = options.moduleId ?? activeParentId ?? selectedModuleId;
+    const targetModuleId =
+      options.moduleId ?? activeParentId ?? selectedModuleId;
     const storedScopeParentId = resolveActiveParentId(
       modules,
       conversationScopeModuleId,
     );
     const expandsLegacySubmoduleScope = Boolean(
       conversationId &&
-        conversationScopeModuleId &&
-        storedScopeParentId &&
-        storedScopeParentId !== conversationScopeModuleId &&
-        targetModuleId === storedScopeParentId,
+      conversationScopeModuleId &&
+      storedScopeParentId &&
+      storedScopeParentId !== conversationScopeModuleId &&
+      targetModuleId === storedScopeParentId,
     );
     const targetConversationId = options.newConversation
       ? undefined

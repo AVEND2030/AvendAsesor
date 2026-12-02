@@ -275,6 +275,29 @@ describe('OpenAiAnswerGateway', () => {
     );
   });
 
+  it('conserva la falta de saldo aunque el respaldo falle por otra causa', async () => {
+    // Si el primario no tiene saldo y el respaldo dice «modelo inexistente», el
+    // error que se propaga debe seguir siendo el de cuota: es la única causa que
+    // explica que reintentar la consulta no sirva.
+    mockCreate
+      .mockRejectedValueOnce(
+        Object.assign(new Error('Key limit exceeded'), { status: 403 }),
+      )
+      .mockRejectedValueOnce(
+        Object.assign(new Error('unknown model'), { status: 404 }),
+      );
+    const gateway = new OpenAiAnswerGateway({
+      get: jest.fn((key: string) => {
+        if (key === 'OPENAI_API_KEY') return 'test-key';
+        if (key === 'RAG_ANSWER_MODEL') return 'google/gemma-4-31b-it:free';
+        if (key === 'RAG_ANSWER_FALLBACK_MODEL') return 'openai/gpt-5-mini';
+        return undefined;
+      }),
+    } as never);
+
+    await expect(collect(gateway)).rejects.toMatchObject({ status: 403 });
+  });
+
   it('en modo resumen usa el modelo económico y respalda con el del RAG', async () => {
     mockCreate
       .mockRejectedValueOnce(new Error('rate limited'))

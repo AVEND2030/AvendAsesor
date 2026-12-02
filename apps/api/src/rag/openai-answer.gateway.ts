@@ -6,6 +6,7 @@ import {
   createAiGatewayClient,
 } from '../config/ai-gateway';
 import type { AnswerGateway, AnswerGatewayInput } from './answer.gateway';
+import { clientStreamErrorCode } from './ai-provider-failure';
 import { asksForDates } from './dated-evidence';
 import { isLegalModuleName, isLegalQuestion } from './legal-retrieval';
 import {
@@ -68,6 +69,9 @@ export class OpenAiAnswerGateway implements AnswerGateway {
       Awaited<ReturnType<OpenAiAnswerGateway['createStream']>> | undefined;
     let usedModel: string | null = null;
     let lastError: unknown;
+    // La falta de saldo no se descarta aunque el último modelo de respaldo falle
+    // por otra causa: es la única que explica que reintentar no sirva de nada.
+    let budgetError: unknown;
     for (const model of models) {
       try {
         stream = await this.createStream(client, input, model);
@@ -78,10 +82,16 @@ export class OpenAiAnswerGateway implements AnswerGateway {
         // modelo inválido), nunca por falta de evidencia o ambigüedad, y nunca
         // después de abortar. Los tokens solo se emiten cuando un stream abre.
         if (input.abortSignal?.aborted) throw error;
+        if (
+          !budgetError &&
+          clientStreamErrorCode(error) === 'CHAT_AI_UNAVAILABLE'
+        ) {
+          budgetError = error;
+        }
         lastError = error;
       }
     }
-    if (!stream) throw lastError;
+    if (!stream) throw budgetError ?? lastError;
 
     let finishReason: string | null = null;
     let usage: OpenAI.CompletionUsage | null = null;
