@@ -1400,6 +1400,13 @@ describe("ChatPanel", () => {
     expect(
       screen.getByText(FRIENDLY_ERRORS.assistantUnavailable),
     ).toBeVisible();
+    // Cambiar la consulta retira el bloqueo: así se puede intentar de nuevo
+    // cuando el operador recargue, sin recargar la página.
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Escribe tu consulta" }),
+      { target: { value: "¿Cuándo remueven a un director?" } },
+    );
+    expect(screen.queryByText(FRIENDLY_ERRORS.assistantUnavailable)).toBeNull();
   });
 
   it("does not retain a partial reply when the stream closes without a done event", async () => {

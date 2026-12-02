@@ -1925,7 +1925,15 @@ export function ChatPanel({
               disabled={isStreaming}
               id="chat-question"
               maxLength={8_000}
-              onChange={(event) => setQuestion(event.target.value)}
+              onChange={(event) => {
+                setQuestion(event.target.value);
+                // Cambiar la consulta levanta el bloqueo del aviso de saldo:
+                // cuando el operador recargue se puede volver a intentar sin
+                // recargar la página.
+                if (error === FRIENDLY_ERRORS.assistantUnavailable) {
+                  setError(null);
+                }
+              }}
               onKeyDown={handleComposerKeyDown}
               placeholder="Escribe tu consulta a AVEND ASESOR…"
               ref={questionInputRef}
