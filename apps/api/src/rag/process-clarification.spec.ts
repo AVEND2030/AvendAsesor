@@ -101,8 +101,18 @@ describe('causalClarificationFor', () => {
   });
 
   it('mantiene la pregunta de causal cuando la persona ya eligió el proceso', () => {
-    // «Quiero reasignarme» es una preferencia, no una comparación: la reserva
-    // comparativa no debe abrirse y la causal se sigue pidiendo.
+    // Elegir la reasignación y nombrar además el destaque no es comparar: falta
+    // la causal, que decide los requisitos. Antes la guarda contaba dos figuras
+    // y una señal («elijo») y silenciaba la pregunta.
+    const clarification = causalClarificationFor(
+      'Elijo la reasignacion, no el destaque.',
+      [SALUD, EMERGENCIA],
+    );
+    expect(clarification).not.toBeNull();
+    expect(clarification?.message).toContain('causal');
+  });
+
+  it('pide la causal cuando solo nombró una figura, aunque ya haya elegido', () => {
     expect(
       causalClarificationFor('Quiero reasignarme por motivos de mi familia.', [
         SALUD,

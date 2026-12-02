@@ -19,6 +19,8 @@ import { INTENT_TRIGGERS } from './intent-routing.config';
  * turno nombre las dos figuras. Antes estaba en `topic-intent.ts` y solo lo
  * consultaba el enrutamiento; la reserva comparativa y la aclaración de causales
  * no lo veían, así que las tres decisiones podían discrepar sobre el mismo turno.
+ * Además, elegir la reasignación sin decir la causal silenciaba la pregunta que
+ * la norma exige responder.
  *
  * Este módulo no importa `process-clarification` ni `topic-intent`: ambos lo
  * consumen, y esos dos módulos sí se importan entre sí a través de los
@@ -149,16 +151,18 @@ function hasComparisonSignal(text: string): boolean {
 }
 
 /**
- * Comparación sobre una o más figuras. Exige que la señal venga acompañada de
- * **dos figuras distintas**: es la condición que protege la aclaración de
- * causales en preguntas de una sola figura.
+ * Comparación sobre una o más figuras del léxico. Exige la señal **y dos
+ * figuras distintas**, y además aplica la preferencia: es la condición que
+ * protege la aclaración de causales en preguntas de una sola figura y la que
+ * impide silenciarla cuando la persona ya eligió el proceso («elijo la
+ * reasignación, no el destaque») y todavía debe decir por qué causal.
  */
 export function requestsFigureComparison(text: string): boolean {
   const figures = FIGURES.filter((figure) =>
     figure.patterns.some((pattern) => pattern.test(text)),
   ).length;
   if (figures < 2) return false;
-  return hasComparisonSignal(text);
+  return comparesNamedFigures(text);
 }
 
 /**

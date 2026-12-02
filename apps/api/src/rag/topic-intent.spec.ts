@@ -316,27 +316,17 @@ describe('detectTopicIntent', () => {
     // discrepar en el mismo turno: una elegía un proceso mientras la otra abría
     // la plaza reservada de comparación (y silenciaba la aclaración de causales).
     it.each([
-      'elijo el destaque, no la reasignacion',
-      'elijo la reasignacion, no el destaque',
-    ])('una elección explícita no abre la reserva: «%s»', (question) => {
-      expect(comparisonTopicIntents(question)).toEqual([]);
-      // Y el enrutamiento conserva el proceso elegido, no la comparación.
-      expect(detectTopicIntent(question)).not.toBeNull();
-    });
-
-    it('la elección del destaque se conserva y la reserva se cierra', () => {
-      const question = 'elijo el destaque, no la reasignacion';
-      expect(detectTopicIntent(question)).toMatchObject({
-        id: 'temporary-placement',
-      });
-      expect(comparisonTopicIntents(question)).toEqual([]);
-    });
-
-    it('la elección de la reasignación se conserva y la reserva se cierra', () => {
-      const question = 'elijo la reasignacion, no el destaque';
-      expect(detectTopicIntent(question)).toMatchObject({ id: 'reassignment' });
-      expect(comparisonTopicIntents(question)).toEqual([]);
-    });
+      ['elijo el destaque, no la reasignacion', 'temporary-placement'],
+      ['elijo la reasignacion, no el destaque', 'reassignment'],
+    ])(
+      'una elección explícita no abre la reserva y conserva el proceso: «%s»',
+      (question, expectedIntent) => {
+        expect(comparisonTopicIntents(question)).toEqual([]);
+        expect(detectTopicIntent(question)).toMatchObject({
+          id: expectedIntent,
+        });
+      },
+    );
 
     it('una disyuntiva todavía no eligió: sigue siendo comparación', () => {
       // «Quiero A o B» con un «cuál» detrás no es una preferencia: la persona
@@ -356,14 +346,17 @@ describe('detectTopicIntent', () => {
       expect(comparisonTopicIntents(question)).not.toEqual([]);
     });
 
-    it('deja de comparar cuando el turno elige de forma velada', () => {
-      // El traslado y la forma «ser destacado» no están en el léxico de figuras,
-      // así que el conteo no puede ser la guarda del enrutamiento.
+    it('el traslado con destaque compara aunque falte la palabra «reasignación» (guarda)', () => {
+      // Los detectores de proceso aceptan «trasladarme» y «ser destacado», formas
+      // que el léxico de figuras no enumera: el conteo no puede ser la guarda del
+      // enrutamiento. Este turno ya comparaba antes de unificar; se conserva como
+      // guarda de regresión, sin atribuirle una mutación propia.
+      const question =
+        'soy nombrado, quiero trasladarme a otra region y me ofrecen un destaque: cual me conviene';
+      expect(detectTopicIntent(question)).toBeNull();
       expect(
-        detectTopicIntent(
-          'soy nombrado, quiero trasladarme a otra region y me ofrecen un destaque: cual me conviene',
-        ),
-      ).toBeNull();
+        comparisonTopicIntents(question).map((intent) => intent.id),
+      ).toEqual(['temporary-placement', 'reassignment']);
     });
 
     it('rechazar una figura no cancela la comparación que se pide', () => {
