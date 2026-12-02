@@ -89,6 +89,11 @@ describe('clientStreamErrorCode', () => {
       'CHAT_AI_UNAVAILABLE',
     ],
     [
+      'falta de saldo en mitad del stream con solo el mensaje',
+      { error: { message: 'Key limit exceeded' } },
+      'CHAT_AI_UNAVAILABLE',
+    ],
+    [
       'cuota insuficiente informada como código',
       { error: { code: 'insufficient_quota' } },
       'CHAT_AI_UNAVAILABLE',
