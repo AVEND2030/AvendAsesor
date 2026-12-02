@@ -23,12 +23,15 @@ import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,17 +40,19 @@ import { createClient } from '@supabase/supabase-js';
 // Proyecto productivo autorizado: `--linked` se niega a trabajar con otro.
 const PRODUCTION_PROJECT_REF = 'blxrdotroysitfyehmqw';
 const POSTGRES_DOCKER_IMAGE = 'public.ecr.aws/supabase/postgres:17.6.1.155';
+// La restauración de prueba solo se permite sobre el Postgres local del CLI: la
+// imagen es la garantía de que el contenedor es desechable y no un servidor ajeno.
+const LOCAL_POSTGRES_IMAGE = /^public\.ecr\.aws\/supabase\/postgres:/u;
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const STORAGE_BUCKETS = [
   'normative-documents',
   'consultation-case-attachments',
 ];
 const SCRATCH_PREFIX = 'restore_check_';
-// Errores que solo aparecen al restaurar en una base desnuda (no Supabase):
-// las tablas de Auth y la publicación de Realtime las crea la plataforma.
-const EXPECTED_BARE_DB_ERRORS = [
-  /relation "auth\.users" does not exist/u,
-  /publication "supabase_realtime" does not exist/u,
-];
+// Objetos que en Supabase crea la plataforma y que el volcado da por hechos. Se
+// crean con la forma mínima que el esquema necesita para aplicarse sin errores,
+// de modo que la restauración de prueba corre con ON_ERROR_STOP=1 y ningún error
+// se descarta: si algo falla, el respaldo no se declara bueno.
 const PRELUDE_SQL = `create schema if not exists extensions;
 create schema if not exists auth;
 create schema if not exists storage;
@@ -60,6 +65,12 @@ do $roles$ begin
   if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
   if not exists (select 1 from pg_roles where rolname = 'authenticator') then create role authenticator nologin; end if;
 end $roles$;
+create table if not exists auth.users (
+  id uuid primary key,
+  email text,
+  created_at timestamptz,
+  updated_at timestamptz
+);
 create or replace function auth.uid() returns uuid language sql stable as $fn$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
 $fn$;
@@ -69,6 +80,11 @@ $fn$;
 create or replace function auth.jwt() returns jsonb language sql stable as $fn$
   select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb;
 $fn$;
+do $publication$ begin
+  if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    create publication supabase_realtime;
+  end if;
+end $publication$;
 `;
 
 function failure(message) {
@@ -87,7 +103,10 @@ function optionValue(name) {
 }
 
 function flag(name) {
-  return process.argv.includes(name);
+  return (
+    process.argv.includes(name) ||
+    process.argv.some((argument) => argument.startsWith(`${name}=`))
+  );
 }
 
 function timestamp() {
@@ -98,10 +117,20 @@ function sha256(buffer) {
   return createHash('sha256').update(buffer).digest('hex');
 }
 
+function decodePart(value, part) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    failure(
+      `La cadena de conexión tiene un porcentaje suelto en ${part}; codifícalo como %25.`,
+    );
+  }
+}
+
 /**
  * Descompone la cadena de conexión. Devuelve también usuario y contraseña
- * (decodificados) porque psql los necesita; `describeTarget` es la versión
- * segura que se puede escribir en un manifiesto o en un mensaje.
+ * (decodificados) porque psql los necesita; el manifiesto solo guarda host,
+ * puerto, base y proyecto, nunca credenciales.
  */
 function parseConnection(dbUrl) {
   let url;
@@ -116,26 +145,22 @@ function parseConnection(dbUrl) {
     );
   }
   const database =
-    decodeURIComponent(url.pathname.replace(/^\//u, '')) || 'postgres';
+    decodePart(url.pathname.replace(/^\//u, ''), 'el nombre de la base') ||
+    'postgres';
+  const user = decodePart(url.username, 'el usuario');
+  const directRef = /^db\.(?<ref>[a-z0-9]+)\.supabase\.co$/u.exec(url.hostname)
+    ?.groups?.ref;
+  const poolerRef = /^postgres\.(?<ref>[a-z0-9]+)$/u.exec(user)?.groups?.ref;
+  const supabaseHosted = /(?:^|\.)supabase\.(?:co|com)$/u.test(url.hostname);
   return {
     host: url.hostname,
     port: url.port ? Number(url.port) : 5432,
     database,
-    user: decodeURIComponent(url.username),
-    password: decodeURIComponent(url.password),
-    projectRef: /^db\.([a-z0-9]+)\.supabase\.co$/u.test(url.hostname)
-      ? /^db\.([a-z0-9]+)\.supabase\.co$/u.exec(url.hostname)[1]
-      : null,
+    user,
+    password: decodePart(url.password, 'la contraseña'),
+    projectRef: directRef ?? poolerRef ?? null,
+    supabaseHosted,
   };
-}
-
-/**
- * Describe la conexión sin exponer credenciales. La contraseña y el usuario se
- * descartan aquí, antes de cualquier mensaje o archivo de manifiesto.
- */
-function describeTarget(dbUrl) {
-  const { host, port, database, projectRef } = parseConnection(dbUrl);
-  return { host, port, database, projectRef };
 }
 
 /**
@@ -164,15 +189,71 @@ function run(command, args, options = {}) {
   };
 }
 
+/**
+ * Localiza el CLI de Supabase y lo ejecuta sin pasar por `cmd`: con `cmd /c
+ * supabase.cmd` Windows expandía los `%VAR%` que aparecieran dentro de la cadena
+ * de conexión y el respaldo apuntaba a otro servidor. Se prefiere el binario
+ * nativo que el paquete npm deja en `@supabase/cli-<plataforma>`.
+ */
+const CLI_BINARY_PACKAGES = [
+  'cli-windows-x64',
+  'cli-windows-arm64',
+  'cli-darwin-x64',
+  'cli-darwin-arm64',
+  'cli-linux-x64',
+  'cli-linux-arm64',
+];
+let supabaseBinary;
+
+function resolveSupabaseBinary() {
+  if (supabaseBinary) return supabaseBinary;
+  const explicit = process.env.SUPABASE_CLI;
+  if (explicit) {
+    if (!existsSync(explicit)) {
+      failure(`SUPABASE_CLI apunta a una ruta que no existe: ${explicit}`);
+    }
+    supabaseBinary = explicit;
+    return supabaseBinary;
+  }
+  const binaryName = process.platform === 'win32' ? 'supabase.exe' : 'supabase';
+  const roots = [join(REPO_ROOT, 'node_modules')];
+  // Prefijo global de npm: `%APPDATA%\npm` en Windows, `/usr/local` en Unix.
+  if (process.env.APPDATA) {
+    roots.push(join(process.env.APPDATA, 'npm', 'node_modules'));
+  }
+  roots.push(
+    join(dirname(process.execPath), 'node_modules'),
+    '/usr/local/lib/node_modules',
+    '/usr/lib/node_modules',
+  );
+  for (const root of roots) {
+    for (const name of CLI_BINARY_PACKAGES) {
+      const candidate = join(
+        root,
+        'supabase',
+        'node_modules',
+        '@supabase',
+        name,
+        'bin',
+        binaryName,
+      );
+      if (existsSync(candidate)) {
+        supabaseBinary = candidate;
+        return supabaseBinary;
+      }
+    }
+  }
+  if (process.platform !== 'win32') {
+    supabaseBinary = 'supabase';
+    return supabaseBinary;
+  }
+  failure(
+    'No se encontró el CLI de Supabase. Instálalo (npm install -g supabase) o define SUPABASE_CLI con la ruta al ejecutable.',
+  );
+}
+
 function runSupabaseCli(args, label) {
-  const isWindows = process.platform === 'win32';
-  const command = isWindows ? process.env.ComSpec || 'cmd.exe' : 'supabase';
-  const commandArguments = isWindows
-    ? ['/d', '/c', 'supabase.cmd', ...args]
-    : args;
-  const result = run(command, commandArguments, {
-    cwd: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
-  });
+  const result = run(resolveSupabaseBinary(), args, { cwd: REPO_ROOT });
   if (!result.ok) {
     const detail = `${result.stderr}${result.stdout}`
       .replaceAll(/\s+/gu, ' ')
@@ -196,17 +277,23 @@ function readRowCounts(dbUrl) {
   const sslmode = isLoopback ? 'prefer' : 'require';
   const connection = `host=${containerReachableHost(target.host)} port=${target.port} dbname=${target.database} user=${target.user} sslmode=${sslmode}`;
   const psql = (query) =>
-    run('docker', [
-      'run',
-      '--rm',
-      '-e',
-      `PGPASSWORD=${target.password}`,
-      POSTGRES_DOCKER_IMAGE,
-      'psql',
-      connection,
-      '-tAc',
-      query,
-    ]);
+    run(
+      'docker',
+      [
+        'run',
+        '--rm',
+        // Sin valor: Docker toma `PGPASSWORD` del entorno del proceso, así la
+        // contraseña no aparece en la lista de procesos ni en el historial.
+        '-e',
+        'PGPASSWORD',
+        POSTGRES_DOCKER_IMAGE,
+        'psql',
+        connection,
+        '-tAc',
+        query,
+      ],
+      { env: { ...process.env, PGPASSWORD: target.password } },
+    );
   const listQuery =
     "select string_agg(format('select %L as tabla, count(*)::bigint as filas from public.%I', tablename, tablename), ' union all ') from pg_tables where schemaname = 'public'";
   const list = psql(listQuery);
@@ -258,15 +345,43 @@ function dumpToFile(dbUrl, extraArgs, file, label) {
   return readFileSync(file);
 }
 
+/**
+ * Bloques `COPY` de un volcado de datos, con su número de filas y si llegaron a
+ * cerrarse con `\.`. Un bloque sin cerrar significa que el volcado se cortó: es
+ * la diferencia entre «el respaldo está incompleto» y «el respaldo está vacío».
+ */
+export function copyBlocks(dataSql) {
+  const blocks = [];
+  const header = /^COPY "(?<schema>[^"]+)"\."(?<table>[^"]+)"/u;
+  let current = null;
+  for (const line of dataSql.split(/\r?\n/u)) {
+    const match = header.exec(line);
+    if (match?.groups) {
+      current = {
+        schema: match.groups.schema,
+        table: match.groups.table,
+        rows: 0,
+        closed: false,
+      };
+      blocks.push(current);
+      continue;
+    }
+    if (!current) continue;
+    if (line === '\\.') {
+      current.closed = true;
+      current = null;
+      continue;
+    }
+    current.rows += 1;
+  }
+  return blocks;
+}
+
 /** Cabeceras `COPY "esquema"."tabla"` presentes en un volcado de datos. */
 export function copyTables(dataSql) {
-  const tables = new Set();
-  for (const line of dataSql.split(/\r?\n/u)) {
-    const match = /^COPY "(?<schema>[^"]+)"\."(?<table>[^"]+)"/u.exec(line);
-    if (match?.groups)
-      tables.add(`${match.groups.schema}.${match.groups.table}`);
-  }
-  return tables;
+  return new Set(
+    copyBlocks(dataSql).map((block) => `${block.schema}.${block.table}`),
+  );
 }
 
 /**
@@ -277,27 +392,27 @@ export function copyTables(dataSql) {
  */
 export function countCopyRows(dataSql) {
   const rows = {};
-  const header = /^COPY "(?<schema>[^"]+)"\."(?<table>[^"]+)"/u;
-  let current = null;
-  let total = 0;
-  for (const line of dataSql.split(/\r?\n/u)) {
-    const match = header.exec(line);
-    if (match?.groups) {
-      if (current) rows[current] = total;
-      current = match.groups.schema === 'public' ? match.groups.table : null;
-      total = 0;
-      continue;
-    }
-    if (current === null) continue;
-    if (line === '\\.') {
-      rows[current] = total;
-      current = null;
-      continue;
-    }
-    total += 1;
+  for (const block of copyBlocks(dataSql)) {
+    if (block.schema !== 'public') continue;
+    rows[block.table] = (rows[block.table] ?? 0) + block.rows;
   }
-  if (current) rows[current] = total;
   return rows;
+}
+
+/** Tablas del esquema `public` que el volcado de esquema declara. */
+export function schemaPublicTables(schemaSql) {
+  const tables = new Set();
+  for (const line of schemaSql.split(/\r?\n/u)) {
+    if (!line.startsWith('CREATE TABLE ')) continue;
+    const match =
+      /^CREATE TABLE (?:IF NOT EXISTS )?(?:"(?<qs>[^"]+)"|(?<s>[A-Za-z_][\w$]*))\.(?:"(?<qt>[^"]+)"|(?<t>[A-Za-z_][\w$]*))/u.exec(
+        line,
+      );
+    const schema = match?.groups?.qs ?? match?.groups?.s;
+    const table = match?.groups?.qt ?? match?.groups?.t;
+    if (schema === 'public' && table) tables.add(table);
+  }
+  return tables;
 }
 
 /** Extrae de un volcado de datos solo los bloques `COPY` del esquema pedido. */
@@ -321,6 +436,11 @@ export function extractSchemaData(dataSql, schema) {
  * Verificación estructural de un artefacto: comprueba los anclajes que, si
  * faltaran, harían que el respaldo no se pueda restaurar. Devuelve la lista de
  * problemas; vacía significa artefacto consistente.
+ *
+ * La comprobación decisiva es el cruce entre el esquema y los datos: cada tabla
+ * `public` que el esquema crea debe tener su bloque `COPY`. Sin ese cruce, un
+ * volcado de datos cortado a la mitad se daba por bueno con cero problemas, y
+ * `--restore-check` comparaba el archivo cortado contra sí mismo.
  */
 export function verifyArtifact({ manifest, schemaSql, dataSql, rolesSql }) {
   const problems = [];
@@ -332,21 +452,39 @@ export function verifyArtifact({ manifest, schemaSql, dataSql, rolesSql }) {
   if (!/ENABLE ROW LEVEL SECURITY/u.test(schemaSql)) {
     add('el esquema no habilita RLS en ninguna tabla.');
   }
-  const schemaTables = (schemaSql.match(/^CREATE TABLE /gmu) ?? []).length;
-  if (schemaTables === 0) add('el esquema no contiene tablas.');
+  const declaredTables = schemaPublicTables(schemaSql);
+  if (declaredTables.size === 0) add('el esquema no contiene tablas public.');
   if (
     typeof manifest.counts?.publicTables === 'number' &&
     manifest.counts.publicTables > 0 &&
-    schemaTables < manifest.counts.publicTables
+    declaredTables.size < manifest.counts.publicTables
   ) {
     add(
-      `el esquema trae ${schemaTables} tablas y la base tenía ${manifest.counts.publicTables}.`,
+      `el esquema trae ${declaredTables.size} tablas y la base tenía ${manifest.counts.publicTables}.`,
     );
   }
 
-  if (!/^\\.$/mu.test(dataSql)) add('los datos no contienen bloques COPY.');
-  const dumpedTables = copyTables(dataSql);
-  if (!dumpedTables.has('auth.users')) {
+  const blocks = copyBlocks(dataSql);
+  if (blocks.length === 0) add('los datos no contienen bloques COPY.');
+  const unclosed = blocks.find((block) => !block.closed);
+  if (unclosed) {
+    add(
+      `el bloque COPY de ${unclosed.schema}.${unclosed.table} quedó sin cerrar: el volcado está cortado.`,
+    );
+  }
+  const blockTables = new Set(
+    blocks.map((block) => `${block.schema}.${block.table}`),
+  );
+  const withoutData = [...declaredTables].filter(
+    (table) => !blockTables.has(`public.${table}`),
+  );
+  if (withoutData.length) {
+    const sample = withoutData.slice(0, 5).join(', ');
+    add(
+      `los datos no traen bloque COPY de ${withoutData.length} tabla(s) del esquema: ${sample}${withoutData.length > 5 ? '…' : ''}.`,
+    );
+  }
+  if (!blockTables.has('auth.users')) {
     add('los datos no incluyen auth.users (se perderían los usuarios).');
   }
   if (!/session_replication_role/u.test(dataSql)) {
@@ -355,8 +493,15 @@ export function verifyArtifact({ manifest, schemaSql, dataSql, rolesSql }) {
   if (manifest.counts?.rows) {
     for (const [table, expected] of Object.entries(manifest.counts.rows)) {
       if (expected <= 0) continue;
-      if (!dumpedTables.has(`public.${table}`)) {
+      const block = blocks.find(
+        (item) => item.schema === 'public' && item.table === table,
+      );
+      if (!block) {
         add(`falta el bloque COPY de public.${table} (${expected} filas).`);
+      } else if (block.closed && block.rows !== expected) {
+        add(
+          `public.${table}: el bloque tiene ${block.rows} filas y el manifiesto declara ${expected}.`,
+        );
       }
     }
   }
@@ -365,6 +510,40 @@ export function verifyArtifact({ manifest, schemaSql, dataSql, rolesSql }) {
     add('los roles no ajustan anon (faltarían los límites de sesión).');
   }
   return problems;
+}
+
+/** Comprueba en disco los objetos de Storage declarados en el manifiesto. */
+function verifyStorageFiles(backupDirectory, storage, add) {
+  if (!storage || typeof storage !== 'object') return 0;
+  if (storage.requested && storage.skippedReason) {
+    add(
+      `el Storage no se copió (${storage.skippedReason}) aunque se había pedido.`,
+    );
+  }
+  let objects = 0;
+  for (const bucket of storage.buckets ?? []) {
+    for (const file of bucket.files ?? []) {
+      objects += 1;
+      const path = join(
+        backupDirectory,
+        'storage',
+        bucket.bucket,
+        ...String(file.path).split('/'),
+      );
+      if (!existsSync(path)) {
+        add(`falta el objeto de Storage ${bucket.bucket}/${file.path}.`);
+        continue;
+      }
+      const raw = readFileSync(path);
+      if (raw.byteLength !== file.bytes) {
+        add(`Storage ${bucket.bucket}/${file.path}: el tamaño no coincide.`);
+      }
+      if (sha256(raw) !== file.sha256) {
+        add(`Storage ${bucket.bucket}/${file.path}: el sha256 no coincide.`);
+      }
+    }
+  }
+  return objects;
 }
 
 /**
@@ -378,6 +557,7 @@ export function verifyManifest(backupDirectory) {
   }
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const problems = [];
+  const add = (message) => problems.push(message);
   const contents = {};
   for (const file of manifest.files) {
     const path = join(backupDirectory, file.name);
@@ -402,14 +582,29 @@ export function verifyManifest(backupDirectory) {
   const dataSql = contents['data.sql.gz'] ?? '';
   const rolesSql = contents['roles.sql.gz'] ?? '';
   problems.push(...verifyArtifact({ manifest, schemaSql, dataSql, rolesSql }));
-  const storageObjects = Array.isArray(manifest.storage)
-    ? manifest.storage.reduce((total, bucket) => total + bucket.objects, 0)
-    : 0;
+  const storageObjects = verifyStorageFiles(
+    backupDirectory,
+    manifest.storage,
+    add,
+  );
   return { manifest, problems, schemaSql, dataSql, rolesSql, storageObjects };
 }
 
-async function backupStorage(directory, enabled) {
-  if (!enabled) return null;
+/** Proyecto al que apunta una URL de Storage, o `null` si es un endpoint local. */
+function storageProjectRef(url) {
+  let host;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    failure('SUPABASE_URL/API_URL no es una URL válida.');
+  }
+  if (['127.0.0.1', 'localhost', '::1'].includes(host)) return null;
+  return /^(?<ref>[a-z0-9]+)\.supabase\.co$/u.exec(host)?.groups?.ref ?? 'otro';
+}
+
+async function backupStorage(directory, { enabled, expectedRef }) {
+  const empty = { requested: enabled, skippedReason: null, buckets: [] };
+  if (!enabled) return empty;
   // Nombres antiguos (`supabase status -o env` con el CLI 2.x) y nuevos (3.x:
   // `API_URL` y `SECRET_KEY`) para que el mismo script sirva con ambos.
   const url = process.env.SUPABASE_URL ?? process.env.API_URL;
@@ -418,7 +613,18 @@ async function backupStorage(directory, enabled) {
     console.log(
       'AVISO Storage: sin SUPABASE_URL/API_URL y SUPABASE_SERVICE_ROLE_KEY/SECRET_KEY en el entorno; se omite la copia de Storage.',
     );
-    return null;
+    return {
+      ...empty,
+      skippedReason: 'faltan SUPABASE_URL/API_URL o la clave de servicio',
+    };
+  }
+  // Las credenciales deben ser las del mismo proyecto que se respalda: si no,
+  // se copiaría el Storage de otro sitio dentro de una carpeta «producción».
+  const storageRef = storageProjectRef(url);
+  if (storageRef !== expectedRef) {
+    failure(
+      `Las credenciales de Storage apuntan a ${storageRef === null ? 'un Supabase local' : `otro proyecto (${storageRef})`} y el respaldo es de ${expectedRef ?? 'un Supabase local'}. Define SUPABASE_URL/API_URL del proyecto respaldado o usa --no-storage.`,
+    );
   }
   const client = createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -448,6 +654,7 @@ async function backupStorage(directory, enabled) {
         offset += data.length;
       }
     }
+    const files = [];
     let bytes = 0;
     for (const path of objects) {
       const { data, error } = await client.storage.from(bucket).download(path);
@@ -462,10 +669,11 @@ async function backupStorage(directory, enabled) {
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, buffer);
       bytes += buffer.byteLength;
+      files.push({ path, bytes: buffer.byteLength, sha256: sha256(buffer) });
     }
-    buckets.push({ bucket, objects: objects.length, bytes });
+    buckets.push({ bucket, objects: objects.length, bytes, files });
   }
-  return buckets;
+  return { ...empty, buckets };
 }
 
 /**
@@ -494,118 +702,197 @@ function assertAuthorizedProductionProjectRef() {
   }
 }
 
+/** La etiqueta acaba en una ruta: se limita a caracteres seguros. */
+function sanitizeLabel(label) {
+  const clean = String(label)
+    .replaceAll(/[^\w.-]/gu, '-')
+    .replaceAll(/-{2,}/gu, '-');
+  if (!clean || clean === '.' || clean === '..' || clean.includes('..')) {
+    failure(
+      'La etiqueta del respaldo no es válida: usa letras, números, guiones o puntos.',
+    );
+  }
+  return clean;
+}
+
 async function createBackup() {
-  const dbUrl = optionValue('--db-url');
+  // `--db-url` queda en la lista de procesos del sistema; `BACKUP_DB_URL` no.
+  const dbUrl = optionValue('--db-url') ?? process.env.BACKUP_DB_URL;
   const linked = flag('--linked');
   if (!dbUrl && !linked) {
-    failure('Indica --db-url <cadena> o --linked.');
+    failure('Indica --db-url <cadena>, define BACKUP_DB_URL o usa --linked.');
   }
-  if (linked && !flag('--confirm-production-backup')) {
+  if (dbUrl && linked) {
     failure(
-      'Falta --confirm-production-backup: no se copia producción por accidente.',
+      'Elige --db-url o --linked, no ambos: el respaldo tiene un solo origen.',
     );
   }
-  if (linked) assertAuthorizedProductionProjectRef();
-  const target = dbUrl ? describeTarget(dbUrl) : null;
-  const label = optionValue('--label') ?? (linked ? 'produccion' : 'local');
-  const stamp = timestamp();
-  const outputRoot =
-    optionValue('--out') ??
-    resolve(
-      process.env.LOCALAPPDATA ?? process.env.HOME ?? '.',
-      '..',
-      'AvendAsesor-backups',
-    );
-  const directory = resolve(outputRoot, `avend-backup-${stamp}-${label}`);
-  mkdirSync(directory, { recursive: true });
-
-  const counts = dbUrl
-    ? readRowCounts(dbUrl)
-    : { available: false, rows: null };
-  if (!counts.available) {
-    console.log(
-      `AVISO conteo: no se pudo leer la base viva (${counts.reason ?? 'sin detalle'}); el manifiesto no contrastará filas.`,
-    );
-  }
-
-  const files = [];
-  const dumps = {};
-  for (const [name, args, description] of [
-    ['schema.sql', ['--keep-comments'], 'esquema'],
-    ['data.sql', ['--data-only', '--use-copy'], 'datos'],
-    ['roles.sql', ['--role-only'], 'roles'],
-  ]) {
-    const rawPath = join(directory, name);
-    const raw = dbUrl
-      ? dumpToFile(dbUrl, args, rawPath, `No se pudo volcar el ${description}`)
-      : dumpToFileLinked(args, rawPath, `No se pudo volcar el ${description}`);
-    dumps[name] = raw.toString('utf8');
-    const compressed = gzipSync(raw, { level: 9 });
-    const gzName = `${name}.gz`;
-    writeFileSync(join(directory, gzName), compressed);
-    rmSync(rawPath, { force: true });
-    files.push({
-      name: gzName,
-      description,
-      bytes: compressed.byteLength,
-      sha256: sha256(compressed),
-      uncompressedBytes: raw.byteLength,
-      uncompressedSha256: sha256(raw),
-    });
-  }
-
-  // Los conteos de la base viva son el patrón de oro; si no se pueden leer (por
-  // ejemplo con --linked), se derivan del propio volcado para no perder la
-  // posibilidad de contrastar la restauración.
-  let countedRows = counts.rows;
-  let countsSource = countedRows ? 'live' : null;
-  if (!countedRows) {
-    countedRows = countCopyRows(dumps['data.sql']);
-    countsSource = Object.keys(countedRows).length ? 'dump' : null;
-    if (countsSource === 'dump') {
-      console.log(
-        'AVISO conteo: se derivan las filas del volcado; contrastan la restauración, no la base viva.',
+  const confirmed = flag('--confirm-production-backup');
+  if (linked) {
+    if (!confirmed) {
+      failure(
+        'Falta --confirm-production-backup: no se copia producción por accidente.',
       );
     }
+    assertAuthorizedProductionProjectRef();
   }
-
-  const manifest = {
-    createdAt: new Date().toISOString(),
-    label,
-    target: target ?? { host: 'linked', port: null, database: null },
-    tool: {
-      node: process.version,
-      supabaseCli: supabaseVersion(),
-    },
-    files,
-    counts: {
-      source: countsSource,
-      publicTables: countedRows ? Object.keys(countedRows).length : null,
-      rows: countedRows,
-    },
-    storage: await backupStorage(directory, !flag('--no-storage')),
-    productionConfirmed: flag('--confirm-production-backup'),
-  };
-  writeFileSync(
-    join(directory, 'MANIFIESTO.json'),
-    `${JSON.stringify(manifest, null, 2)}\n`,
+  const connection = dbUrl ? parseConnection(dbUrl) : null;
+  if (connection?.supabaseHosted && !confirmed) {
+    failure(
+      'La cadena de conexión apunta a un Supabase alojado: añade --confirm-production-backup.',
+    );
+  }
+  const target = connection
+    ? {
+        host: connection.host,
+        port: connection.port,
+        database: connection.database,
+        projectRef: connection.projectRef,
+      }
+    : null;
+  const label = sanitizeLabel(
+    optionValue('--label') ?? (linked ? 'produccion' : 'local'),
   );
-
-  const result = verifyManifest(directory);
-  writeFileSync(
-    join(directory, 'VERIFICACION.txt'),
-    [
-      `Respaldo: ${directory}`,
-      `Creado: ${manifest.createdAt}`,
-      `Origen: ${manifest.target.host}${manifest.target.port ? `:${manifest.target.port}` : ''}/${manifest.target.database ?? ''}`,
-      `Tablas public: ${manifest.counts.publicTables ?? 'no contrastado'}`,
-      `Objetos de Storage: ${result.storageObjects}`,
-      `Verificación: ${result.problems.length === 0 ? 'OK' : 'CON PROBLEMAS'}`,
-      ...result.problems.map((problem) => ` - ${problem}`),
-      '',
-    ].join('\n'),
+  const stamp = timestamp();
+  const outputRoot = resolve(
+    optionValue('--out') ??
+      resolve(
+        process.env.LOCALAPPDATA ?? process.env.HOME ?? '.',
+        '..',
+        'AvendAsesor-backups',
+      ),
   );
-  return { directory, manifest, problems: result.problems };
+  mkdirSync(outputRoot, { recursive: true });
+  const finalDirectory = resolve(outputRoot, `avend-backup-${stamp}-${label}`);
+  // Se construye aparte y se renombra al terminar: una carpeta a medias no puede
+  // confundirse con un respaldo válido.
+  const directory = `${finalDirectory}.partial`;
+  mkdirSync(directory, { recursive: false });
+
+  try {
+    const files = [];
+    const dumps = {};
+    for (const [name, args, description] of [
+      ['schema.sql', ['--keep-comments'], 'esquema'],
+      ['data.sql', ['--data-only', '--use-copy'], 'datos'],
+      ['roles.sql', ['--role-only'], 'roles'],
+    ]) {
+      const rawPath = join(directory, name);
+      const raw = dbUrl
+        ? dumpToFile(
+            dbUrl,
+            args,
+            rawPath,
+            `No se pudo volcar el ${description}`,
+          )
+        : dumpToFileLinked(
+            args,
+            rawPath,
+            `No se pudo volcar el ${description}`,
+          );
+      dumps[name] = raw.toString('utf8');
+      const compressed = gzipSync(raw, { level: 9 });
+      const gzName = `${name}.gz`;
+      writeFileSync(join(directory, gzName), compressed);
+      rmSync(rawPath, { force: true });
+      files.push({
+        name: gzName,
+        description,
+        bytes: compressed.byteLength,
+        sha256: sha256(compressed),
+        uncompressedBytes: raw.byteLength,
+        uncompressedSha256: sha256(raw),
+      });
+    }
+
+    // Los conteos se leen **después** del volcado: leerlos antes producía un
+    // falso «no coincide» si alguien escribía durante la copia.
+    const counts = dbUrl
+      ? readRowCounts(dbUrl)
+      : { available: false, rows: null, reason: null };
+    if (!counts.available) {
+      console.log(
+        `AVISO conteo: no se pudo leer la base viva (${counts.reason ?? 'sin detalle'}); el manifiesto no contrastará filas.`,
+      );
+    }
+    let countedRows = counts.rows;
+    let countsSource = countedRows ? 'live' : null;
+    if (!countedRows) {
+      countedRows = countCopyRows(dumps['data.sql']);
+      countsSource = Object.keys(countedRows).length ? 'dump' : null;
+      if (countsSource === 'dump') {
+        console.log(
+          'AVISO conteo: se derivan las filas del volcado; contrastan la restauración, no la base viva.',
+        );
+      }
+    }
+
+    const storage = await backupStorage(directory, {
+      enabled: !flag('--no-storage'),
+      expectedRef: connection?.projectRef ?? null,
+    });
+    storage.objects = storage.buckets.reduce(
+      (total, bucket) => total + bucket.objects,
+      0,
+    );
+    storage.bytes = storage.buckets.reduce(
+      (total, bucket) => total + bucket.bytes,
+      0,
+    );
+
+    const manifest = {
+      createdAt: new Date().toISOString(),
+      label,
+      target: target ?? { host: 'linked', port: null, database: null },
+      tool: {
+        node: process.version,
+        supabaseCli: supabaseVersion(),
+      },
+      files,
+      counts: {
+        source: countsSource,
+        publicTables: countedRows ? Object.keys(countedRows).length : null,
+        rows: countedRows,
+      },
+      storage,
+      productionConfirmed: confirmed,
+    };
+    writeFileSync(
+      join(directory, 'MANIFIESTO.json'),
+      `${JSON.stringify(manifest, null, 2)}\n`,
+    );
+
+    // Solo ahora la carpeta es un respaldo: se renombra y se verifica en su
+    // ubicación definitiva, que es la que quedará escrita en VERIFICACION.txt.
+    renameSync(directory, finalDirectory);
+    const result = verifyManifest(finalDirectory);
+    const storageLine = storage.requested
+      ? storage.skippedReason
+        ? `omitido (${storage.skippedReason})`
+        : `${result.storageObjects} (con sha256 por objeto)`
+      : 'no solicitado (--no-storage)';
+    writeFileSync(
+      join(finalDirectory, 'VERIFICACION.txt'),
+      [
+        `Respaldo: ${finalDirectory}`,
+        `Creado: ${manifest.createdAt}`,
+        `Origen: ${manifest.target.host}${manifest.target.port ? `:${manifest.target.port}` : ''}/${manifest.target.database ?? ''}`,
+        `Tablas public: ${manifest.counts.publicTables ?? 'no contrastado'} (conteos: ${countsSource === 'live' ? 'leídos de la base viva' : countsSource === 'dump' ? 'derivados del volcado' : 'sin conteos'})`,
+        `Objetos de Storage: ${storageLine}`,
+        `Verificación: ${result.problems.length === 0 ? 'OK' : 'CON PROBLEMAS'}`,
+        ...result.problems.map((problem) => ` - ${problem}`),
+        '',
+      ].join('\n'),
+    );
+    return {
+      directory: finalDirectory,
+      manifest,
+      problems: result.problems,
+    };
+  } catch (error) {
+    rmSync(directory, { recursive: true, force: true });
+    throw error;
+  }
 }
 
 function dumpToFileLinked(args, file, label) {
@@ -632,11 +919,36 @@ function supabaseVersion() {
   );
 }
 
+/** Imagen del contenedor: es la prueba de que es el Postgres local del CLI. */
+function containerImage(container) {
+  const result = run('docker', [
+    'inspect',
+    '--format',
+    '{{.Config.Image}}',
+    container,
+  ]);
+  if (!result.ok) failure(`No existe el contenedor ${container}.`);
+  return result.stdout.trim();
+}
+
+/** Objetos que el esquema declara, para contrastarlos tras la restauración. */
+export function countSchemaObjects(schemaSql) {
+  const lines = schemaSql.split(/\r?\n/u);
+  return {
+    functions: lines.filter((line) =>
+      /^CREATE (?:OR REPLACE )?FUNCTION "public"\./u.test(line),
+    ).length,
+    policies: lines.filter((line) =>
+      /^CREATE POLICY .*? ON "public"\./u.test(line),
+    ).length,
+  };
+}
+
 /**
  * Restauración de prueba en una base desechable del MISMO servidor local. Es la
- * única prueba que demuestra que el respaldo sirve: compara, tabla por tabla,
- * las filas restauradas con las que declaraba el manifiesto y borra la base al
- * terminar. Se niega a ejecutarse contra un servidor remoto.
+ * única prueba que demuestra que el respaldo sirve: aplica el esquema y los
+ * datos con ON_ERROR_STOP, compara tablas, funciones y políticas, y borra la
+ * base al terminar. Se niega a ejecutarse fuera del Postgres local de Supabase.
  */
 function restoreCheck() {
   const targetDirectory = optionValue('--restore-check');
@@ -648,6 +960,17 @@ function restoreCheck() {
   if (!container) {
     failure(
       '--restore-check necesita --container <nombre del contenedor local>.',
+    );
+  }
+  const image = containerImage(container);
+  if (!LOCAL_POSTGRES_IMAGE.test(image)) {
+    failure(
+      `El contenedor ${container} usa la imagen ${image}, que no es el Postgres local de Supabase: la restauración de prueba no se ejecuta fuera de él.`,
+    );
+  }
+  if (!flag('--confirm-restore-check')) {
+    failure(
+      'Falta --confirm-restore-check: la prueba crea y borra una base dentro del contenedor indicado.',
     );
   }
   const verified = verifyManifest(directory);
@@ -662,6 +985,7 @@ function restoreCheck() {
       'El manifiesto no trae conteos de filas: sin ellos la restauración no se puede contrastar.',
     );
   }
+  const countsSource = verified.manifest.counts?.source ?? null;
   const scratch = `${SCRATCH_PREFIX}${timestamp().replaceAll('-', '_')}`;
   const psql = (database, args) =>
     run('docker', [
@@ -674,6 +998,13 @@ function restoreCheck() {
       database,
       ...args,
     ]);
+  console.log(
+    `Contenedor de la prueba: ${container} (${image}); base desechable derivada de ${countsSource === 'live' ? 'conteos de la base viva' : 'conteos del volcado'}.`,
+  );
+  // Los archivos temporales viven fuera del respaldo: un Ctrl+C no deja datos en
+  // claro dentro de la carpeta que se conserva.
+  const workDirectory = mkdtempSync(join(tmpdir(), 'avend-restore-'));
+  const remote = `/tmp/${scratch}`;
   try {
     if (!psql('postgres', ['-c', 'select 1']).ok) {
       failure(`No se pudo entrar al contenedor ${container}.`);
@@ -681,44 +1012,60 @@ function restoreCheck() {
     if (!psql('postgres', ['-c', `create database "${scratch}"`]).ok) {
       failure('No se pudo crear la base desechable.');
     }
-    const preludePath = join(directory, 'prelude.sql');
+    const preludePath = join(workDirectory, 'prelude.sql');
     writeFileSync(preludePath, PRELUDE_SQL);
-    copyIntoContainer(container, preludePath, '/tmp/avend-prelude.sql');
+    copyIntoContainer(container, preludePath, `${remote}-prelude.sql`);
     // El esquema se copia ya descomprimido: `psql -f` no lee gzip y el error se
     // confundiría con un respaldo roto.
-    const schemaPath = join(directory, 'schema.sql');
+    const schemaPath = join(workDirectory, 'schema.sql');
     writeFileSync(schemaPath, verified.schemaSql);
-    copyIntoContainer(container, schemaPath, '/tmp/avend-schema.sql');
-    const publicData = extractSchemaData(verified.dataSql, 'public');
-    const publicDataPath = join(directory, 'public-data.sql');
-    writeFileSync(publicDataPath, publicData);
-    copyIntoContainer(container, publicDataPath, '/tmp/avend-public-data.sql');
-    psql(scratch, ['-v', 'ON_ERROR_STOP=1', '-f', '/tmp/avend-prelude.sql']);
+    copyIntoContainer(container, schemaPath, `${remote}-schema.sql`);
+    const publicDataPath = join(workDirectory, 'public-data.sql');
+    writeFileSync(
+      publicDataPath,
+      extractSchemaData(verified.dataSql, 'public'),
+    );
+    copyIntoContainer(container, publicDataPath, `${remote}-public-data.sql`);
 
-    const schemaRun = psql(scratch, ['-f', '/tmp/avend-schema.sql']);
-    const unexpected = `${schemaRun.stderr}`
-      .split(/\r?\n/u)
-      .filter((line) => /ERROR/u.test(line))
-      .filter(
-        (line) =>
-          !EXPECTED_BARE_DB_ERRORS.some((pattern) => pattern.test(line)),
-      );
-    if (unexpected.length) {
+    const preludeRun = psql(scratch, [
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-f',
+      `${remote}-prelude.sql`,
+    ]);
+    if (!preludeRun.ok) {
       failure(
-        `El esquema no se restauró: ${unexpected.slice(0, 3).join(' | ')}`,
+        `No se pudo preparar la base desechable: ${firstLine(preludeRun.stderr)}`,
+      );
+    }
+    const schemaRun = psql(scratch, [
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-f',
+      `${remote}-schema.sql`,
+    ]);
+    if (!schemaRun.ok) {
+      failure(
+        `El esquema no se restauró: ${firstLine(schemaRun.stderr)} ${firstLine(schemaRun.stdout)}`,
       );
     }
     const dataRun = psql(scratch, [
       '-v',
       'ON_ERROR_STOP=1',
       '-f',
-      '/tmp/avend-public-data.sql',
+      `${remote}-public-data.sql`,
     ]);
     if (!dataRun.ok) {
       failure(`Los datos no se restauraron: ${firstLine(dataRun.stderr)}`);
     }
     const mismatches = [];
     for (const [table, expected] of Object.entries(expectedRows)) {
+      // El nombre viene de un archivo que se puede manipular: nunca se interpola
+      // sin comprobarlo primero.
+      if (!/^[A-Za-z_][\w$]*$/u.test(table)) {
+        mismatches.push(`${table}: nombre de tabla inválido en el manifiesto.`);
+        continue;
+      }
       const read = psql(scratch, [
         '-tAc',
         `select count(*) from public."${table}"`,
@@ -732,23 +1079,52 @@ function restoreCheck() {
         );
       }
     }
+    // Las filas no bastan: una función que no se creó por una dependencia rota
+    // deja un esquema incompleto con las tablas y los datos en su sitio.
+    const declared = countSchemaObjects(verified.schemaSql);
+    for (const [label, query, expected] of [
+      [
+        'funciones',
+        "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'",
+        declared.functions,
+      ],
+      [
+        'políticas',
+        "select count(*) from pg_policies where schemaname = 'public'",
+        declared.policies,
+      ],
+    ]) {
+      if (expected === 0) continue;
+      const read = psql(scratch, ['-tAc', query]);
+      const restored = Number(read.stdout.trim());
+      if (!read.ok) {
+        mismatches.push(`${label}: no se pudieron contar en la restauración.`);
+      } else if (restored !== expected) {
+        mismatches.push(`${label}: ${restored} restauradas de ${expected}.`);
+      }
+    }
     if (mismatches.length) {
       failure(
         `La restauración no coincide: ${mismatches.slice(0, 5).join(' | ')}`,
       );
     }
     console.log(
-      `Restauración de prueba OK: ${Object.keys(expectedRows).length} tablas contrastadas en ${container}/${scratch}.`,
+      `Restauración de prueba OK: ${Object.keys(expectedRows).length} tablas, ${declared.functions} funciones y ${declared.policies} políticas contrastadas en ${container}/${scratch}.`,
     );
-    return { directory, scratch, tables: Object.keys(expectedRows).length };
+    return {
+      directory,
+      scratch,
+      tables: Object.keys(expectedRows).length,
+      functions: declared.functions,
+      policies: declared.policies,
+      countsSource,
+    };
   } finally {
     psql('postgres', [
       '-c',
       `drop database if exists "${scratch}" with (force)`,
     ]);
-    rmSync(join(directory, 'prelude.sql'), { force: true });
-    rmSync(join(directory, 'public-data.sql'), { force: true });
-    rmSync(join(directory, 'schema.sql'), { force: true });
+    rmSync(workDirectory, { recursive: true, force: true });
   }
 }
 
@@ -811,8 +1187,8 @@ async function main() {
 
 /**
  * Prueba de que la verificación no es decorativa: construye un artefacto
- * sintético, comprueba que pasa, y después lo sabotea de tres formas distintas.
- * Cada sabotaje debe ser detectado o el script se declara no confiable.
+ * sintético, comprueba que pasa, y después lo sabotea de formas distintas. Cada
+ * sabotaje debe ser detectado o el script se declara no confiable.
  */
 function runSelfTest() {
   const root = resolve(
@@ -822,8 +1198,10 @@ function runSelfTest() {
   mkdirSync(root, { recursive: true });
   const schema = [
     'CREATE EXTENSION IF NOT EXISTS "vector" WITH SCHEMA "extensions";',
-    'CREATE TABLE public.a (id uuid primary key);',
-    'ALTER TABLE public.a ENABLE ROW LEVEL SECURITY;',
+    'CREATE TABLE "public"."a" (id uuid primary key);',
+    'CREATE TABLE "public"."b" (id uuid primary key);',
+    'ALTER TABLE "public"."a" ENABLE ROW LEVEL SECURITY;',
+    'ALTER TABLE "public"."b" ENABLE ROW LEVEL SECURITY;',
   ].join('\n');
   const data = [
     'SET session_replication_role = replica;',
@@ -833,29 +1211,62 @@ function runSelfTest() {
     'COPY "public"."a" ("id") FROM stdin;',
     '00000000-0000-0000-0000-000000000002',
     '\\.',
+    'COPY "public"."b" ("id") FROM stdin;',
+    '\\.',
   ].join('\n');
   const roles = 'ALTER ROLE "anon" SET "statement_timeout" TO \'3s\';';
-  const manifest = {
-    files: [],
-    counts: { publicTables: 1, rows: { a: 1 } },
+  const storageFile = join(root, 'storage', 'normative-documents', 'a.txt');
+  const writeArtifact = ({
+    schemaSql = schema,
+    dataSql = data,
+    rolesSql = roles,
+    rows = { a: 1, b: 0 },
+    storage,
+  } = {}) => {
+    const manifest = {
+      files: [],
+      counts: { source: 'live', publicTables: 2, rows },
+      storage: storage ?? {
+        requested: false,
+        skippedReason: null,
+        buckets: [],
+      },
+    };
+    if (storage) {
+      mkdirSync(dirname(storageFile), { recursive: true });
+      writeFileSync(storageFile, 'contenido');
+      storage.buckets = [
+        {
+          bucket: 'normative-documents',
+          objects: 1,
+          bytes: 9,
+          files: [{ path: 'a.txt', bytes: 9, sha256: sha256('contenido') }],
+        },
+      ];
+    }
+    for (const [name, content] of [
+      ['schema.sql.gz', schemaSql],
+      ['data.sql.gz', dataSql],
+      ['roles.sql.gz', rolesSql],
+    ]) {
+      const compressed = gzipSync(Buffer.from(content, 'utf8'), { level: 9 });
+      writeFileSync(join(root, name), compressed);
+      manifest.files.push({
+        name,
+        bytes: compressed.byteLength,
+        sha256: sha256(compressed),
+      });
+    }
+    writeFileSync(
+      join(root, 'MANIFIESTO.json'),
+      JSON.stringify(manifest, null, 2),
+    );
+    return manifest;
   };
-  for (const [name, content] of [
-    ['schema.sql.gz', schema],
-    ['data.sql.gz', data],
-    ['roles.sql.gz', roles],
-  ]) {
-    const compressed = gzipSync(Buffer.from(content, 'utf8'), { level: 9 });
-    writeFileSync(join(root, name), compressed);
-    manifest.files.push({
-      name,
-      bytes: compressed.byteLength,
-      sha256: sha256(compressed),
-    });
-  }
-  writeFileSync(join(root, 'MANIFIESTO.json'), JSON.stringify(manifest));
 
   const cases = [];
-  const check = (label, expectedProblem) => {
+  const check = (label, expectedProblem, artifact) => {
+    writeArtifact(artifact);
     const result = verifyManifest(root);
     const ok =
       expectedProblem === null
@@ -863,42 +1274,85 @@ function runSelfTest() {
         : result.problems.some((problem) => problem.includes(expectedProblem));
     cases.push({ caso: label, detectado: ok, problemas: result.problems });
   };
-  check('artefacto sano', null);
 
+  check('artefacto sano', null);
+  check(
+    'volcado cortado a la mitad: el último bloque no cierra',
+    'quedó sin cerrar',
+    {
+      dataSql: data.slice(
+        0,
+        data.indexOf('\n', data.lastIndexOf('COPY "public"."b"')),
+      ),
+    },
+  );
+  check('se pierde una tabla con filas del volcado', 'no traen bloque COPY', {
+    dataSql: data.replace('COPY "public"."a" ("id") FROM stdin;', ''),
+  });
+  check(
+    'el volcado trae menos filas que el manifiesto',
+    'el manifiesto declara',
+    {
+      dataSql: data.replace('00000000-0000-0000-0000-000000000002\n\\.', '\\.'),
+    },
+  );
+  check(
+    'el esquema declara una tabla que no está en el volcado',
+    'no traen bloque COPY',
+    {
+      schemaSql: `${schema}\nCREATE TABLE "public"."c" (id uuid);`,
+    },
+  );
+  check('sin session_replication_role', 'no desactivan los triggers', {
+    dataSql: data.replace('session_replication_role', 'select 1'),
+  });
+  check('esquema sin pgvector', 'extensión vector', {
+    schemaSql: 'CREATE TABLE "public"."a" (id int);',
+  });
+
+  // El manifiesto y los archivos deben coincidir byte a byte.
+  writeArtifact();
   const dataFile = join(root, 'data.sql.gz');
   const goodData = readFileSync(dataFile);
-  writeFileSync(
-    dataFile,
-    gzipSync(
-      Buffer.from(
-        data.replace('COPY "public"."a"', 'COPY "public"."x"'),
-        'utf8',
-      ),
-    ),
-  );
-  check('bloque COPY de una tabla con filas ausente', 'falta el bloque COPY');
-  writeFileSync(dataFile, goodData);
-
-  writeFileSync(
-    dataFile,
-    gzipSync(
-      Buffer.from(data.replace('session_replication_role', 'select 1'), 'utf8'),
-    ),
-  );
-  check('sin session_replication_role', 'no desactivan los triggers');
-  writeFileSync(dataFile, goodData);
-
   const tampered = Buffer.from(goodData);
   tampered[5] = tampered[5] ^ 0xff;
   writeFileSync(dataFile, tampered);
-  check('sha256 manipulado', 'el sha256 no coincide');
+  const tamperedResult = verifyManifest(root);
+  cases.push({
+    caso: 'sha256 manipulado',
+    detectado: tamperedResult.problems.some((problem) =>
+      problem.includes('el sha256 no coincide'),
+    ),
+    problemas: tamperedResult.problems,
+  });
   writeFileSync(dataFile, goodData);
 
-  writeFileSync(
-    join(root, 'schema.sql.gz'),
-    gzipSync(Buffer.from('CREATE TABLE public.otra (id int);', 'utf8')),
-  );
-  check('esquema sin pgvector', 'extensión vector');
+  // Storage: un objeto truncado en disco ya no pasa inadvertido.
+  writeArtifact({ storage: { requested: true } });
+  writeFileSync(storageFile, 'contenid');
+  const storageTampered = verifyManifest(root);
+  cases.push({
+    caso: 'objeto de Storage truncado en disco',
+    detectado: storageTampered.problems.some((problem) =>
+      problem.includes('el sha256 no coincide'),
+    ),
+    problemas: storageTampered.problems,
+  });
+  rmSync(join(root, 'storage'), { recursive: true, force: true });
+  writeArtifact({
+    storage: {
+      requested: true,
+      skippedReason: 'faltan SUPABASE_URL/API_URL o la clave de servicio',
+    },
+  });
+  const storageSkipped = verifyManifest(root);
+  cases.push({
+    caso: 'Storage pedido y omitido',
+    detectado: storageSkipped.problems.some((problem) =>
+      problem.includes('el Storage no se copió'),
+    ),
+    problemas: storageSkipped.problems,
+  });
 
   // Los conteos derivados del volcado son el único contraste posible cuando no
   // se puede leer la base viva (--linked): deben contar `public` y descartar el
@@ -906,7 +1360,7 @@ function runSelfTest() {
   const fromDump = countCopyRows(data);
   cases.push({
     caso: 'conteo derivado del volcado',
-    detectado: fromDump.a === 1 && !('users' in fromDump),
+    detectado: fromDump.a === 1 && fromDump.b === 0 && !('users' in fromDump),
     problemas: fromDump,
   });
   const extracted = extractSchemaData(data, 'public');
@@ -915,6 +1369,14 @@ function runSelfTest() {
     detectado:
       extracted.includes('COPY "public"."a"') && !extracted.includes('auth'),
     problemas: extracted ? [] : ['la extracción quedó vacía'],
+  });
+  const declared = countSchemaObjects(
+    `${schema}\nCREATE OR REPLACE FUNCTION "public"."f"() RETURNS void LANGUAGE sql AS 'select 1';\nCREATE POLICY "p" ON "public"."a" FOR SELECT TO "authenticated" USING (true);`,
+  );
+  cases.push({
+    caso: 'conteo de funciones y políticas del esquema',
+    detectado: declared.functions === 1 && declared.policies === 1,
+    problemas: declared,
   });
 
   console.log(JSON.stringify({ selfTest: root, cases }, null, 2));
@@ -928,9 +1390,15 @@ function runSelfTest() {
   }
 }
 
-try {
-  await main();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
+// Solo se ejecuta como programa: importarlo desde una prueba no dispara nada.
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  try {
+    await main();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
 }
