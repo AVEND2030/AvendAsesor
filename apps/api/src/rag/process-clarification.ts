@@ -1,5 +1,8 @@
 import type { RetrievedChunk } from './retrieval.gateway';
-import { requestsFigureComparison } from './figure-comparison';
+import {
+  processPreference,
+  requestsFigureComparison,
+} from './figure-comparison';
 import { exactDocumentReferencesIn } from './legal-reference';
 import { normalizeSpanishText } from './text-normalization';
 
@@ -126,7 +129,13 @@ export function causalClarificationFor(
   // reasignación»— se responde con la comparación y sus normas; pedir la causal
   // dejaría sin contestar lo que se preguntó y, además, el turno perdería las
   // citas (E9/CD-07 de la auditoría integral de 2026-11-27).
-  if (requestsFigureComparison(text)) return null;
+  //
+  // La elección explícita se resuelve antes: quien ya dijo que quiere
+  // reasignarse necesita decir la causal (los requisitos cambian por motivo), y
+  // quien eligió el destaque no tiene causal de reasignación que responder.
+  const preference = processPreference(text);
+  if (preference === 'destaque') return null;
+  if (preference === null && requestsFigureComparison(text)) return null;
   if (causalsInQuestion(question).length) return null;
   // La identidad de la norma se responde con la norma; pedir la causal la
   // dejaría sin contestar. Un pedido de requisitos, plazos o documentos solo

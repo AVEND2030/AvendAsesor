@@ -1,4 +1,4 @@
-import { detectTopicIntent } from './topic-intent';
+import { comparisonTopicIntents, detectTopicIntent } from './topic-intent';
 import { reassignmentRole } from './reassignment-retrieval';
 import { hasTopicTerm } from './domain-lexicon';
 import { normalizeSpanishText } from './text-normalization';
@@ -309,6 +309,77 @@ describe('detectTopicIntent', () => {
     expect(
       detectTopicIntent('necesito el destaque, no quiero la reasignacion'),
     ).toMatchObject({ id: 'temporary-placement' });
+  });
+
+  describe('la comparación y la reserva deciden lo mismo', () => {
+    // Antes de unificar, `detectTopicIntent` y `comparisonTopicIntents` podían
+    // discrepar en el mismo turno: una elegía un proceso mientras la otra abría
+    // la plaza reservada de comparación (y silenciaba la aclaración de causales).
+    it.each([
+      ['elijo el destaque, no la reasignacion', 'temporary-placement'],
+      ['elijo la reasignacion, no el destaque', 'reassignment'],
+    ])(
+      'una elección explícita no abre la reserva y conserva el proceso: «%s»',
+      (question, expectedIntent) => {
+        expect(comparisonTopicIntents(question)).toEqual([]);
+        expect(detectTopicIntent(question)).toMatchObject({
+          id: expectedIntent,
+        });
+      },
+    );
+
+    it('una disyuntiva todavía no eligió: sigue siendo comparación', () => {
+      // «Quiero A o B» con un «cuál» detrás no es una preferencia: la persona
+      // pide que se le explique cuál le conviene.
+      const question = 'quiero el destaque o la reasignacion, cual me conviene';
+      expect(detectTopicIntent(question)).toBeNull();
+      expect(
+        comparisonTopicIntents(question).map((intent) => intent.id),
+      ).toEqual(['temporary-placement', 'reassignment']);
+    });
+
+    it('la señal de «cuál es temporal» compara aunque no esté en el léxico corto', () => {
+      // «Cuál es temporal» solo aparece en `COMPARISON_SIGNAL`; el enrutamiento
+      // no lo veía y elegía la reasignación mientras la reserva comparaba.
+      const question = 'destaque y reasignacion: cual es temporal';
+      expect(detectTopicIntent(question)).toBeNull();
+      expect(comparisonTopicIntents(question)).not.toEqual([]);
+    });
+
+    it('el traslado con destaque compara aunque falte la palabra «reasignación» (guarda)', () => {
+      // Los detectores de proceso aceptan «trasladarme» y «ser destacado», formas
+      // que el léxico de figuras no enumera: el conteo no puede ser la guarda del
+      // enrutamiento. Este turno ya comparaba antes de unificar; se conserva como
+      // guarda de regresión, sin atribuirle una mutación propia.
+      const question =
+        'soy nombrado, quiero trasladarme a otra region y me ofrecen un destaque: cual me conviene';
+      expect(detectTopicIntent(question)).toBeNull();
+      expect(
+        comparisonTopicIntents(question).map((intent) => intent.id),
+      ).toEqual(['temporary-placement', 'reassignment']);
+    });
+
+    it('rechazar una figura no cancela la comparación que se pide', () => {
+      // «El destaque no me conviene» descarta el destaque para sí, pero la
+      // persona sigue preguntando la diferencia: la respuesta es la comparación.
+      // Solo la elección positiva de la otra figura cierra el tema.
+      const question =
+        'el destaque no me conviene: cual es la diferencia con la reasignacion';
+      expect(detectTopicIntent(question)).toBeNull();
+      expect(
+        comparisonTopicIntents(question).map((intent) => intent.id),
+      ).toEqual(['temporary-placement', 'reassignment']);
+    });
+
+    it('una comparación de requisitos sobre dos figuras se trata como comparación en las dos decisiones', () => {
+      // «Requisitos» no activa la compuerta de requisitos docentes (esa mira el
+      // ingreso a la carrera), así que el turno se lee como lo que es: una
+      // comparación entre las dos figuras, y las dos decisiones coinciden.
+      const question =
+        'los requisitos del destaque difieren de los de la reasignacion';
+      expect(detectTopicIntent(question)).toBeNull();
+      expect(comparisonTopicIntents(question)).not.toEqual([]);
+    });
   });
 
   it('nombra los dos procesos sin compararlos: conserva la reasignación', () => {
