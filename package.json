@@ -25,6 +25,8 @@
     "demo:seed": "node scripts/seed-demo-data.mjs",
     "demo:verify": "node scripts/seed-demo-data.mjs --verify",
     "demo:backup:production": "node scripts/backup-production-demo-seed.mjs",
+    "backup:supabase": "node scripts/backup-supabase.mjs",
+    "backup:supabase:selftest": "node scripts/backup-supabase.mjs --self-test",
     "demo:seed:production": "node scripts/seed-production-demo-data.mjs",
     "demo:verify:production": "node scripts/seed-production-demo-data.mjs --verify",
     "rag:mineru": "node scripts/mineru-sidecar.mjs",
