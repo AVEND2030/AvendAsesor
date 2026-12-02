@@ -1,0 +1,4 @@
+# Informes y resultados de las corridas: artefactos locales, nunca al repo.
+# (La línea base ../linea-base.json SÍ se versiona: es el trinquete.)
+*
+!.gitignore

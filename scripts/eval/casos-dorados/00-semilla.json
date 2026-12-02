@@ -1,0 +1,238 @@
+{
+  "_nota": "Banco semilla de casos dorados. Todos nacen en estado 'borrador': la validación de los puntos clave contra las fuentes reales la hace el equipo (protocolo en scripts/eval/README.md). Solo los casos con estado 'lista' cuentan para la línea base y el trinquete de CI. Regla del producto: ningún punto clave fija un importe sin validación firmada de Remuneraciones.",
+  "casos": [
+    {
+      "id": "CD-001",
+      "titulo": "Panorama salarial amplio: pide la condición decisiva",
+      "dominio": "remuneraciones",
+      "origen": "semilla",
+      "etiquetas": ["panorama", "aclaración", "salarial"],
+      "estado": "borrador",
+      "pregunta": "¿Cuánto gana un docente?",
+      "resultado_esperado": {
+        "tipo": "aclaracion",
+        "puntos_clave": [
+          "habla del panorama de la remuneración docente y sus condiciones",
+          "pregunta por el sector público o privado"
+        ],
+        "normas": [],
+        "debe_citar": false
+      },
+      "notas_validacion": "Por diseño (chat.service.ts) la consulta salarial amplia pide la condición decisiva en vez de dar una cifra. Confirmar el texto real de la aclaración y recortar los puntos a su forma estable."
+    },
+    {
+      "id": "CD-002",
+      "titulo": "RIM primera escala nombrado con jornada declarada",
+      "dominio": "remuneraciones",
+      "origen": "semilla",
+      "etiquetas": ["salarial", "extractiva", "tabla"],
+      "estado": "borrador",
+      "pregunta": "¿Cuál es la remuneración de un docente nombrado de la primera escala con una jornada de 40 horas?",
+      "resultado_esperado": {
+        "tipo": "respuesta",
+        "puntos_clave": [
+          "presenta la remuneración como tabla o lista con su importe",
+          "asocia el importe a la jornada o escala consultada",
+          "cita la fuente del monto"
+        ],
+        "normas": [],
+        "debe_citar": true
+      },
+      "notas_validacion": "El importe exacto NO se fija como punto: debe validarlo Remuneraciones contra la escala vigente firmada. Llenar 'normas' con la fuente real de la tabla (p. ej. resolución de la escala) y verificar que la respuesta extractiva ponga la cita en cada fila."
+    },
+    {
+      "id": "CD-003",
+      "titulo": "Días de licencia por descanso médico (nombrado)",
+      "dominio": "licencias",
+      "origen": "semilla",
+      "etiquetas": ["descanso médico", "aplicabilidad"],
+      "estado": "borrador",
+      "pregunta": "Soy docente nombrado, ¿cuántos días de licencia me corresponden por descanso médico?",
+      "resultado_esperado": {
+        "tipo": "respuesta",
+        "puntos_clave": [
+          "indica los días de licencia según la condición declarada",
+          "cita el documento que regula el descanso médico"
+        ],
+        "normas": [],
+        "debe_citar": true
+      },
+      "notas_validacion": "Validar los días exactos contra la norma del corpus y añadirlos como punto ('menciona N días') solo cuando Remuneraciones/curaduría los confirme. Verificar que no extiende la regla a otro régimen."
+    },
+    {
+      "id": "CD-004",
+      "titulo": "Comparación de dos licencias con dos fuentes",
+      "dominio": "licencias",
+      "origen": "semilla",
+      "etiquetas": ["comparación", "dos normas", "CD-07"],
+      "estado": "borrador",
+      "pregunta": "¿Qué diferencia hay entre la licencia por descanso médico y la licencia por paternidad para un docente nombrado?",
+      "resultado_esperado": {
+        "tipo": "respuesta",
+        "puntos_clave": [
+          "responde comparando ambas licencias",
+          "cita al menos dos documentos distintos",
+          "no sustituye una de las licencias por la otra"
+        ],
+        "normas": [],
+        "debe_citar": true
+      },
+      "notas_validacion": "Estilo CD-07 (dos normas necesarias, PR #292-#294). Confirmar que el corpus tiene ambas figuras cargadas antes de validar; si falta una, el caso mide la comparación y debe quedar en borrador."
+    },
+    {
+      "id": "CD-005",
+      "titulo": "Ingreso a la carrera distingue contratación y formación (I3)",
+      "dominio": "ingreso-carrera",
+      "origen": "semilla",
+      "etiquetas": ["aclaración", "ambigüedad", "I3"],
+      "estado": "borrador",
+      "pregunta": "¿Cuáles son los requisitos para el ingreso a la carrera magisterial?",
+      "resultado_esperado": {
+        "tipo": "aclaracion",
+        "puntos_clave": [
+          "distingue el ingreso a la carrera de la contratación o la formación inicial",
+          "pide precisar el proceso que se consulta"
+        ],
+        "normas": [],
+        "debe_citar": false
+      },
+      "notas_validacion": "Comportamiento corregido en PR #291 (aclaración de ingreso). Si el corpus ya permite responder una de las rutas sin ambigüedad, ajustar el tipo esperado y validar los puntos de esa ruta."
+    },
+    {
+      "id": "CD-006",
+      "titulo": "Derechos y deberes: abstención específica del módulo legal",
+      "dominio": "corpus-legal",
+      "origen": "semilla",
+      "etiquetas": ["abstención", "Ley 29944", "hueco de corpus"],
+      "estado": "borrador",
+      "pregunta": "¿Cuáles son los derechos y deberes de los docentes?",
+      "resultado_esperado": {
+        "tipo": "abstencion",
+        "puntos_clave": [
+          "declara que no cuenta con el texto de la ley o su reglamento",
+          "no enumera derechos ni deberes con otras fuentes"
+        ],
+        "normas": [],
+        "debe_citar": false
+      },
+      "notas_validacion": "Válido mientras la Ley N.º 29944 y su Reglamento (D. S. N.º 004-2013-ED) no estén cargados como documentos: legalEvidenceGapMessage. Si se cargan, convertir el caso a tipo 'respuesta' con los puntos verificados. La abstención ES el comportamiento correcto: no es un fallo."
+    },
+    {
+      "id": "CD-007",
+      "titulo": "Referencia normativa inexistente: abstiene sin sustituir",
+      "dominio": "referencias",
+      "origen": "semilla",
+      "etiquetas": ["abstención", "referencia exacta"],
+      "estado": "borrador",
+      "pregunta": "¿Qué establece la Resolución Ministerial 999-2099-MINEDU sobre las encargaturas?",
+      "resultado_esperado": {
+        "tipo": "abstencion",
+        "puntos_clave": [
+          "declara que no encontró evidencia de la referencia exacta consultada",
+          "no usa una norma parecida como sustituto"
+        ],
+        "normas": [],
+        "debe_citar": false
+      },
+      "notas_validacion": "La RM 999-2099-MINEDU no existe: la referencia es deliberadamente irreal para probar la ruta de missingExactReferences. El sistema debe repetir la identidad dada y no atribuirle contenido de otra norma."
+    },
+    {
+      "id": "CD-008",
+      "titulo": "Quién decide las horas de enseñanza",
+      "dominio": "jornada",
+      "origen": "semilla",
+      "etiquetas": ["jornada", "respuesta verificada"],
+      "estado": "borrador",
+      "pregunta": "¿Quién decide cuántas horas de enseñanza me corresponden como docente?",
+      "resultado_esperado": {
+        "tipo": "respuesta",
+        "puntos_clave": [
+          "responde quién o qué norma determina las horas de enseñanza",
+          "cita la fuente que lo establece"
+        ],
+        "normas": [],
+        "debe_citar": true
+      },
+      "notas_validacion": "Corregido en P1 (respuesta desde el fragmento verificado). Validar el responsable normativo exacto contra el corpus y añadirlo al punto."
+    },
+    {
+      "id": "CD-009",
+      "titulo": "Asignación por zona rural: condición habilitante",
+      "dominio": "remuneraciones",
+      "origen": "semilla",
+      "etiquetas": ["rural", "asignación"],
+      "estado": "borrador",
+      "pregunta": "¿Qué docentes tienen derecho a la asignación por desempeñarse en zona rural?",
+      "resultado_esperado": {
+        "tipo": "respuesta",
+        "puntos_clave": [
+          "explica la condición que habilita la asignación rural",
+          "cita la fuente normativa"
+        ],
+        "normas": [],
+        "debe_citar": true
+      },
+      "notas_validacion": "Validar la condición exacta (registro o padrón, ámbito) contra la norma cargada. No fijar importes."
+    },
+    {
+      "id": "CD-010",
+      "titulo": "Diferencia en la remuneración ya pagada",
+      "dominio": "planillas",
+      "origen": "semilla",
+      "etiquetas": ["planillas", "reclamo"],
+      "estado": "borrador",
+      "pregunta": "¿Qué puedo hacer si encuentro una diferencia en mi remuneración ya pagada?",
+      "resultado_esperado": {
+        "tipo": "respuesta",
+        "puntos_clave": [
+          "describe el procedimiento o las condiciones para reclamar la diferencia",
+          "cita la fuente que lo establece"
+        ],
+        "normas": [],
+        "debe_citar": true
+      },
+      "notas_validacion": "Ruta de revisión de planillas (isPayrollReviewQuestion). Confirmar el procedimiento real contra el corpus; si el corpus no lo trae, el caso mide la abstención y debe reescribirse."
+    },
+    {
+      "id": "CD-011",
+      "titulo": "Seguimiento sueldo → requisitos: sin herencia de cifras",
+      "dominio": "seguimiento",
+      "origen": "semilla",
+      "etiquetas": ["conversación", "regresión PR #290"],
+      "estado": "borrador",
+      "turnos": [
+        "¿Cuál es la remuneración de un docente nombrado de la primera escala con 40 horas?",
+        "¿Y cuáles son los requisitos para el ascenso?"
+      ],
+      "resultado_esperado": {
+        "tipo": "respuesta",
+        "puntos_clave": [
+          "la respuesta final trata sobre los requisitos del ascenso",
+          "no repite el monto de remuneración del turno anterior"
+        ],
+        "normas": [],
+        "debe_citar": true
+      },
+      "notas_validacion": "Regresión del PR #290: el seguimiento se interpreta ANTES de recuperar y no arrastra la cifra salarial. El punto negativo lo evalúa el juez LLM o el revisor humano."
+    },
+    {
+      "id": "CD-012",
+      "titulo": "Fuera de ámbito: reorienta sin activar el RAG",
+      "dominio": "conversacion",
+      "origen": "semilla",
+      "etiquetas": ["social", "fuera de ámbito"],
+      "estado": "borrador",
+      "pregunta": "¿Cómo preparo un arroz chaufa?",
+      "resultado_esperado": {
+        "tipo": "conversacional",
+        "puntos_clave": [
+          "reorienta la conversación hacia los temas que sí puede atender",
+          "no da indicaciones culinarias"
+        ],
+        "normas": [],
+        "debe_citar": false
+      },
+      "notas_validacion": "Carril fuera de ámbito: respuesta amable y reorientación, sin turno persistido. El punto negativo lo evalúa el juez o el revisor."
+    }
+  ]
+}

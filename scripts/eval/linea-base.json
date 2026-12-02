@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "fecha": null,
+  "casosLista": 0,
+  "tasaAprobacion": 0,
+  "coberturaMedia": 0,
+  "umbral": 70,
+  "nota": "Línea base sin establecer. Valide casos (estado 'lista') en scripts/eval/casos-dorados/ y ejecute: node scripts/eval/corredor.mjs --actualizar-linea-base. Commitear el resultado para activar el trinquete en CI."
+}
