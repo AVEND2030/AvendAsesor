@@ -21,7 +21,7 @@ Sin dependencias externas: Node.js puro (ESM), mismo estilo que el resto de `scr
 | `env.ejemplo` | Variables de entorno documentadas (no se commitea). |
 | `pruebas/mock-api.mjs` | API simulada del contrato SSE para probar todo sin saldo. |
 | `reportes/` | Informes y JSON de cada corrida (ignorado por Git). |
-| `.github/workflows/eval-calidad.yml` | Puerta de calidad en CI. |
+| `plantillas/workflow-eval-calidad.yml` | Plantilla de la puerta de calidad en CI (ver activación abajo). |
 
 ---
 
@@ -149,10 +149,21 @@ El juez NO reemplaza la validación humana de remuneraciones.
 
 ---
 
-## CI (`.github/workflows/eval-calidad.yml`)
+## CI: puerta de calidad
+
+El workflow vive como plantilla en `plantillas/workflow-eval-calidad.yml` (la integración que creó la rama no puede escribir en `.github/workflows/**`). Activación única:
+
+```bash
+copy scripts\eval\plantillas\workflow-eval-calidad.yml .github\workflows\eval-calidad.yml
+git add .github/workflows/eval-calidad.yml
+git commit -m "ci(eval): activar puerta de calidad del banco de casos dorados"
+git push
+```
+
+Una vez activo:
 
 - **En cada PR que toque `scripts/eval/**`**: verificación de sintaxis y esquema del banco (costo cero, sin llamar al API).
-- **Manual (`workflow_dispatch`)**: corrida completa contra el API configurada y comparación con el trinquete. Requiere la variable `EVAL_API_URL` y el token o el cuarteto de login como secretos (ver cabecera del workflow).
+- **Manual (`workflow_dispatch`)**: corrida completa contra el API configurada y comparación con el trinquete. Requiere la variable `EVAL_API_URL` y el token o el cuarteto de login como secretos (ver cabecera de la plantilla).
 
 ---
 
