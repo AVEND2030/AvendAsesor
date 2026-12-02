@@ -1,19 +1,31 @@
 import { causalClarificationFor } from './process-clarification';
-import { buildEvidenceUserPrompt } from './prompt.builder';
-import { RagService } from './rag.service';
 import type { RetrievedChunk } from './retrieval.gateway';
 import { comparisonTopicIntents, detectTopicIntent } from './topic-intent';
 
 /**
  * Banco congelado de las comparaciones de la auditoría integral del 27/11
- * (CD-07, D1, E9 y la comparación salarial C17/C19/P10), listo para correr con
- * proveedor mockeado mientras no haya saldo. Ninguna prueba de este archivo
- * llama a un proveedor ni escribe en base de datos.
+ * (CD-07, D1, E9 y la comparación salarial C17/C19/P10). Ninguna prueba de este
+ * archivo llama a un proveedor ni escribe en base de datos.
  *
  * Las preguntas son las del anexo II de
  * `docs/rag/AUDITORIA_INTEGRAL_RAG_20261127.md` (casos 07, 08, 09 y 11), con las
- * variantes que la campaña F1/F2 del 30/11 ejecutó. Las expectativas se
- * verificaron ejecutando las funciones reales de decisión sobre cada turno.
+ * variantes que la campaña F1/F2 del 30/11 ejecutó. Lo nuevo no es el léxico ni
+ * los fragmentos —eso ya está cubierto por unidad— sino la **decisión completa
+ * del turno real**: qué intención enruta, qué figuras reserva y si pide la
+ * causal, las tres cosas juntas y con la pregunta literal. Así, si una de las
+ * tres deja de coincidir, se sabe en qué turno y cuál de las tres.
+ *
+ * Cuatro de estos turnos (C17/P10, C19, D1 y el caso 09) no aparecían en ninguna
+ * prueba; los demás sí estaban cubiertos eje por eje (`topic-intent.spec.ts`,
+ * `figure-comparison.spec.ts`, `process-clarification.spec.ts`).
+ *
+ * Lo que **no** se duplica aquí a propósito: el banco de candidatos de la traza
+ * CD-07 del 05/11 y el rescate de la figura fuera de banda, que viven en
+ * `rag.service.spec.ts` desde el PR #292 y cubren `relevantSources` de punta a
+ * punta.
+ *
+ * Las expectativas se verificaron ejecutando las funciones reales sobre cada
+ * turno (también lo hizo la revisión cruzada, 10/10).
  */
 interface BancoEntry {
   /** Caso de la auditoría, para poder cruzarlo con la corrida real. */
@@ -106,6 +118,7 @@ const BANCO: readonly BancoEntry[] = [
   },
 ];
 
+/** Evidencia mínima de causales: sin ella la aclaración no tiene qué citar. */
 const CAUSALES: RetrievedChunk[] = [
   {
     articleReference: null,
@@ -163,130 +176,12 @@ describe('banco congelado de comparaciones', () => {
       expect(Boolean(clarification)).toBe(entry.causal);
     },
   );
-});
 
-/**
- * Candidatos congelados de la traza CD-07 del 05/11 (E21): los tres puntajes con
- * artefacto son reales (0.783341 mejor, 0.601903 la norma que faltaba, 0.601286
- * = mejor − 0.000055) y los 21 restantes son relleno sintético, declarado como
- * tal en `rag.service.spec.ts`. Aquí solo se usan para comprobar que la
- * comparación llega al proveedor con las dos normas.
- */
-describe('la comparación llega al proveedor con las dos normas (proveedor mockeado)', () => {
-  const ROOT = 'Contratación y desplazamientos';
-  // Base mínima de un fragmento recuperado: mismos campos obligatorios que
-  // devuelve el gateway real, sin depender de la base de datos.
-  const BASE_SOURCE = {
-    articleReference: 'Artículo 1.',
-    chunkContent: 'Artículo 1. Contenido recuperado.',
-    chunkId: 'banco-base',
-    documentId: 'banco-base-doc',
-    documentSituation: 'current' as const,
-    documentTitle: 'Norma interna',
-    documentVersionId: 'banco-base-version',
-    issuanceYear: 2026,
-    lexicalScore: 0.5,
-    moduleIds: ['banco-modulo-cd07'],
-    moduleNames: [ROOT],
-    numeralReference: null,
-    pageEnd: 1,
-    pageStart: 1,
-    sectionTitle: 'Artículo 1',
-    semanticScore: 0.9,
-    versionNumber: 1,
-  };
-  const topScore = 0.783341;
-  const missingScore = 0.601903;
-  const targetScore = 0.783341 - 0.000055;
-
-  const chunk = (
-    index: number,
-    title: string,
-    semanticScore: number,
-  ): RetrievedChunk => ({
-    ...BASE_SOURCE,
-    chunkContent: `${title}: contenido de la norma ${index}.`,
-    chunkId: `banco-cd07-${index}`,
-    documentId: `banco-cd07-doc-${index}`,
-    documentTitle: title,
-    documentVersionId: `banco-cd07-version-${index}`,
-    lexicalScore: 0,
-    moduleIds: ['banco-modulo-cd07'],
-    moduleNames: [ROOT],
-    pageEnd: 3,
-    pageStart: 3,
-    sectionTitle: 'Destaque y reasignación',
-    semanticScore,
-  });
-
-  const candidates: RetrievedChunk[] = [
-    chunk(0, 'Norma técnica del destaque 2026', topScore),
-    chunk(1, 'Norma de reasignación docente 2026', missingScore),
-    chunk(2, 'Otra fuente de destaque', targetScore),
-    ...Array.from({ length: 21 }, (_, index) =>
-      chunk(
-        index + 3,
-        `Fuente de relleno ${index + 3}`,
-        topScore - 0.05 - index / 1000,
-      ),
-    ),
-  ];
-
-  function service(): RagService {
-    const embeddings = {
-      embed: jest
-        .fn()
-        .mockResolvedValue(
-          candidates.map((_item, index) =>
-            Array.from({ length: 1536 }, () => 0.1 + index / 100),
-          ),
-        ),
-    };
-    const gateway = {
-      search: jest.fn().mockResolvedValue(candidates),
-      searchExactReferences: jest.fn().mockResolvedValue([]),
-    };
-    return new RagService(embeddings, gateway, {
-      get: jest.fn((key: string) => (key === 'RAG_MATCH_COUNT' ? 5 : 0.7)),
-    } as never);
-  }
-
-  const pregunta =
-    '¿En qué se diferencian destaque, reasignación y permuta? No sé cuál es temporal.';
-
-  it('entrega las dos normas y las tres figuras en el prompt del modelo', async () => {
-    const result = await service().retrieve(pregunta, null);
-    if (result.kind !== 'evidence') {
-      throw new Error(`Se esperaba evidencia y llegó ${result.kind}`);
-    }
-
-    // La reserva por intención mete la norma de destaque aunque su puntaje caiga
-    // fuera del top 5 por similitud.
-    const titles = result.sources.map((item) => item.documentTitle);
-    expect(titles.some((title) => title.includes('destaque'))).toBe(true);
-    expect(titles.some((title) => title.includes('reasignación'))).toBe(true);
-    expect(result.sources).toHaveLength(5);
-
-    // Lo que vería el proveedor: la pregunta y las dos normas en el bloque de
-    // evidencia. Con el proveedor mockeado, esta es la comprobación que se puede
-    // hacer sin saldo.
-    const prompt = buildEvidenceUserPrompt(pregunta, [], result.sources);
-    expect(prompt).toContain('destaque');
-    expect(prompt).toContain('reasignación');
-    expect(prompt).toContain('permuta');
-    for (const source of result.sources) {
-      expect(prompt).toContain(source.chunkContent);
-    }
-  });
-
-  it('sin la reserva el orden por similitud deja una sola figura (contraprueba)', () => {
-    const ranked = [...candidates].sort(
-      (left, right) => right.semanticScore - left.semanticScore,
-    );
-    // La norma de reasignación puntúa 0.601903 y queda fuera del top 5: sin la
-    // reserva se respondería solo el destaque.
-    expect(
-      ranked.slice(0, 5).some((item) => item.semanticScore === missingScore),
-    ).toBe(false);
+  it('cubre los diez turnos del anexo sin repetir preguntas', () => {
+    // Guarda del propio banco: una fila duplicada o perdida pasaría inadvertida
+    // porque cada caso se juzga por turno.
+    expect(BANCO).toHaveLength(10);
+    expect(new Set(BANCO.map((entry) => entry.pregunta)).size).toBe(10);
+    expect(new Set(BANCO.map((entry) => entry.caso)).size).toBe(10);
   });
 });
