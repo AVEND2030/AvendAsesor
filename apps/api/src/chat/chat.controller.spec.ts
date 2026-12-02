@@ -141,6 +141,79 @@ describe('ChatController', () => {
     expect(end).toHaveBeenCalled();
   });
 
+  it('el 403 de cuota llega limpio: dos eventos, sin trazas y con el stream cerrado', async () => {
+    // Simulación local del camino de degradación con el proveedor mockeado: el
+    // límite de la clave agotado llega *en mitad del stream*, cuando el SDK ya
+    // abrió la respuesta y el error solo trae el cuerpo. La interfaz debe
+    // recibir un aviso propio y nada del proveedor.
+    const providerError = Object.assign(
+      new Error(
+        'Key limit exceeded. Add credits at https://openrouter.ai/settings/credits',
+      ),
+      {
+        error: {
+          code: 403,
+          message:
+            'Key limit exceeded. Add credits at https://openrouter.ai/settings/credits',
+        },
+        name: 'APIError',
+        stack:
+          'APIError: Key limit exceeded\n    at OpenAI.makeRequest (/srv/node_modules/openai/index.js:1:1)',
+      },
+    );
+    service.stream.mockReturnValue({
+      async *[Symbol.asyncIterator]() {
+        await Promise.resolve();
+        yield {
+          data: {
+            conversationId: 'conversation-id',
+            userMessageId: 'user-message-id',
+          },
+          type: 'conversation',
+        };
+        throw providerError;
+      },
+    });
+    const writes: string[] = [];
+    const end = jest.fn();
+    const response = {
+      end,
+      flushHeaders: jest.fn(),
+      once: jest.fn(),
+      removeListener: jest.fn(),
+      setHeader: jest.fn(),
+      status: jest.fn().mockReturnThis(),
+      writableEnded: false,
+      write: jest.fn((value: string) => writes.push(value)),
+    } as unknown as Response;
+
+    await controller.stream({ question: 'Consulta' }, authorization, response);
+
+    // El turno conserva su evento y el aviso reemplaza a la respuesta: dos
+    // eventos, ni uno más. Un tercer evento intermedio sería una fuga.
+    expect(writes).toEqual([
+      'event: conversation\ndata: {"conversationId":"conversation-id","userMessageId":"user-message-id"}\n\n',
+      'event: error\ndata: {"code":"CHAT_AI_UNAVAILABLE"}\n\n',
+    ]);
+    // Nada del proveedor viaja al navegador: ni el texto, ni la URL, ni la traza.
+    const payload = writes.join('');
+    expect(payload).not.toContain('Key limit exceeded');
+    expect(payload).not.toContain('openrouter.ai');
+    expect(payload).not.toContain('node_modules');
+    expect(payload).not.toContain('APIError');
+    // El stream se cierra solo y la petición no lanza: el cliente recibe el
+    // aviso en lugar de un error de red.
+    expect(end).toHaveBeenCalledTimes(1);
+    expect(service.recordTechnicalFailure).toHaveBeenCalledWith(
+      {
+        conversationId: 'conversation-id',
+        errorCode: 'AI_PROVIDER_FORBIDDEN',
+        userMessageId: 'user-message-id',
+      },
+      authorization,
+    );
+  });
+
   it('registra la causa del proveedor y avisa a la persona que faltó saldo', async () => {
     service.stream.mockReturnValue({
       async *[Symbol.asyncIterator]() {
