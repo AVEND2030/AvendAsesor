@@ -8,7 +8,10 @@ import {
 
 const CHECKED_AT = '2026-12-02T05:00:00.000Z';
 
-/** Respuesta con la forma que documenta el proveedor (`GET /key`). */
+/**
+ * Respuesta con la forma que documenta el proveedor (`GET /key`). Es sintética:
+ * esta sesión no puede llamar al proveedor para capturar una real.
+ */
 const documentedPayload = {
   data: {
     label: 'avend-produccion',
@@ -28,23 +31,33 @@ const documentedPayload = {
 
 describe('classifyProviderBudget', () => {
   it.each([
-    ['sin gasto', 4, 0, 'ok'],
-    ['por debajo del aviso', 4, 1, 'ok'],
-    ['justo al 70 %', 4, 2.8, 'warning'],
-    ['un céntimo antes del 70 %', 4, 2.79, 'ok'],
-    ['por encima del aviso', 4, 3.5, 'warning'],
-    ['tope consumido', 4, 4, 'exhausted'],
-    ['gasto por encima del tope', 4, 5, 'exhausted'],
-    ['sin tope informado', null, 1, 'unknown'],
-    ['tope cero', 0, 0, 'unknown'],
-    ['tope negativo', -1, 0, 'unknown'],
-    ['tope no finito', Number.NaN, 1, 'unknown'],
-    ['gasto no finito', 4, Number.NaN, 'unknown'],
-    ['gasto negativo', 4, -1, 'unknown'],
-    ['sin gasto informado', 4, null, 'unknown'],
-  ] as const)('clasifica %s', (_label, limitUsd, spendUsd, expected) => {
-    expect(classifyProviderBudget(limitUsd, spendUsd)).toBe(expected);
-  });
+    ['sin gasto', 4, 0, null, 'ok'],
+    ['por debajo del aviso', 4, 1, null, 'ok'],
+    ['justo al 70 %', 4, 2.8, null, 'warning'],
+    ['un céntimo antes del 70 %', 4, 2.79, null, 'ok'],
+    ['por encima del aviso', 4, 3.5, null, 'warning'],
+    ['tope consumido', 4, 4, null, 'exhausted'],
+    ['gasto por encima del tope', 4, 5, null, 'exhausted'],
+    ['sin tope informado', null, 1, null, 'unknown'],
+    ['tope cero', 0, 0, null, 'unknown'],
+    ['tope negativo', -1, 0, null, 'unknown'],
+    ['tope no finito', Number.NaN, 1, null, 'unknown'],
+    ['gasto no finito', 4, Number.NaN, null, 'unknown'],
+    ['gasto negativo', 4, -1, null, 'unknown'],
+    ['sin gasto informado', 4, null, null, 'unknown'],
+    // El restante manda cuando viene: es la cifra que bloquea de verdad.
+    ['restante agotado con gasto bajo', 4, 1, 0, 'exhausted'],
+    ['restante negativo', 4, 1, -0.5, 'exhausted'],
+    ['restante disponible con gasto alto', 4, 4, 1, 'warning'],
+    ['restante ignorado si no es número', 4, 1, Number.NaN, 'ok'],
+  ] as const)(
+    'clasifica %s',
+    (_label, limitUsd, spendUsd, remainingUsd, expected) => {
+      expect(classifyProviderBudget(limitUsd, spendUsd, remainingUsd)).toBe(
+        expected,
+      );
+    },
+  );
 
   it('usa el 70 % como umbral documentado', () => {
     expect(BUDGET_WARNING_RATIO).toBe(0.7);
@@ -64,6 +77,7 @@ describe('parseProviderBudget', () => {
       percentUsed: 75,
       resetsAt: '2027-01-01T00:00:00.000Z',
       checkedAt: CHECKED_AT,
+      httpStatus: null,
     });
   });
 
@@ -92,7 +106,7 @@ describe('parseProviderBudget', () => {
     expect(snapshot).toEqual(createEmptyBudgetSnapshot('unknown', CHECKED_AT));
   });
 
-  it('acepta una ventana semanal sin reinicio informado', () => {
+  it('acepta una ventana semanal sin reinicio en formato de fecha', () => {
     const snapshot = parseProviderBudget(
       { data: { limit: 4, limit_remaining: 0.4, limit_reset: 'weekly' } },
       CHECKED_AT,
@@ -100,8 +114,78 @@ describe('parseProviderBudget', () => {
 
     expect(snapshot).toMatchObject({
       status: 'warning',
+      // `limit_reset` es el nombre de la ventana, no un instante ISO: se omite.
       resetsAt: null,
       percentUsed: 90,
+    });
+  });
+
+  it('deriva el gasto del restante cuando el proveedor no lo informa', () => {
+    const snapshot = parseProviderBudget(
+      {
+        data: {
+          effective_budget: {
+            scope: 'workspace',
+            limit_usd: 4,
+            remaining_usd: 1,
+          },
+        },
+      },
+      CHECKED_AT,
+    );
+
+    expect(snapshot).toMatchObject({
+      status: 'warning',
+      spendUsd: 3,
+      remainingUsd: 1,
+      percentUsed: 75,
+    });
+  });
+
+  it('se declara agotado cuando el restante es cero aunque el gasto no llegue al tope', () => {
+    const snapshot = parseProviderBudget(
+      {
+        data: {
+          effective_budget: {
+            scope: 'workspace',
+            limit_usd: 4,
+            spend_usd: 1,
+            remaining_usd: 0,
+          },
+        },
+      },
+      CHECKED_AT,
+    );
+
+    expect(snapshot).toMatchObject({
+      status: 'exhausted',
+      spendUsd: 1,
+      remainingUsd: 0,
+    });
+  });
+
+  it('informa el tope más restrictivo de los dos que publica el proveedor', () => {
+    const snapshot = parseProviderBudget(
+      {
+        data: {
+          limit: 10,
+          limit_remaining: 0.4,
+          effective_budget: {
+            scope: 'workspace',
+            limit_usd: 4,
+            spend_usd: 1,
+            remaining_usd: 3,
+          },
+        },
+      },
+      CHECKED_AT,
+    );
+
+    // El tope de la clave está a 0,4 USD; el de espacio de trabajo a 3.
+    expect(snapshot).toMatchObject({
+      scope: 'key_limit',
+      remainingUsd: 0.4,
+      status: 'warning',
     });
   });
 
@@ -146,9 +230,14 @@ describe('readProviderBudget', () => {
     return jest.fn(implementation) as unknown as jest.Mock<Promise<Response>>;
   }
 
-  function response(payload: unknown, ok = true): Response {
+  function response(
+    payload: unknown,
+    ok = true,
+    status = ok ? 200 : 500,
+  ): Response {
     return {
       ok,
+      status,
       json: () => Promise.resolve(payload),
     } as unknown as Response;
   }
@@ -186,6 +275,17 @@ describe('readProviderBudget', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  it('conserva el código HTTP para distinguir una clave inválida de una caída', async () => {
+    const snapshot = await readProviderBudget({
+      apiKey: 'sk-or-v1-prueba',
+      baseUrl,
+      fetchImpl: fakeFetch(() => Promise.resolve(response({}, false, 401))),
+      now: () => new Date(CHECKED_AT),
+    });
+
+    expect(snapshot).toMatchObject({ status: 'unavailable', httpStatus: 401 });
+  });
+
   it.each([
     ['una respuesta HTTP fallida', () => Promise.resolve(response({}, false))],
     [
@@ -193,6 +293,7 @@ describe('readProviderBudget', () => {
       () =>
         Promise.resolve({
           ok: true,
+          status: 200,
           json: () => Promise.reject(new Error('no es JSON')),
         } as unknown as Response),
     ],

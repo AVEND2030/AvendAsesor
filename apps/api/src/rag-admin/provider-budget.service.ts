@@ -54,7 +54,8 @@ export class ProviderBudgetService implements OnModuleInit {
 
   /** Instantánea vigente, sin red: es lo que lee la ruta de administración. */
   getSnapshot(): ProviderBudgetSnapshot {
-    return this.snapshot;
+    // Copia congelada: ningún consumidor puede alterar el estado compartido.
+    return Object.freeze({ ...this.snapshot });
   }
 
   /**
@@ -108,13 +109,21 @@ export class ProviderBudgetService implements OnModuleInit {
       `porcentaje=${snapshot.percentUsed ?? 'sin datos'}`,
       `reinicia=${snapshot.resetsAt ?? 'sin datos'}`,
       `leido=${snapshot.checkedAt ?? 'sin datos'}`,
+      `http=${snapshot.httpStatus ?? 'sin respuesta'}`,
     ].join(' ');
+
+    // «No aplica» solo es informativo si hay otro proveedor configurado; sin
+    // ninguna clave, el silencio es el mismo fallo silencioso del 30-11.
+    const notApplicableWithFallback =
+      snapshot.status === 'not_applicable' &&
+      Boolean(this.config.get<string>('OPENAI_API_KEY'));
 
     if (
       snapshot.status === 'warning' ||
       snapshot.status === 'exhausted' ||
       snapshot.status === 'unknown' ||
-      snapshot.status === 'unavailable'
+      snapshot.status === 'unavailable' ||
+      (snapshot.status === 'not_applicable' && !notApplicableWithFallback)
     ) {
       this.logger.warn(`[ai-budget] ${detail}`);
       return;

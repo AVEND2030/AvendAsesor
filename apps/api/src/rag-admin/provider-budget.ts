@@ -7,9 +7,9 @@
  * presupuesto efectivo que el proveedor informa; aquí se traduce esa respuesta a
  * un estado que el operador puede leer antes de que falle la primera consulta.
  *
- * Este módulo no depende de Nest ni escribe nada: recibe la respuesta y devuelve
- * un estado. La lectura de red vive en `readProviderBudget`, para que el parseo
- * se pueda probar sin red y la sonda no arrastre dependencias.
+ * Este módulo no depende de Nest: recibe la respuesta y devuelve un estado. La
+ * lectura de red vive en `readProviderBudget`, para que el parseo se pueda
+ * probar sin red y la sonda no arrastre dependencias.
  */
 
 export type ProviderBudgetStatus =
@@ -28,6 +28,8 @@ export interface ProviderBudgetSnapshot {
   resetsAt: string | null;
   /** ISO del sondeo que produjo esta instantánea. */
   checkedAt: string | null;
+  /** HTTP de la consulta fallida; `null` si la sonda no llegó a responder. */
+  httpStatus: number | null;
 }
 
 /** A partir de aquí se avisa, aunque todavía se pueda responder. */
@@ -44,53 +46,46 @@ function isoOrNull(value: unknown): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
-/**
- * Clasifica el tope. `unknown` significa «no hay un tope verificable», que es
- * justo lo que hay que ver cuando la clave se creó sin límite: callarlo devolvía
- * al silencio del 30-11.
- */
-export function classifyProviderBudget(
-  limitUsd: number | null,
+/** Porcentaje con un decimal. Se usa también para decidir el umbral, para que
+ * el número que ve el operador y el estado no puedan contradecirse. */
+function percentUsed(
   spendUsd: number | null,
-): Exclude<ProviderBudgetStatus, 'unavailable' | 'not_applicable'> {
-  if (limitUsd === null || spendUsd === null) return 'unknown';
-  if (!Number.isFinite(limitUsd) || limitUsd <= 0) return 'unknown';
-  if (!Number.isFinite(spendUsd) || spendUsd < 0) return 'unknown';
-  if (limitUsd - spendUsd <= 0) return 'exhausted';
-  // `>=`: no se deja el aviso a un céntimo de distancia.
-  if (spendUsd / limitUsd >= BUDGET_WARNING_RATIO) return 'warning';
-  return 'ok';
-}
-
-function percentUsed(spendUsd: number | null, limitUsd: number | null) {
+  limitUsd: number | null,
+): number | null {
   if (spendUsd === null || limitUsd === null || limitUsd <= 0) return null;
   const percent = Math.round((spendUsd / limitUsd) * 1_000) / 10;
   if (!Number.isFinite(percent)) return null;
   return Math.min(100, Math.max(0, percent));
 }
 
-function snapshotFrom(
-  checkedAt: string,
-  values: {
-    scope: string | null;
-    limitUsd: number | null;
-    spendUsd: number | null;
-    remainingUsd: number | null;
-    resetsAt: string | null;
-  },
-): ProviderBudgetSnapshot {
-  const remainingUsd =
-    values.remainingUsd ??
-    (values.limitUsd !== null && values.spendUsd !== null
-      ? values.limitUsd - values.spendUsd
-      : null);
-  return {
-    ...values,
-    status: classifyProviderBudget(values.limitUsd, values.spendUsd),
-    remainingUsd,
-    percentUsed: percentUsed(values.spendUsd, values.limitUsd),
-    checkedAt,
-  };
+/**
+ * Clasifica el tope. `remainingUsd` manda cuando el proveedor lo informa: es la
+ * cifra que de verdad bloquea, y sin ella `limit`/`spend` pueden mentir (un
+ * presupuesto con `spend` desfasado y `remaining` a cero se veía como `ok`).
+ *
+ * `unknown` significa «no hay un tope verificable», que es justo lo que hay que
+ * ver cuando la clave se creó sin límite: callarlo devolvía al silencio del 30-11.
+ */
+export function classifyProviderBudget(
+  limitUsd: number | null,
+  spendUsd: number | null,
+  remainingUsd: number | null = null,
+): Exclude<ProviderBudgetStatus, 'unavailable' | 'not_applicable'> {
+  const remaining = finiteOrNull(remainingUsd);
+  if (remaining !== null && remaining <= 0) return 'exhausted';
+
+  if (limitUsd === null || spendUsd === null) return 'unknown';
+  if (!Number.isFinite(limitUsd) || limitUsd <= 0) return 'unknown';
+  if (!Number.isFinite(spendUsd) || spendUsd < 0) return 'unknown';
+
+  // Sin dato de restante, el gasto que alcanza el tope ya lo agotó.
+  if (remaining === null && spendUsd >= limitUsd) return 'exhausted';
+
+  const percent = percentUsed(spendUsd, limitUsd);
+  if (percent === null) return 'unknown';
+  // `>=`: no se deja el aviso a un céntimo de distancia.
+  if (percent >= BUDGET_WARNING_RATIO * 100) return 'warning';
+  return 'ok';
 }
 
 /**
@@ -110,54 +105,117 @@ export function createEmptyBudgetSnapshot(
     percentUsed: null,
     resetsAt: null,
     checkedAt,
+    httpStatus: null,
   };
 }
 
-const emptySnapshot = createEmptyBudgetSnapshot;
+interface BudgetCandidate {
+  scope: string;
+  limitUsd: number | null;
+  spendUsd: number | null;
+  remainingUsd: number | null;
+  resetsAt: string | null;
+}
+
+function candidateFromEffective(record: Record<string, unknown>) {
+  const effective = record.effective_budget;
+  if (!effective || typeof effective !== 'object') return null;
+  const budget = effective as Record<string, unknown>;
+  const limitUsd = finiteOrNull(budget.limit_usd);
+  if (limitUsd === null) return null;
+  return {
+    scope: isoOrNull(budget.scope) ?? 'effective',
+    limitUsd,
+    spendUsd: finiteOrNull(budget.spend_usd),
+    remainingUsd: finiteOrNull(budget.remaining_usd),
+    resetsAt: isoOrNull(budget.resets_at),
+  } satisfies BudgetCandidate;
+}
+
+function candidateFromKeyLimit(record: Record<string, unknown>) {
+  const limitUsd = finiteOrNull(record.limit);
+  const limitRemaining = finiteOrNull(record.limit_remaining);
+  if (limitUsd === null || limitRemaining === null) return null;
+  return {
+    scope: 'key_limit',
+    limitUsd,
+    spendUsd: limitUsd - limitRemaining,
+    remainingUsd: limitRemaining,
+    resetsAt: null,
+  } satisfies BudgetCandidate;
+}
+
+/** Completa la pareja gasto/restante cuando solo viene una de las dos. */
+function normalizeCandidate(candidate: BudgetCandidate): BudgetCandidate {
+  const { limitUsd, spendUsd, remainingUsd } = candidate;
+  if (spendUsd === null && remainingUsd !== null && limitUsd !== null) {
+    return { ...candidate, spendUsd: limitUsd - remainingUsd };
+  }
+  if (remainingUsd === null && spendUsd !== null && limitUsd !== null) {
+    return { ...candidate, remainingUsd: limitUsd - spendUsd };
+  }
+  return candidate;
+}
+
+function remainingRank(candidate: BudgetCandidate): number {
+  return candidate.remainingUsd ?? Number.POSITIVE_INFINITY;
+}
 
 /**
- * Traduce `GET /key` a una instantánea. Usa `effective_budget` (el tope que
- * bloquea primero: guardrail, espacio de trabajo o límite de la clave) y, si no
- * viene, el límite propio de la clave menos lo que queda. `usage` no se usa:
- * es histórico acumulado y tras el primer reinicio daría «agotado» para siempre.
+ * Elige el tope que bloquea primero entre los dos que informa el proveedor. La
+ * documentación dice que `effective_budget` ya es el más restrictivo, pero si el
+ * tope de la clave está más cerca, se informa ese: un `ok` falso es peor que un
+ * aviso de más.
+ */
+function pickCandidate(
+  effective: BudgetCandidate | null,
+  keyLimit: BudgetCandidate | null,
+): BudgetCandidate | null {
+  if (!effective) return keyLimit;
+  if (!keyLimit) return effective;
+  const a = normalizeCandidate(effective);
+  const b = normalizeCandidate(keyLimit);
+  if (a.remainingUsd !== null && a.remainingUsd <= 0) return a;
+  if (b.remainingUsd !== null && b.remainingUsd <= 0) return b;
+  return remainingRank(b) < remainingRank(a) ? b : a;
+}
+
+/**
+ * Traduce `GET /key` a una instantánea. `usage` no se usa: es histórico
+ * acumulado y tras el primer reinicio daría «agotado» para siempre.
  */
 export function parseProviderBudget(
   payload: unknown,
   checkedAt: string,
 ): ProviderBudgetSnapshot {
   const data = (payload as { data?: unknown } | null | undefined)?.data;
-  if (!data || typeof data !== 'object')
-    return emptySnapshot('unknown', checkedAt);
+  if (!data || typeof data !== 'object') {
+    return createEmptyBudgetSnapshot('unknown', checkedAt);
+  }
   const record = data as Record<string, unknown>;
 
-  const effective = record.effective_budget;
-  if (effective && typeof effective === 'object') {
-    const budget = effective as Record<string, unknown>;
-    const limitUsd = finiteOrNull(budget.limit_usd);
-    if (limitUsd !== null) {
-      return snapshotFrom(checkedAt, {
-        scope: isoOrNull(budget.scope) ?? 'effective',
-        limitUsd,
-        spendUsd: finiteOrNull(budget.spend_usd),
-        remainingUsd: finiteOrNull(budget.remaining_usd),
-        resetsAt: isoOrNull(budget.resets_at),
-      });
-    }
-  }
+  const picked = pickCandidate(
+    candidateFromEffective(record),
+    candidateFromKeyLimit(record),
+  );
+  if (!picked) return createEmptyBudgetSnapshot('unknown', checkedAt);
 
-  const limitUsd = finiteOrNull(record.limit);
-  const limitRemaining = finiteOrNull(record.limit_remaining);
-  if (limitUsd !== null && limitRemaining !== null) {
-    return snapshotFrom(checkedAt, {
-      scope: 'key_limit',
-      limitUsd,
-      spendUsd: limitUsd - limitRemaining,
-      remainingUsd: limitRemaining,
-      resetsAt: null,
-    });
-  }
-
-  return emptySnapshot('unknown', checkedAt);
+  const candidate = normalizeCandidate(picked);
+  return {
+    status: classifyProviderBudget(
+      candidate.limitUsd,
+      candidate.spendUsd,
+      candidate.remainingUsd,
+    ),
+    scope: candidate.scope,
+    limitUsd: candidate.limitUsd,
+    spendUsd: candidate.spendUsd,
+    remainingUsd: candidate.remainingUsd,
+    percentUsed: percentUsed(candidate.spendUsd, candidate.limitUsd),
+    resetsAt: candidate.resetsAt,
+    checkedAt,
+    httpStatus: null,
+  };
 }
 
 export interface ProviderBudgetReaderOptions {
@@ -180,14 +238,17 @@ export type ProviderBudgetReader = (
 /**
  * Lee el presupuesto. Es una consulta de metadatos: no genera tokens ni consume
  * saldo. Nunca lanza, nunca registra y nunca devuelve la clave: cualquier fallo
- * se traduce a `unavailable`, que es visible sin romper nada.
+ * se traduce a `unavailable`, que es visible sin romper nada. El código HTTP se
+ * conserva para distinguir una clave inválida (401) de una caída de red.
  */
 export async function readProviderBudget(
   options: ProviderBudgetReaderOptions,
 ): Promise<ProviderBudgetSnapshot> {
   const now = options.now ?? (() => new Date());
   const checkedAt = now().toISOString();
-  if (!options.apiKey) return emptySnapshot('not_applicable', checkedAt);
+  if (!options.apiKey) {
+    return createEmptyBudgetSnapshot('not_applicable', checkedAt);
+  }
 
   const fetchImpl = options.fetchImpl ?? fetch;
   const url = `${options.baseUrl.replace(/\/+$/u, '')}/key`;
@@ -196,10 +257,15 @@ export async function readProviderBudget(
       headers: { Authorization: `Bearer ${options.apiKey}` },
       signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
     });
-    if (!response.ok) return emptySnapshot('unavailable', checkedAt);
+    if (!response.ok) {
+      return {
+        ...createEmptyBudgetSnapshot('unavailable', checkedAt),
+        httpStatus: response.status,
+      };
+    }
     const payload: unknown = await response.json();
     return parseProviderBudget(payload, checkedAt);
   } catch {
-    return emptySnapshot('unavailable', checkedAt);
+    return createEmptyBudgetSnapshot('unavailable', checkedAt);
   }
 }

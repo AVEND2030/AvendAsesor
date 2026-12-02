@@ -180,6 +180,49 @@ describe('ProviderBudgetService', () => {
     expect(written).not.toContain('sk-or-v1-secreta');
   });
 
+  it('avisa cuando no hay ningún proveedor configurado', async () => {
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const { service } = createService(
+      jest.fn().mockResolvedValue(budget('not_applicable')),
+      {},
+    );
+
+    await service.refresh();
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain('estado=not_applicable');
+  });
+
+  it('no avisa como fallo si hay otro proveedor configurado', async () => {
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const log = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+    const { service } = createService(
+      jest.fn().mockResolvedValue(budget('not_applicable')),
+      { OPENAI_API_KEY: 'configurada' },
+    );
+
+    await service.refresh();
+
+    expect(warn).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledTimes(1);
+  });
+
+  it('entrega una copia congelada de la instantánea', async () => {
+    const { service } = createService(
+      jest.fn().mockResolvedValue(budget('ok')),
+    );
+
+    await service.refresh();
+
+    expect(Object.isFrozen(service.getSnapshot())).toBe(true);
+  });
+
   it('arranca con un primer sondeo al inicializar el módulo', () => {
     const reader = jest.fn().mockResolvedValue(budget('ok'));
     const { service } = createService(reader);
