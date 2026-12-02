@@ -14,6 +14,8 @@ import type {
   RagIngestionCounts,
   RagReadinessGateway,
 } from '../supabase/supabase-rag-readiness.gateway';
+import type { ProviderBudgetSnapshot } from './provider-budget';
+import { ProviderBudgetService } from './provider-budget.service';
 
 export interface RagReadiness {
   /** `true` si el worker de ingesta está encendido (`RAG_INGESTION_WORKER_ENABLED`). */
@@ -34,6 +36,11 @@ export interface RagReadiness {
   embeddingsReady: boolean;
   /** La ingesta puede procesar documentos; no condiciona consultas ya indexadas. */
   ingestionReady: boolean;
+  /**
+   * Última lectura del tope del proveedor de IA. Se informa, pero **no** cambia
+   * `ready`: una clave agotada ya se manifiesta en `embeddingsReady`.
+   */
+  providerBudget: ProviderBudgetSnapshot;
   /**
    * Señal única para el operador: el RAG puede responder una consulta contra
    * evidencia ya indexada. La capacidad de ingesta se informa por separado.
@@ -65,6 +72,7 @@ export class RagReadinessService {
     @Inject(EMBEDDINGS_GATEWAY)
     private readonly embeddings: EmbeddingsGateway,
     private readonly retrievalContractProbe: RetrievalContractProbe,
+    private readonly providerBudget: ProviderBudgetService,
   ) {}
 
   async getReadiness(): Promise<RagReadiness> {
@@ -132,6 +140,9 @@ export class RagReadinessService {
       retrievalContractReady,
       embeddingsReady,
       ingestionReady,
+      // Sin red: la sonda del presupuesto corre por su cuenta y aquí solo se
+      // lee su última instantánea.
+      providerBudget: this.providerBudget.getSnapshot(),
       ready: supabaseReady && retrievalContractReady && embeddingsReady,
     };
   }
