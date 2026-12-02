@@ -178,7 +178,13 @@ describe('ChatController', () => {
         once: jest.fn((event: string, handler: () => void) => {
           if (event === 'close') closeHandler = handler;
         }),
-        removeListener: jest.fn(),
+        // Dejar de escuchar tiene que tener efecto: si el espía no invalida el
+        // handler, una baja prematura pasaría inadvertida.
+        removeListener: jest.fn((event: string, handler: () => void) => {
+          if (event === 'close' && handler === closeHandler) {
+            closeHandler = undefined;
+          }
+        }),
         setHeader: jest.fn(),
         status: jest.fn().mockReturnThis(),
         writableEnded: false,
@@ -268,7 +274,7 @@ describe('ChatController', () => {
           // La respuesta ya se había cerrado cuando llega el 'close'.
           mock.raw.writableEnded = true;
           mock.close();
-          yield { data: { delta: 'texto' }, type: 'token' };
+          yield { data: { text: 'texto' }, type: 'token' };
         },
       });
 
@@ -279,18 +285,19 @@ describe('ChatController', () => {
       );
 
       expect(mock.writes).toHaveLength(2);
-      expect(mock.writes[1]).toBe('event: token\ndata: {"delta":"texto"}\n\n');
-      // Cerrada dos veces, la respuesta lanzaría un error de cabeceras.
+      expect(mock.writes[1]).toBe('event: token\ndata: {"text":"texto"}\n\n');
+      // Repetir `end()` sobre una respuesta ya cerrada es un no-op en Node, pero
+      // cerrar dos veces delata que la guarda de `writableEnded` se perdió.
       expect(mock.raw.end).not.toHaveBeenCalled();
     });
 
-    it('declara el transporte SSE antes de escribir el primer evento', async () => {
+    it('declara el transporte SSE antes del primer evento', async () => {
       const mock = responseMock();
       service.stream.mockReturnValue({
-        [Symbol.asyncIterator]: () => ({
-          next: () =>
-            Promise.resolve({ done: true as const, value: undefined }),
-        }),
+        async *[Symbol.asyncIterator]() {
+          await Promise.resolve();
+          yield { data: { text: 'texto' }, type: 'token' };
+        },
       });
 
       await controller.stream(
@@ -312,7 +319,45 @@ describe('ChatController', () => {
         'X-Accel-Buffering',
         'no',
       );
-      expect(mock.raw.flushHeaders).toHaveBeenCalledTimes(1);
+      expect(mock.raw.setHeader).toHaveBeenCalledWith(
+        'Connection',
+        'keep-alive',
+      );
+      // Las cabeceras se envían antes de escribir: el orden es parte del
+      // contrato SSE, no un detalle.
+      expect(mock.writes).toHaveLength(1);
+      expect(mock.raw.flushHeaders.mock.invocationCallOrder[0]).toBeLessThan(
+        mock.raw.write.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('una cola de calidad caída no convierte el aviso en una excepción', async () => {
+      service.recordTechnicalFailure.mockRejectedValueOnce(
+        new Error('cola de calidad no disponible'),
+      );
+      service.stream.mockReturnValue({
+        async *[Symbol.asyncIterator]() {
+          await Promise.resolve();
+          yield turno;
+          throw providerError;
+        },
+      });
+      const mock = responseMock();
+
+      await expect(
+        controller.stream(
+          { question: 'Consulta' },
+          authorization,
+          mock.response,
+        ),
+      ).resolves.toBeUndefined();
+
+      // El registro es para seguimiento: si falla, la persona igual recibe el
+      // aviso. Sin el try/catch interno el error saldría con cabeceras enviadas.
+      expect(mock.writes).toEqual([
+        conversationFrame,
+        'event: error\ndata: {"code":"CHAT_AI_UNAVAILABLE"}\n\n',
+      ]);
     });
   });
 
