@@ -3008,12 +3008,13 @@ describe('reserva comparativa CD-07 (banco congelado 2026-11-05)', () => {
   } as never);
 
   // Banco de 24 candidatos inspirado en la traza CD-07 del 05/11 (E21, L420).
-  // Los tres scores con traza accesible son reales: 0.783341 (mejor),
-  // 0.601903 (norma que faltaba) y 0.601286 (= mejor − 0.000055, E21). La
-  // diferencia 0.181 > 0.12 motiva el margen comparativo propio (0.2), que no
-  // sustituye al general. Los 21 rellenos son sintéticos y se documentan como
-  // tales: el artefacto `qa-cd07-retrieval-candidatos-20261105.json` no está en
-  // el repositorio, así que no se afirma que sus scores sean los originales.
+  // Los tres scores con traza accesible son reales: 0.783341 (mejor), 0.601903
+  // (norma que faltaba) y 0.783286 (= mejor − 0.000055, E21), que es la vecina
+  // del mejor. La diferencia 0.181 > 0.12 motiva el margen comparativo propio
+  // (0.2), que no sustituye al general. Los 21 rellenos son sintéticos y se
+  // documentan como tales: el artefacto
+  // `qa-cd07-retrieval-candidatos-20261105.json` no está en el repositorio, así
+  // que no se afirma que sus scores sean los originales.
   const topScore = 0.783341;
   const missingScore = 0.601903;
   const targetScore = 0.783341 - 0.000055;
