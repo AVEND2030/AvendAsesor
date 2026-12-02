@@ -151,18 +151,19 @@ function hasComparisonSignal(text: string): boolean {
 }
 
 /**
- * Comparación sobre una o más figuras del léxico. Exige la señal **y dos
- * figuras distintas**, y además aplica la preferencia: es la condición que
- * protege la aclaración de causales en preguntas de una sola figura y la que
- * impide silenciarla cuando la persona ya eligió el proceso («elijo la
- * reasignación, no el destaque») y todavía debe decir por qué causal.
+ * Comparación sobre una o más figuras del léxico: señal **y dos figuras
+ * distintas**. Es la condición que protege la aclaración de causales en
+ * preguntas de una sola figura. No mira la preferencia: quien decide cómo
+ * tratar una elección explícita es cada consumidor, porque la misma elección
+ * significa cosas distintas para el enrutamiento (cerrar el tema) y para la
+ * causal de la reasignación (preguntarla si es la figura elegida).
  */
 export function requestsFigureComparison(text: string): boolean {
   const figures = FIGURES.filter((figure) =>
     figure.patterns.some((pattern) => pattern.test(text)),
   ).length;
   if (figures < 2) return false;
-  return comparesNamedFigures(text);
+  return hasComparisonSignal(text);
 }
 
 /**

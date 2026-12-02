@@ -112,6 +112,15 @@ describe('causalClarificationFor', () => {
     expect(clarification?.message).toContain('causal');
   });
 
+  it('no pregunta la causal de la reasignación a quien eligió el destaque', () => {
+    expect(
+      causalClarificationFor('Elijo el destaque, no la reasignacion.', [
+        SALUD,
+        EMERGENCIA,
+      ]),
+    ).toBeNull();
+  });
+
   it('pide la causal cuando solo nombró una figura, aunque ya haya elegido', () => {
     expect(
       causalClarificationFor('Quiero reasignarme por motivos de mi familia.', [
