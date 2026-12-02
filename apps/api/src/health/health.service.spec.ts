@@ -27,6 +27,27 @@ describe('HealthService', () => {
     });
   });
 
+  // El monitor externo de disponibilidad solo distingue «servicio útil» de
+  // «servicio degradado» por el código HTTP y el cuerpo. Si alguien devolviera
+  // 200 con un estado degradado, la alerta quedaría muda: se fija el contrato.
+  it('reports readiness failures as HTTP 503 with an operator-safe body', async () => {
+    const service = new HealthService(ragReadiness(false));
+
+    const failure = await service.getReadiness().then(
+      () => null,
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(ServiceUnavailableException);
+    const exception = failure as ServiceUnavailableException;
+    expect(exception.getStatus()).toBe(503);
+    expect(exception.getResponse()).toEqual({
+      message: 'Service dependencies are unavailable.',
+      error: 'Service Unavailable',
+      statusCode: 503,
+    });
+  });
+
   it.each([
     ['Supabase is unavailable', false],
     ['RAG is not functionally ready', false],
