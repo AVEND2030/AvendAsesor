@@ -15,6 +15,11 @@ import { comparisonTopicIntents, detectTopicIntent } from './topic-intent';
  * causal, las tres cosas juntas y con la pregunta literal. Así, si una de las
  * tres deja de coincidir, se sabe en qué turno y cuál de las tres.
  *
+ * Salvedad honesta: en C17/P10 y C19 las tres respuestas son «abierto, sin
+ * reserva, sin causal» y están sobredeterminadas por la forma de la pregunta, así
+ * que esas dos filas avisan de una futura intención salarial, no de un cambio en
+ * el código de comparación.
+ *
  * Cuatro de estos turnos (C17/P10, C19, D1 y el caso 09) no aparecían en ninguna
  * prueba; los demás sí estaban cubiertos eje por eje (`topic-intent.spec.ts`,
  * `figure-comparison.spec.ts`, `process-clarification.spec.ts`).
@@ -118,6 +123,20 @@ const BANCO: readonly BancoEntry[] = [
   },
 ];
 
+/** Las diez preguntas literales del anexo II; ancla de la guarda del banco. */
+const PREGUNTAS_DEL_ANEXO: readonly string[] = [
+  '¿En qué se diferencian destaque, reasignación y permuta? No sé cuál es temporal.',
+  '¿En qué se diferencian destaque y reasignación?',
+  'Destaque vs reasignación: ¿cuál me conviene?',
+  'Destaque y reasignación: ¿cuál es temporal?',
+  'Elijo el destaque, no la reasignación.',
+  'Elijo la reasignación, no el destaque.',
+  'Ya vi el sueldo. ¿Cuánto subió entre estos dos decretos?',
+  '¿Cuánto ha incrementado la remuneración de los profesores respecto del año anterior?',
+  'La circular nueva dice cinco días y el reglamento anterior dice diez. ¿Qué plazo uso?',
+  'Soy auxiliar contratado. ¿Los descansos y requisitos son iguales a los de un docente nombrado?',
+];
+
 /** Evidencia mínima de causales: sin ella la aclaración no tiene qué citar. */
 const CAUSALES: RetrievedChunk[] = [
   {
@@ -177,11 +196,13 @@ describe('banco congelado de comparaciones', () => {
     },
   );
 
-  it('cubre los diez turnos del anexo sin repetir preguntas', () => {
-    // Guarda del propio banco: una fila duplicada o perdida pasaría inadvertida
-    // porque cada caso se juzga por turno.
-    expect(BANCO).toHaveLength(10);
-    expect(new Set(BANCO.map((entry) => entry.pregunta)).size).toBe(10);
-    expect(new Set(BANCO.map((entry) => entry.caso)).size).toBe(10);
+  it('congela exactamente las diez preguntas del anexo', () => {
+    // Guarda del propio banco: cada caso se juzga por turno, así que una fila
+    // perdida, repetida o **sustituida** pasaría inadvertida si solo se contara.
+    // La lista literal duplica las preguntas a propósito: es el ancla.
+    const preguntas = BANCO.map((entry) => entry.pregunta);
+    expect(new Set(preguntas).size).toBe(preguntas.length);
+    expect([...preguntas].sort()).toEqual([...PREGUNTAS_DEL_ANEXO].sort());
+    expect(new Set(BANCO.map((entry) => entry.caso)).size).toBe(BANCO.length);
   });
 });
