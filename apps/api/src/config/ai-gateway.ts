@@ -9,7 +9,7 @@ import OpenAI from 'openai';
  */
 export const RAG_EMBEDDING_DIMENSIONS = 1536;
 
-const DEFAULT_OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
+export const DEFAULT_OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 
 export interface AiGatewayRequestLimits {
   /** Reintentos ante 408/429/5xx o error de conexión. */

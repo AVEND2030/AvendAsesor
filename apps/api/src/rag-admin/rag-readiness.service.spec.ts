@@ -1,9 +1,13 @@
+/* eslint-disable @typescript-eslint/unbound-method */
 import type { ConfigService } from '@nestjs/config';
 import { RagReadinessService } from './rag-readiness.service';
 import type { RagReadinessGateway } from '../supabase/supabase-rag-readiness.gateway';
 import type { SupabaseHealthGateway } from '../supabase/supabase-health.gateway';
 import type { EmbeddingsGateway } from '../ingestion/embeddings.gateway';
 import type { RetrievalContractProbe } from '../rag/retrieval-contract.probe';
+import { createEmptyBudgetSnapshot } from './provider-budget';
+import type { ProviderBudgetSnapshot } from './provider-budget';
+import type { ProviderBudgetService } from './provider-budget.service';
 
 function configWith(values: Record<string, unknown>): ConfigService {
   return { get: (key: string) => values[key] } as unknown as ConfigService;
@@ -18,6 +22,7 @@ function createService(
     embeddingsReady?: boolean;
     retrievalReady?: boolean;
     supabaseReady?: boolean;
+    budget?: ProviderBudgetSnapshot;
   } = {},
 ) {
   const gateway: RagReadinessGateway = {
@@ -41,6 +46,16 @@ function createService(
           : { ok: true },
       ),
   } as unknown as RetrievalContractProbe;
+  const budgetSnapshot =
+    options.budget ??
+    createEmptyBudgetSnapshot('ok', '2026-12-02T05:00:00.000Z');
+  const budgetProbe = {
+    getSnapshot: jest.fn(() => budgetSnapshot),
+    // Si la ruta de salud esperase a la sonda, esta promesa la colgaría.
+    refresh: jest.fn(
+      () => new Promise<ProviderBudgetSnapshot>(() => undefined),
+    ),
+  } as unknown as ProviderBudgetService;
   const service = new RagReadinessService(
     configWith({
       RAG_INGESTION_WORKER_ENABLED: true,
@@ -51,8 +66,9 @@ function createService(
     supabase,
     embeddings,
     retrieval,
+    budgetProbe,
   );
-  return { service, embed, gateway };
+  return { service, embed, gateway, budgetProbe };
 }
 
 describe('RagReadinessService', () => {
@@ -81,6 +97,36 @@ describe('RagReadinessService', () => {
     const { service } = createService(options);
     await expect(service.getReadiness()).resolves.toMatchObject({
       ready: false,
+    });
+  });
+
+  it('informa el presupuesto sin esperar a la sonda', async () => {
+    const { service, budgetProbe } = createService({
+      budget: createEmptyBudgetSnapshot(
+        'exhausted',
+        '2026-12-02T05:00:00.000Z',
+      ),
+    });
+
+    await expect(service.getReadiness()).resolves.toMatchObject({
+      providerBudget: { status: 'exhausted' },
+    });
+    expect(budgetProbe.getSnapshot).toHaveBeenCalledTimes(1);
+    expect(budgetProbe.refresh).not.toHaveBeenCalled();
+  });
+
+  it('no degrada `ready` por un presupuesto agotado', async () => {
+    const { service } = createService({
+      budget: createEmptyBudgetSnapshot(
+        'exhausted',
+        '2026-12-02T05:00:00.000Z',
+      ),
+    });
+
+    await expect(service.getReadiness()).resolves.toMatchObject({
+      providerBudget: { status: 'exhausted' },
+      embeddingsReady: true,
+      ready: true,
     });
   });
 
