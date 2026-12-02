@@ -219,6 +219,8 @@ function initialMessages(
  * términos técnicos. La consulta siempre vuelve al cuadro para reenviarla.
  */
 export const FRIENDLY_ERRORS = {
+  assistantUnavailable:
+    "El asistente alcanzó su límite de uso y no puede responder en este momento. No guardamos una respuesta a medias. Avisa a la persona responsable de la plataforma y vuelve a intentarlo más tarde.",
   connection:
     "Se cortó la conexión mientras preparábamos la respuesta. Revisa tu internet y vuelve a enviarla; no guardamos una respuesta a medias.",
   forbidden:
@@ -763,7 +765,9 @@ export function ChatPanel({
     () => {
       const initialSelection =
         initialConversation?.conversation.selectedModuleId ?? initialModuleId;
-      return resolveActiveParentId(modules, initialSelection) ?? initialSelection;
+      return (
+        resolveActiveParentId(modules, initialSelection) ?? initialSelection
+      );
     },
   );
   // Se conserva el alcance con el que nació una conversación histórica. Si
@@ -850,8 +854,7 @@ export function ChatPanel({
     moduleId: string | undefined,
     forceNewConversation = false,
   ) {
-    const parentModuleId =
-      resolveActiveParentId(modules, moduleId) ?? moduleId;
+    const parentModuleId = resolveActiveParentId(modules, moduleId) ?? moduleId;
     if (
       isStreaming ||
       (!forceNewConversation && parentModuleId === selectedModuleId)
@@ -1117,6 +1120,10 @@ export function ChatPanel({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Mientras el proveedor no tenga saldo, reenviar no puede funcionar: el
+    // aviso en pantalla ya lo explica y el envío no gasta un viaje más. Cubre
+    // tanto el botón como el Enter del cuadro.
+    if (error === FRIENDLY_ERRORS.assistantUnavailable) return;
     await sendQuestion(question.trim());
   }
 
@@ -1259,17 +1266,18 @@ export function ChatPanel({
     // servidor usa el módulo guardado. La excepción es una conversación
     // histórica creada con un subtema: declarar su padre fuerza una nueva
     // conversación con el alcance completo, sin reescribir el historial.
-    const targetModuleId = options.moduleId ?? activeParentId ?? selectedModuleId;
+    const targetModuleId =
+      options.moduleId ?? activeParentId ?? selectedModuleId;
     const storedScopeParentId = resolveActiveParentId(
       modules,
       conversationScopeModuleId,
     );
     const expandsLegacySubmoduleScope = Boolean(
       conversationId &&
-        conversationScopeModuleId &&
-        storedScopeParentId &&
-        storedScopeParentId !== conversationScopeModuleId &&
-        targetModuleId === storedScopeParentId,
+      conversationScopeModuleId &&
+      storedScopeParentId &&
+      storedScopeParentId !== conversationScopeModuleId &&
+      targetModuleId === storedScopeParentId,
     );
     const targetConversationId = options.newConversation
       ? undefined
@@ -1566,9 +1574,11 @@ export function ChatPanel({
           if (frame.event === "error") {
             const result = chatStreamPayloadSchemas.error.safeParse(payload);
             discardCurrentRequest(
-              result.success && result.data.code === "CHAT_STREAM_FAILED"
-                ? FRIENDLY_ERRORS.streamFailed
-                : FRIENDLY_ERRORS.generic,
+              result.success && result.data.code === "CHAT_AI_UNAVAILABLE"
+                ? FRIENDLY_ERRORS.assistantUnavailable
+                : result.success && result.data.code === "CHAT_STREAM_FAILED"
+                  ? FRIENDLY_ERRORS.streamFailed
+                  : FRIENDLY_ERRORS.generic,
             );
             return;
           }
@@ -1886,7 +1896,8 @@ export function ChatPanel({
                   {question.trim() &&
                   !isStreaming &&
                   error !== FRIENDLY_ERRORS.forbidden &&
-                  error !== FRIENDLY_ERRORS.rateLimited ? (
+                  error !== FRIENDLY_ERRORS.rateLimited &&
+                  error !== FRIENDLY_ERRORS.assistantUnavailable ? (
                     <button
                       className="avend-button avend-button--secondary"
                       onClick={() => composerFormRef.current?.requestSubmit()}
@@ -1914,7 +1925,15 @@ export function ChatPanel({
               disabled={isStreaming}
               id="chat-question"
               maxLength={8_000}
-              onChange={(event) => setQuestion(event.target.value)}
+              onChange={(event) => {
+                setQuestion(event.target.value);
+                // Cambiar la consulta levanta el bloqueo del aviso de saldo:
+                // cuando el operador recargue se puede volver a intentar sin
+                // recargar la página.
+                if (error === FRIENDLY_ERRORS.assistantUnavailable) {
+                  setError(null);
+                }
+              }}
               onKeyDown={handleComposerKeyDown}
               placeholder="Escribe tu consulta a AVEND ASESOR…"
               ref={questionInputRef}

@@ -23,7 +23,7 @@ import {
 } from '../authorization';
 import type { ChatStreamEvent } from './chat.service';
 import { ChatService } from './chat.service';
-import { classifyStreamFailure } from './stream-failure';
+import { classifyStreamFailure, clientStreamErrorCode } from './stream-failure';
 import { ListChatConversationsQueryDto } from './dto/list-chat-conversations-query.dto';
 import { StreamChatDto } from './dto/stream-chat.dto';
 import { SourceDownloadQueryDto } from './dto/source-download-query.dto';
@@ -167,7 +167,9 @@ export class ChatController {
           }
         }
         this.writeEvent(response, {
-          data: { code: 'CHAT_STREAM_FAILED' },
+          // El registro conserva el código detallado; la interfaz solo necesita
+          // saber si la consulta puede reintentarse.
+          data: { code: clientStreamErrorCode(error) },
           type: 'error',
         });
       }

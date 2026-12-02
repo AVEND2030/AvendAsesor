@@ -1352,10 +1352,61 @@ describe("ChatPanel", () => {
     await submitQuestion(user);
 
     expect(await screen.findByText(FRIENDLY_ERRORS.streamFailed)).toBeVisible();
+    // Un fallo corriente sí se puede reintentar: el botón sigue ahí.
+    expect(
+      screen.getByRole("button", { name: "Volver a enviar" }),
+    ).toBeVisible();
     expect(document.querySelectorAll(".avend-chat-message--user")).toHaveLength(
       1,
     );
     expect(screen.queryByText("Texto parcial")).not.toBeInTheDocument();
+  });
+
+  it("explica que el asistente agotó su límite y no ofrece reenviar de inmediato", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("crypto", { randomUUID: () => "local-id" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        streamResponse([
+          conversationEvent(),
+          'event: error\ndata: {"code":"CHAT_AI_UNAVAILABLE"}\n\n',
+        ]),
+      ),
+    );
+    render(<ChatPanel modules={[chatModule]} />);
+
+    await submitQuestion(user);
+
+    expect(
+      await screen.findByText(FRIENDLY_ERRORS.assistantUnavailable),
+    ).toBeVisible();
+    // Reintentar ahora volvería a fallar: el botón no debe aparecer, pero la
+    // consulta sigue escrita para cuando haya saldo.
+    expect(
+      screen.queryByRole("button", { name: "Volver a enviar" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("textbox", { name: "Escribe tu consulta" }),
+    ).toHaveValue("¿Cómo solicito una licencia?");
+    // El foco vuelve al cuadro, así que Enter reenviaría en el acto: el envío
+    // debe detenerse sin gastar otra petición mientras falte el saldo.
+    const fetchMock = globalThis.fetch as unknown as {
+      mock: { calls: unknown[][] };
+    };
+    const callsBefore = fetchMock.mock.calls.length;
+    await user.click(screen.getByRole("button", { name: "Enviar consulta" }));
+    expect(fetchMock.mock.calls.length).toBe(callsBefore);
+    expect(
+      screen.getByText(FRIENDLY_ERRORS.assistantUnavailable),
+    ).toBeVisible();
+    // Cambiar la consulta retira el bloqueo: así se puede intentar de nuevo
+    // cuando el operador recargue, sin recargar la página.
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Escribe tu consulta" }),
+      { target: { value: "¿Cuándo remueven a un director?" } },
+    );
+    expect(screen.queryByText(FRIENDLY_ERRORS.assistantUnavailable)).toBeNull();
   });
 
   it("does not retain a partial reply when the stream closes without a done event", async () => {
@@ -1922,7 +1973,9 @@ describe("ChatPanel", () => {
         behavior: "auto",
         block: "center",
       });
-      expect(screen.getByRole("link", { name: /Abrir fuente \[2\]/u })).toHaveFocus();
+      expect(
+        screen.getByRole("link", { name: /Abrir fuente \[2\]/u }),
+      ).toHaveFocus();
     });
 
     it("conserva cada cita en su lugar cuando provienen de documentos distintos", () => {
