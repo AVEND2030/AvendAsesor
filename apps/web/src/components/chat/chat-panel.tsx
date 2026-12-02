@@ -219,6 +219,8 @@ function initialMessages(
  * términos técnicos. La consulta siempre vuelve al cuadro para reenviarla.
  */
 export const FRIENDLY_ERRORS = {
+  assistantUnavailable:
+    "El asistente alcanzó su límite de uso y no puede responder en este momento. No guardamos una respuesta a medias. Avisa a la persona responsable de la plataforma y vuelve a intentarlo más tarde.",
   connection:
     "Se cortó la conexión mientras preparábamos la respuesta. Revisa tu internet y vuelve a enviarla; no guardamos una respuesta a medias.",
   forbidden:
@@ -1566,9 +1568,11 @@ export function ChatPanel({
           if (frame.event === "error") {
             const result = chatStreamPayloadSchemas.error.safeParse(payload);
             discardCurrentRequest(
-              result.success && result.data.code === "CHAT_STREAM_FAILED"
-                ? FRIENDLY_ERRORS.streamFailed
-                : FRIENDLY_ERRORS.generic,
+              result.success && result.data.code === "CHAT_AI_UNAVAILABLE"
+                ? FRIENDLY_ERRORS.assistantUnavailable
+                : result.success && result.data.code === "CHAT_STREAM_FAILED"
+                  ? FRIENDLY_ERRORS.streamFailed
+                  : FRIENDLY_ERRORS.generic,
             );
             return;
           }
@@ -1886,7 +1890,8 @@ export function ChatPanel({
                   {question.trim() &&
                   !isStreaming &&
                   error !== FRIENDLY_ERRORS.forbidden &&
-                  error !== FRIENDLY_ERRORS.rateLimited ? (
+                  error !== FRIENDLY_ERRORS.rateLimited &&
+                  error !== FRIENDLY_ERRORS.assistantUnavailable ? (
                     <button
                       className="avend-button avend-button--secondary"
                       onClick={() => composerFormRef.current?.requestSubmit()}

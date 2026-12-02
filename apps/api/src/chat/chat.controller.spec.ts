@@ -141,7 +141,7 @@ describe('ChatController', () => {
     expect(end).toHaveBeenCalled();
   });
 
-  it('registra la causa del proveedor y mantiene el mensaje genérico para el usuario', async () => {
+  it('registra la causa del proveedor y avisa a la persona que faltó saldo', async () => {
     service.stream.mockReturnValue({
       async *[Symbol.asyncIterator]() {
         await Promise.resolve();
@@ -178,7 +178,7 @@ describe('ChatController', () => {
       authorization,
     );
     expect(writes.at(-1)).toBe(
-      'event: error\ndata: {"code":"CHAT_STREAM_FAILED"}\n\n',
+      'event: error\ndata: {"code":"CHAT_AI_UNAVAILABLE"}\n\n',
     );
   });
 

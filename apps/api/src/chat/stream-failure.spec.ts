@@ -5,7 +5,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { classifyStreamFailure } from './stream-failure';
+import { classifyStreamFailure, clientStreamErrorCode } from './stream-failure';
 
 describe('classifyStreamFailure', () => {
   it('prioriza la causa del proveedor de IA', () => {
@@ -59,5 +59,77 @@ describe('classifyStreamFailure', () => {
       'CHAT_STREAM_FAILED',
     );
     expect(classifyStreamFailure(undefined)).toBe('CHAT_STREAM_FAILED');
+  });
+});
+
+describe('clientStreamErrorCode', () => {
+  it.each([
+    ['créditos agotados (402)', { status: 402 }, 'CHAT_AI_UNAVAILABLE'],
+    [
+      'tope de la clave agotado (403)',
+      { status: 403, message: 'Key limit exceeded' },
+      'CHAT_AI_UNAVAILABLE',
+    ],
+    [
+      'presupuesto de espacio de trabajo agotado',
+      {
+        status: 403,
+        error: { metadata: { limit_source: 'workspace_budget' } },
+      },
+      'CHAT_AI_UNAVAILABLE',
+    ],
+    [
+      'tope informado por el cuerpo del error',
+      { error: { metadata: { limit_source: 'key_limit' } } },
+      'CHAT_AI_UNAVAILABLE',
+    ],
+    [
+      'falta de saldo en mitad del stream (sin `status`)',
+      { error: { code: 403, message: 'Key limit exceeded' } },
+      'CHAT_AI_UNAVAILABLE',
+    ],
+    [
+      'cuota insuficiente informada como código',
+      { error: { code: 'insufficient_quota' } },
+      'CHAT_AI_UNAVAILABLE',
+    ],
+    [
+      'presupuesto momentáneo de concurrencia',
+      {
+        status: 403,
+        error: { metadata: { limit_source: 'openrouter_in_flight_budget' } },
+      },
+      'CHAT_STREAM_FAILED',
+    ],
+    [
+      'credencial inválida (401)',
+      { status: 401, message: 'Invalid API key' },
+      'CHAT_STREAM_FAILED',
+    ],
+    [
+      'demasiadas peticiones (429)',
+      { status: 429, message: 'Rate limit exceeded' },
+      'CHAT_STREAM_FAILED',
+    ],
+    [
+      'prohibición sin relación con el saldo (403)',
+      { status: 403, message: 'Forbidden' },
+      'CHAT_STREAM_FAILED',
+    ],
+    [
+      'límite por minuto sin `status` (429 en vuelo)',
+      { error: { message: 'Rate limit exceeded' } },
+      'CHAT_STREAM_FAILED',
+    ],
+    ['error del servidor (500)', { status: 500 }, 'CHAT_STREAM_FAILED'],
+    [
+      'rechazo de autorización del chat',
+      new ForbiddenException('The chat request is not authorized.'),
+      'CHAT_STREAM_FAILED',
+    ],
+    ['error desconocido', new Error('unexpected'), 'CHAT_STREAM_FAILED'],
+    ['sin error', undefined, 'CHAT_STREAM_FAILED'],
+  ])('traduce %s', (_label, error, expected) => {
+    expect(clientStreamErrorCode(error)).toBe(expected);
   });
 });

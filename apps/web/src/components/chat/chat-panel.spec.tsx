@@ -1358,6 +1358,35 @@ describe("ChatPanel", () => {
     expect(screen.queryByText("Texto parcial")).not.toBeInTheDocument();
   });
 
+  it("explica que el asistente agotó su límite y no ofrece reenviar de inmediato", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("crypto", { randomUUID: () => "local-id" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        streamResponse([
+          conversationEvent(),
+          'event: error\ndata: {"code":"CHAT_AI_UNAVAILABLE"}\n\n',
+        ]),
+      ),
+    );
+    render(<ChatPanel modules={[chatModule]} />);
+
+    await submitQuestion(user);
+
+    expect(
+      await screen.findByText(FRIENDLY_ERRORS.assistantUnavailable),
+    ).toBeVisible();
+    // Reintentar ahora volvería a fallar: el botón no debe aparecer, pero la
+    // consulta sigue escrita para cuando haya saldo.
+    expect(
+      screen.queryByRole("button", { name: "Volver a enviar" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("textbox", { name: "Escribe tu consulta" }),
+    ).toHaveValue("¿Cómo solicito una licencia?");
+  });
+
   it("does not retain a partial reply when the stream closes without a done event", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("crypto", { randomUUID: () => "local-id" });
