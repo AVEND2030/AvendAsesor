@@ -1,0 +1,2446 @@
+{
+  "fecha": "2026-12-03",
+  "inicio_utc": "2026-12-03T16:28:14.928Z",
+  "modo": "mock",
+  "commit": "692ddcac45f034e14e8f9adc33ed782e16d7458e",
+  "version_runner": "2.0.0",
+  "sha256_banco": "0a54944bc68cb1a49c0eb6c4b5ea650092cb6a8a7fca95e7e12916bc3946b9c2",
+  "sha256_runner": "4fb52a6c044f8fb36bdacb5b57fd7977d5b4c909ba2e57928d11fa68c35e644a",
+  "casos_banco": 59,
+  "repeticiones": 3,
+  "cohorte": {
+    "casos": 59,
+    "hash": "c52378bb92079f91cb9503392bf3af4e162c0e79fa17831497764a52445c7f39",
+    "indicadores": [
+      {
+        "familia": "salarios",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.2,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.011666666666666667,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "licencias-medicas",
+        "casos": 3,
+        "fidelidad": {
+          "valor": 0.16666666666666666,
+          "n": 9,
+          "denominador": 9
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 9
+        },
+        "completitud": {
+          "valor": 0.3333333333333333,
+          "n": 9,
+          "denominador": 9
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 9
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 3
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 9,
+            "denominador": 9
+          },
+          "latencia_media_ms": {
+            "valor": 0.007,
+            "n": 9,
+            "denominador": 9
+          }
+        }
+      },
+      {
+        "familia": "cargas-docentes",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0.3333333333333333,
+          "n": 9,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 12,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.4,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.002000000000000001,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "remuneraciones",
+        "casos": 2,
+        "fidelidad": {
+          "valor": 0.25,
+          "n": 6,
+          "denominador": 6
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 6
+        },
+        "completitud": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 6
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 6
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 2,
+          "denominador": 2
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 6,
+            "denominador": 6
+          },
+          "latencia_media_ms": {
+            "valor": 0.0028333333333333335,
+            "n": 6,
+            "denominador": 6
+          }
+        }
+      },
+      {
+        "familia": "reasignaciones",
+        "casos": 2,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 6
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 6
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 6
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 6
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 2,
+          "denominador": 2
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 6,
+            "denominador": 6
+          },
+          "latencia_media_ms": {
+            "valor": 0.002,
+            "n": 6,
+            "denominador": 6
+          }
+        }
+      },
+      {
+        "familia": "destacamentos",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0023333333333333335,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      },
+      {
+        "familia": "requisitos-docentes",
+        "casos": 4,
+        "fidelidad": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 12
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 12,
+          "denominador": 12
+        },
+        "completitud": {
+          "valor": 0.75,
+          "n": 12,
+          "denominador": 12
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 12
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 4,
+          "denominador": 4
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 12,
+            "denominador": 12
+          },
+          "latencia_media_ms": {
+            "valor": 0.0025833333333333333,
+            "n": 12,
+            "denominador": 12
+          }
+        }
+      },
+      {
+        "familia": "evaluacion",
+        "casos": 2,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 6
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 6
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 6
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 6
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 2,
+          "denominador": 2
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 6,
+            "denominador": 6
+          },
+          "latencia_media_ms": {
+            "valor": 0.002,
+            "n": 6,
+            "denominador": 6
+          }
+        }
+      },
+      {
+        "familia": "racionalizacion",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0026666666666666666,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      },
+      {
+        "familia": "reemplazo-director",
+        "casos": 2,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 6
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 6
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 6
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 6
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 2,
+          "denominador": 2
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 6,
+            "denominador": 6
+          },
+          "latencia_media_ms": {
+            "valor": 0.002166666666666667,
+            "n": 6,
+            "denominador": 6
+          }
+        }
+      },
+      {
+        "familia": "personal-auxiliar",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0023333333333333335,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      },
+      {
+        "familia": "referencias-legales",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.4,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 6,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.0018666666666666669,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "administrativa",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0023333333333333335,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      }
+    ],
+    "indicadores_banco": [
+      {
+        "familia": "remuneraciones",
+        "casos": 7,
+        "fidelidad": {
+          "valor": 0.125,
+          "n": 12,
+          "denominador": 21
+        },
+        "cita_correcta": {
+          "valor": 0.42857142857142855,
+          "n": 21,
+          "denominador": 21
+        },
+        "completitud": {
+          "valor": 0.2857142857142857,
+          "n": 21,
+          "denominador": 21
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 21
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 7,
+          "denominador": 7
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 21,
+            "denominador": 21
+          },
+          "latencia_media_ms": {
+            "valor": 0.009142857142857144,
+            "n": 21,
+            "denominador": 21
+          }
+        }
+      },
+      {
+        "familia": "licencias",
+        "casos": 6,
+        "fidelidad": {
+          "valor": 0.25,
+          "n": 12,
+          "denominador": 18
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 12,
+          "denominador": 18
+        },
+        "completitud": {
+          "valor": 0.5,
+          "n": 18,
+          "denominador": 18
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 18
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 6,
+          "denominador": 6
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 18,
+            "denominador": 18
+          },
+          "latencia_media_ms": {
+            "valor": 0.00438888888888889,
+            "n": 18,
+            "denominador": 18
+          }
+        }
+      },
+      {
+        "familia": "ingreso-carrera",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.002466666666666667,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "corpus-legal",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 1,
+          "n": 6,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 6,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.0024666666666666674,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "referencias",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.4,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 6,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.0018666666666666669,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "jornada",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0.3333333333333333,
+          "n": 9,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 12,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.4,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.002000000000000001,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "planillas",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0.6666666666666666,
+          "n": 9,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 12,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.0018666666666666673,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "seguimiento",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0.3333333333333333,
+          "n": 9,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 12,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.4,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.002133333333333334,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "conversacion",
+        "casos": 5,
+        "fidelidad": {
+          "valor": null,
+          "n": 0,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 1,
+          "n": 15,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.0016000000000000005,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "reasignaciones",
+        "casos": 2,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 6
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 6
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 6
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 6
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 2,
+          "denominador": 2
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 6,
+            "denominador": 6
+          },
+          "latencia_media_ms": {
+            "valor": 0.002,
+            "n": 6,
+            "denominador": 6
+          }
+        }
+      },
+      {
+        "familia": "destacamentos",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0023333333333333335,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      },
+      {
+        "familia": "evaluacion",
+        "casos": 2,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 6
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 6
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 6
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 6
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 2,
+          "denominador": 2
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 6,
+            "denominador": 6
+          },
+          "latencia_media_ms": {
+            "valor": 0.002,
+            "n": 6,
+            "denominador": 6
+          }
+        }
+      },
+      {
+        "familia": "racionalizacion",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0026666666666666666,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      },
+      {
+        "familia": "reemplazo-director",
+        "casos": 2,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 6
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 6
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 6
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 6
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 2,
+          "denominador": 2
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 6,
+            "denominador": 6
+          },
+          "latencia_media_ms": {
+            "valor": 0.002166666666666667,
+            "n": 6,
+            "denominador": 6
+          }
+        }
+      },
+      {
+        "familia": "personal-auxiliar",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0023333333333333335,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      },
+      {
+        "familia": "administrativa",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0023333333333333335,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      },
+      {
+        "familia": "respaldo-por-afirmacion",
+        "casos": 1,
+        "fidelidad": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0013333333333333333,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      }
+    ]
+  },
+  "cohorte_live": {
+    "casos": 58,
+    "hash": "b5d5e6ac1e26e584b5e3d126fd9d3ef3218beb139dfe3434b39657e6ac7283f4",
+    "indicadores": [
+      {
+        "familia": "salarios",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.2,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.011666666666666667,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "licencias-medicas",
+        "casos": 3,
+        "fidelidad": {
+          "valor": 0.16666666666666666,
+          "n": 9,
+          "denominador": 9
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 9
+        },
+        "completitud": {
+          "valor": 0.3333333333333333,
+          "n": 9,
+          "denominador": 9
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 9
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 3
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 9,
+            "denominador": 9
+          },
+          "latencia_media_ms": {
+            "valor": 0.007,
+            "n": 9,
+            "denominador": 9
+          }
+        }
+      },
+      {
+        "familia": "cargas-docentes",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0.3333333333333333,
+          "n": 9,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 12,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.4,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.002000000000000001,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "remuneraciones",
+        "casos": 2,
+        "fidelidad": {
+          "valor": 0.25,
+          "n": 6,
+          "denominador": 6
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 6
+        },
+        "completitud": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 6
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 6
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 2,
+          "denominador": 2
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 6,
+            "denominador": 6
+          },
+          "latencia_media_ms": {
+            "valor": 0.0028333333333333335,
+            "n": 6,
+            "denominador": 6
+          }
+        }
+      },
+      {
+        "familia": "reasignaciones",
+        "casos": 2,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 6
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 6
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 6
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 6
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 2,
+          "denominador": 2
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 6,
+            "denominador": 6
+          },
+          "latencia_media_ms": {
+            "valor": 0.002,
+            "n": 6,
+            "denominador": 6
+          }
+        }
+      },
+      {
+        "familia": "destacamentos",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0023333333333333335,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      },
+      {
+        "familia": "requisitos-docentes",
+        "casos": 4,
+        "fidelidad": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 12
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 12,
+          "denominador": 12
+        },
+        "completitud": {
+          "valor": 0.75,
+          "n": 12,
+          "denominador": 12
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 12
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 4,
+          "denominador": 4
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 12,
+            "denominador": 12
+          },
+          "latencia_media_ms": {
+            "valor": 0.0025833333333333333,
+            "n": 12,
+            "denominador": 12
+          }
+        }
+      },
+      {
+        "familia": "evaluacion",
+        "casos": 2,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 6
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 6
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 6
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 6
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 2,
+          "denominador": 2
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 6,
+            "denominador": 6
+          },
+          "latencia_media_ms": {
+            "valor": 0.002,
+            "n": 6,
+            "denominador": 6
+          }
+        }
+      },
+      {
+        "familia": "racionalizacion",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0026666666666666666,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      },
+      {
+        "familia": "reemplazo-director",
+        "casos": 2,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 6
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 6
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 6
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 6
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 2,
+          "denominador": 2
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 6,
+            "denominador": 6
+          },
+          "latencia_media_ms": {
+            "valor": 0.002166666666666667,
+            "n": 6,
+            "denominador": 6
+          }
+        }
+      },
+      {
+        "familia": "personal-auxiliar",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0023333333333333335,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      },
+      {
+        "familia": "referencias-legales",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.4,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 6,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.0018666666666666669,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "administrativa",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0023333333333333335,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      }
+    ],
+    "indicadores_banco": [
+      {
+        "familia": "remuneraciones",
+        "casos": 7,
+        "fidelidad": {
+          "valor": 0.125,
+          "n": 12,
+          "denominador": 21
+        },
+        "cita_correcta": {
+          "valor": 0.42857142857142855,
+          "n": 21,
+          "denominador": 21
+        },
+        "completitud": {
+          "valor": 0.2857142857142857,
+          "n": 21,
+          "denominador": 21
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 21
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 7,
+          "denominador": 7
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 21,
+            "denominador": 21
+          },
+          "latencia_media_ms": {
+            "valor": 0.009142857142857144,
+            "n": 21,
+            "denominador": 21
+          }
+        }
+      },
+      {
+        "familia": "licencias",
+        "casos": 6,
+        "fidelidad": {
+          "valor": 0.25,
+          "n": 12,
+          "denominador": 18
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 12,
+          "denominador": 18
+        },
+        "completitud": {
+          "valor": 0.5,
+          "n": 18,
+          "denominador": 18
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 18
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 6,
+          "denominador": 6
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 18,
+            "denominador": 18
+          },
+          "latencia_media_ms": {
+            "valor": 0.00438888888888889,
+            "n": 18,
+            "denominador": 18
+          }
+        }
+      },
+      {
+        "familia": "ingreso-carrera",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.002466666666666667,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "corpus-legal",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 1,
+          "n": 6,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 6,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.0024666666666666674,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "referencias",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.4,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 6,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.0018666666666666669,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "jornada",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0.3333333333333333,
+          "n": 9,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 12,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.4,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.002000000000000001,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "planillas",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0.6666666666666666,
+          "n": 9,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 12,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.6,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.0018666666666666673,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "seguimiento",
+        "casos": 5,
+        "fidelidad": {
+          "valor": 0.3333333333333333,
+          "n": 9,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 12,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0.4,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.002133333333333334,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "conversacion",
+        "casos": 5,
+        "fidelidad": {
+          "valor": null,
+          "n": 0,
+          "denominador": 15
+        },
+        "cita_correcta": {
+          "valor": 1,
+          "n": 15,
+          "denominador": 15
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 15,
+          "denominador": 15
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 15
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 5,
+          "denominador": 5
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 15,
+            "denominador": 15
+          },
+          "latencia_media_ms": {
+            "valor": 0.0016000000000000005,
+            "n": 15,
+            "denominador": 15
+          }
+        }
+      },
+      {
+        "familia": "reasignaciones",
+        "casos": 2,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 6
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 6
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 6
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 6
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 2,
+          "denominador": 2
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 6,
+            "denominador": 6
+          },
+          "latencia_media_ms": {
+            "valor": 0.002,
+            "n": 6,
+            "denominador": 6
+          }
+        }
+      },
+      {
+        "familia": "destacamentos",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0023333333333333335,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      },
+      {
+        "familia": "evaluacion",
+        "casos": 2,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 6
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 6
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 6
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 6
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 2,
+          "denominador": 2
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 6,
+            "denominador": 6
+          },
+          "latencia_media_ms": {
+            "valor": 0.002,
+            "n": 6,
+            "denominador": 6
+          }
+        }
+      },
+      {
+        "familia": "racionalizacion",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0026666666666666666,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      },
+      {
+        "familia": "reemplazo-director",
+        "casos": 2,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 6
+        },
+        "cita_correcta": {
+          "valor": 0.5,
+          "n": 6,
+          "denominador": 6
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 6,
+          "denominador": 6
+        },
+        "abstencion": {
+          "valor": 1,
+          "n": 3,
+          "denominador": 6
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 2,
+          "denominador": 2
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 6,
+            "denominador": 6
+          },
+          "latencia_media_ms": {
+            "valor": 0.002166666666666667,
+            "n": 6,
+            "denominador": 6
+          }
+        }
+      },
+      {
+        "familia": "personal-auxiliar",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0023333333333333335,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      },
+      {
+        "familia": "administrativa",
+        "casos": 1,
+        "fidelidad": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "cita_correcta": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "completitud": {
+          "valor": 0,
+          "n": 3,
+          "denominador": 3
+        },
+        "abstencion": {
+          "valor": null,
+          "n": 0,
+          "denominador": 3
+        },
+        "estabilidad": {
+          "valor": 1,
+          "n": 1,
+          "denominador": 1
+        },
+        "coste_latencia": {
+          "coste_medio": {
+            "valor": 0,
+            "n": 3,
+            "denominador": 3
+          },
+          "latencia_media_ms": {
+            "valor": 0.0023333333333333335,
+            "n": 3,
+            "denominador": 3
+          }
+        }
+      }
+    ]
+  }
+}

@@ -140,9 +140,30 @@ export function validateFamilies(cases, coverage = readJson(new URL('./cobertura
   return { cubiertas: roadmapFamilies.length, total: roadmapFamilies.length };
 }
 
+export function validateThresholdConfig(config = readJson(new URL('./umbrales.json', import.meta.url))) {
+  const families = config?.familias;
+  assert.ok(families, 'Faltan umbrales por familia');
+  assert.deepEqual(Object.keys(families).sort(), [...roadmapFamilies].sort(), 'Umbrales: deben cubrir las 13 familias del roadmap');
+  for (const [family, { minimos, delta_maximo: deltas }] of Object.entries(families)) {
+    const groups = [
+      [minimos, ['fidelidad', 'cita_correcta', 'abstencion', 'estabilidad']],
+      [deltas, ['fidelidad', 'cita_correcta', 'completitud', 'abstencion', 'estabilidad', 'coste_usd', 'latencia_ms']],
+    ];
+    for (const [values, keys] of groups) {
+      assert.deepEqual(Object.keys(values ?? {}).sort(), keys.sort(), family + ': indicadores de umbral inválidos');
+      for (const [key, value] of Object.entries(values)) {
+        const bounded = key !== 'coste_usd' && key !== 'latencia_ms';
+        assert.ok(Number.isFinite(value) && value >= 0 && (!bounded || value <= 1), family + '/' + key + ': umbral fuera de rango');
+      }
+    }
+  }
+  return families;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cases = loadBank();
   const coverage = validateFamilies(cases);
+  console.log("Umbrales válidos: " + Object.keys(validateThresholdConfig()).length + "/13 familias");
   console.log(`Cobertura temática del roadmap: ${coverage.cubiertas}/${coverage.total} familias`);
   console.log(`Banco válido: ${cases.length} casos`);
   const adjudication = readAdjudication(cases);
