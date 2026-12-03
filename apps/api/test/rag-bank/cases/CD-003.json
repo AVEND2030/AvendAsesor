@@ -1,0 +1,28 @@
+{
+  "id": "CD-003",
+  "familia": "licencias",
+  "pregunta": "Soy docente nombrado, ¿cuántos días de licencia me corresponden por descanso médico?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "indica los días de licencia según la condición declarada",
+    "cita el documento que regula el descanso médico"
+  ],
+  "contenido_prohibido": [
+    "Extender la regla del nombrado a otros regímenes sin evidencia."
+  ],
+  "notas": "Borrador. Requiere dos dictámenes independientes. Validar los días exactos contra la norma del corpus y añadirlos como punto ('menciona N días') solo cuando Remuneraciones/curaduría los confirme. Verificar que no extiende la regla a otro régimen.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

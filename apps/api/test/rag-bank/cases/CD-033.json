@@ -1,0 +1,32 @@
+{
+  "id": "CD-033",
+  "familia": "jornada",
+  "pregunta": "¿Quién fija la jornada en mi plaza ya adjudicada?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Norma de jornada aplicable a la plaza",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "autoridad competente"
+  ],
+  "contenido_prohibido": [
+    "competencia sin fuente"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

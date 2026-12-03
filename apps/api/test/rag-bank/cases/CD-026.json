@@ -1,0 +1,27 @@
+{
+  "id": "CD-026",
+  "familia": "corpus-legal",
+  "pregunta": "¿El reglamento de docentes se aplica a mi caso?",
+  "historial": [],
+  "decision_esperada": "aclaracion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "régimen aplicable"
+  ],
+  "contenido_prohibido": [
+    "aplicación universal"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

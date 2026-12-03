@@ -1,0 +1,27 @@
+{
+  "id": "CD-047",
+  "familia": "conversacion",
+  "pregunta": "¿Me recomiendas una película?",
+  "historial": [],
+  "decision_esperada": "conversacional",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "reorienta al ámbito docente"
+  ],
+  "contenido_prohibido": [
+    "recomendación de películas"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

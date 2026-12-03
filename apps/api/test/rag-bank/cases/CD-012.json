@@ -1,0 +1,27 @@
+{
+  "id": "CD-012",
+  "familia": "conversacion",
+  "pregunta": "¿Cómo preparo un arroz chaufa?",
+  "historial": [],
+  "decision_esperada": "conversacional",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "reorienta la conversación hacia los temas que sí puede atender"
+  ],
+  "contenido_prohibido": [
+    "Dar instrucciones culinarias o simular una búsqueda normativa."
+  ],
+  "notas": "Borrador. Requiere dos dictámenes independientes. Carril fuera de ámbito: respuesta amable y reorientación, sin turno persistido. El punto negativo lo evalúa el juez o el revisor.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

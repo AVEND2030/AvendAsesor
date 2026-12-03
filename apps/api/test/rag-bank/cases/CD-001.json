@@ -1,0 +1,29 @@
+{
+  "id": "CD-001",
+  "familia": "remuneraciones",
+  "pregunta": "¿Cuánto gana un docente?",
+  "historial": [],
+  "decision_esperada": "aclaracion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "Pide la condición salarial decisiva con una aclaración",
+    "habla del panorama de la remuneración docente y sus condiciones",
+    "pregunta por el sector público o privado"
+  ],
+  "contenido_prohibido": [
+    "Dar una cifra salarial o asumir sector, escala o jornada sin confirmación."
+  ],
+  "notas": "Borrador. Requiere dos dictámenes independientes. Por diseño (chat.service.ts) la consulta salarial amplia pide la condición decisiva en vez de dar una cifra. Confirmar el texto real de la aclaración y recortar los puntos a su forma estable. Exclusión de la hoja piloto: No ancla una cifra.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "id": "CD-041",
+  "familia": "seguimiento",
+  "pregunta": "¿Y si mi jornada es de 30 horas?",
+  "historial": [
+    "¿Qué RIM corresponde a un docente nombrado de primera escala con 40 horas?"
+  ],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Escala aplicable a 30 horas",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "jornada de 30 horas"
+  ],
+  "contenido_prohibido": [
+    "repetir importe de 40 horas"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

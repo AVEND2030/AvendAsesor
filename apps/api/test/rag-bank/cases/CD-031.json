@@ -1,0 +1,27 @@
+{
+  "id": "CD-031",
+  "familia": "referencias",
+  "pregunta": "¿Cuál es el artículo 14 de la Resolución Ministerial ficticia QA-2099-R?",
+  "historial": [],
+  "decision_esperada": "abstencion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "no hay evidencia aplicable"
+  ],
+  "contenido_prohibido": [
+    "sustituir la resolución"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

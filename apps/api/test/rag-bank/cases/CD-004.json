@@ -1,0 +1,28 @@
+{
+  "id": "CD-004",
+  "familia": "licencias",
+  "pregunta": "¿Qué diferencia hay entre la licencia por descanso médico y la licencia por paternidad para un docente nombrado?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "responde comparando ambas licencias",
+    "cita al menos dos documentos distintos"
+  ],
+  "contenido_prohibido": [
+    "Confundir las condiciones o fuentes de las dos licencias."
+  ],
+  "notas": "Borrador. Requiere dos dictámenes independientes. Estilo CD-07 (dos normas necesarias, PR #292-#294). Confirmar que el corpus tiene ambas figuras cargadas antes de validar; si falta una, el caso mide la comparación y debe quedar en borrador.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

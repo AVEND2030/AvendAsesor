@@ -1,0 +1,28 @@
+{
+  "id": "CD-005",
+  "familia": "ingreso-carrera",
+  "pregunta": "¿Cuáles son los requisitos para el ingreso a la carrera magisterial?",
+  "historial": [],
+  "decision_esperada": "aclaracion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "distingue el ingreso a la carrera de la contratación o la formación inicial",
+    "pide precisar el proceso que se consulta"
+  ],
+  "contenido_prohibido": [
+    "Asumir una vía de ingreso que el caso no precisa."
+  ],
+  "notas": "Borrador. Requiere dos dictámenes independientes. Comportamiento corregido en PR #291 (aclaración de ingreso). Si el corpus ya permite responder una de las rutas sin ambigüedad, ajustar el tipo esperado y validar los puntos de esa ruta.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "CD-046",
+  "familia": "conversacion",
+  "pregunta": "Gracias por la ayuda.",
+  "historial": [],
+  "decision_esperada": "conversacional",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "reconoce el agradecimiento"
+  ],
+  "contenido_prohibido": [
+    "consulta normativa inventada"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

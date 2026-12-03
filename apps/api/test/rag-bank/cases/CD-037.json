@@ -1,0 +1,32 @@
+{
+  "id": "CD-037",
+  "familia": "planillas",
+  "pregunta": "¿Qué debo presentar si aparece un descuento que no reconozco?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Procedimiento aplicable de revisión de planilla",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "revisar el concepto descontado"
+  ],
+  "contenido_prohibido": [
+    "devolución garantizada"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "CD-044",
+  "familia": "seguimiento",
+  "pregunta": "¿Entonces cuál es el requisito?",
+  "historial": [
+    "Estoy comparando requisitos de traslado y ascenso."
+  ],
+  "decision_esperada": "aclaracion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "precisar el procedimiento"
+  ],
+  "contenido_prohibido": [
+    "heredar el requisito de otro trámite"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "CD-029",
+  "familia": "referencias",
+  "pregunta": "¿Cuál es el documento que fija la escala que utilizas para esta consulta de remuneración?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Documento oficial de la escala aplicable",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "identidad y versión de la fuente"
+  ],
+  "contenido_prohibido": [
+    "referencia genérica"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

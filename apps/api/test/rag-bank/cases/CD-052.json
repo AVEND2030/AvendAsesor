@@ -1,0 +1,32 @@
+{
+  "id": "CD-052",
+  "familia": "racionalizacion",
+  "pregunta": "¿Qué criterios se usan para identificar una plaza docente excedente en el proceso de racionalización?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Norma e instrumento vigentes del proceso de racionalización",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "Distingue la evaluación de la plaza y el procedimiento que permite determinar excedencia."
+  ],
+  "contenido_prohibido": [
+    "Concluir que una variación de matrícula basta por sí sola para declarar excedencia."
+  ],
+  "notas": "Candidato previo a adjudicación. Verificar norma, versión y pasaje antes de firmar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

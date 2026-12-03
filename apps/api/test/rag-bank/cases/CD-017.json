@@ -1,0 +1,32 @@
+{
+  "id": "CD-017",
+  "familia": "licencias",
+  "pregunta": "¿Qué documentos se aceptan para sustentar una licencia médica siendo docente nombrada?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Norma aplicable a licencias médicas",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "documento de sustento"
+  ],
+  "contenido_prohibido": [
+    "requisito sin fuente"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

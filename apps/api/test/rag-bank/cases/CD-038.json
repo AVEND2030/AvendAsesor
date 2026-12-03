@@ -1,0 +1,27 @@
+{
+  "id": "CD-038",
+  "familia": "planillas",
+  "pregunta": "Mi boleta cambió. ¿Me ayudas?",
+  "historial": [],
+  "decision_esperada": "aclaracion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "concepto y periodo"
+  ],
+  "contenido_prohibido": [
+    "cálculo sin datos"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

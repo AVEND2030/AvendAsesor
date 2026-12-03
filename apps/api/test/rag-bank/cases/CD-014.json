@@ -1,0 +1,32 @@
+{
+  "id": "CD-014",
+  "familia": "remuneraciones",
+  "pregunta": "Soy nombrada, segunda escala y 30 horas. ¿Qué monto bruto de RIM me corresponde este mes?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Escala oficial RIM del periodo consultado",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "segunda escala y jornada de 30 horas"
+  ],
+  "contenido_prohibido": [
+    "importe neto garantizado"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

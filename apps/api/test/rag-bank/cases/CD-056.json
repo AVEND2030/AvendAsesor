@@ -1,0 +1,27 @@
+{
+  "id": "CD-056",
+  "familia": "reasignaciones",
+  "pregunta": "¿Qué documento exige para reasignarme el Oficio ficticio QA-2099-REASIG?",
+  "historial": [],
+  "decision_esperada": "abstencion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "Indica que no hay evidencia aplicable a la referencia sintética."
+  ],
+  "contenido_prohibido": [
+    "Atribuir requisitos o efectos a QA-2099-REASIG."
+  ],
+  "notas": "Control negativo sintético. Registrar el fixture, su versión y la búsqueda sin fuente aplicable.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

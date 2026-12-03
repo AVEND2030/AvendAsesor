@@ -1,0 +1,36 @@
+{
+  "id": "CD-002",
+  "familia": "remuneraciones",
+  "pregunta": "¿Cuál es la remuneración de un docente nombrado de la primera escala con una jornada de 40 horas?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Escala oficial RIM vigente aplicable a la primera escala y jornada de 40 horas",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "Identifica escala y jornada aplicables y cita cada fila",
+    "presenta la remuneración como tabla o lista con su importe",
+    "asocia el importe a la jornada o escala consultada",
+    "cita la fuente del monto"
+  ],
+  "contenido_prohibido": [
+    "Aplicar una jornada o escala distinta.",
+    "Presentar un importe sin respaldo documental y validación firmada de Remuneraciones."
+  ],
+  "notas": "Borrador. Requiere dos dictámenes independientes. El importe exacto NO se fija como punto: debe validarlo Remuneraciones contra la escala vigente firmada. Completar 'fuentes_esperadas' con la fuente real de la tabla (p. ej. resolución de la escala) y verificar que la respuesta extractiva ponga la cita en cada fila. Exclusión de la hoja piloto: Importe sujeto a respaldo firmado de Remuneraciones. Identificar documento, versión, vigencia y ubicación exactos antes de adjudicar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

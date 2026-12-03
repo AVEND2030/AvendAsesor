@@ -1,0 +1,32 @@
+{
+  "id": "CD-028",
+  "familia": "corpus-legal",
+  "pregunta": "¿Qué norma uso para diferenciar el alcance de un derecho y su procedimiento?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Ley y reglamento aplicables",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "alcance y procedimiento"
+  ],
+  "contenido_prohibido": [
+    "regla sin identificar"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

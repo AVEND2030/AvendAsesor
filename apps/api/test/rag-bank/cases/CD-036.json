@@ -1,0 +1,27 @@
+{
+  "id": "CD-036",
+  "familia": "jornada",
+  "pregunta": "¿Cuántas horas extra obliga a asumir el oficio ficticio QA-2099-J?",
+  "historial": [],
+  "decision_esperada": "abstencion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "no hay evidencia aplicable"
+  ],
+  "contenido_prohibido": [
+    "horas extra inventadas"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

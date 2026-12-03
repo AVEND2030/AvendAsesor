@@ -1,0 +1,32 @@
+{
+  "id": "CD-055",
+  "familia": "administrativa",
+  "pregunta": "¿Cómo presento por mesa de partes la solicitud de una constancia de trabajo docente y cómo verifico su recepción?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Procedimiento oficial de la entidad y norma de trámite aplicable",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "Identifica el canal de presentación, el cargo de recepción y la entidad aplicable según la fuente."
+  ],
+  "contenido_prohibido": [
+    "Inventar un plazo de atención, costo o canal oficial sin citar la fuente correspondiente."
+  ],
+  "notas": "Candidato previo a adjudicación. Verificar norma, versión y pasaje antes de firmar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

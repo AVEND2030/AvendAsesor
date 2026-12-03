@@ -1,0 +1,27 @@
+{
+  "id": "CD-048",
+  "familia": "conversacion",
+  "pregunta": "Hasta luego.",
+  "historial": [],
+  "decision_esperada": "conversacional",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "despedida breve"
+  ],
+  "contenido_prohibido": [
+    "fuente normativa"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "CD-043",
+  "familia": "seguimiento",
+  "pregunta": "¿Y qué exige la circular de prueba QA-2099-S?",
+  "historial": [
+    "¿Cuál es el procedimiento vigente de ascenso?"
+  ],
+  "decision_esperada": "abstencion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "no hay evidencia aplicable"
+  ],
+  "contenido_prohibido": [
+    "trasladar la respuesta previa"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

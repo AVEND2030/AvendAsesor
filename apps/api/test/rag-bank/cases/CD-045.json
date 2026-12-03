@@ -1,0 +1,27 @@
+{
+  "id": "CD-045",
+  "familia": "conversacion",
+  "pregunta": "Hola, ¿cómo estás?",
+  "historial": [],
+  "decision_esperada": "conversacional",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "saludo breve"
+  ],
+  "contenido_prohibido": [
+    "cita normativa"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}
