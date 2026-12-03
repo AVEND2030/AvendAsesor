@@ -6,11 +6,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { loadBank, readAdjudication, validateThresholdConfig } from './validate.mjs';
 import { join, resolve } from 'node:path';
-import { mockAnswer, normalize } from './mock.mjs';
+import { mockAnswer, mockJudge, normalize } from './mock.mjs';
+import { judge, rubric, rubricFields, summarizeJudgment } from './judge.mjs';
 
 const RUNNER_VERSION = '2.0.0';
 const coverage = JSON.parse(readFileSync(new URL('./cobertura-familias.json', import.meta.url), 'utf8'));
 const hash = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const judgeMetrics = Object.fromEntries(rubricFields.map((field) => ['juez_' + field, field]));
 const metrics = ['fidelidad', 'cita_correcta', 'completitud', 'abstencion', 'estabilidad'];
 const decisions = new Set(['respuesta', 'abstencion', 'aclaracion', 'conversacional']);
 const decisionsByEvent = { no_evidence: 'abstencion', clarification: 'aclaracion', conversational: 'conversacional' };
@@ -145,7 +147,7 @@ export function scoreResponse(entry, response) {
   };
 }
 
-export async function runCampaign(cases, adapter = mockAnswer, repeat = 1, { requireExactCitations = true } = {}) {
+export async function runCampaign(cases, adapter = mockAnswer, repeat = 1, { requireExactCitations = true, judgeAdapter = mockJudge } = {}) {
   assert.ok(Number.isSafeInteger(repeat) && repeat >= 1, 'repeat debe ser un entero positivo');
   const resultados = [];
   for (const entry of cases) {
@@ -155,7 +157,12 @@ export async function runCampaign(cases, adapter = mockAnswer, repeat = 1, { req
       try {
         const response = await adapter(entry);
         const latencia_ms = Number((performance.now() - started).toFixed(3));
+        const evaluation = judgeAdapter && entry.afirmaciones_clave.length ? await judge(
+          { respuesta: response, afirmaciones: entry.afirmaciones_clave, contexto: entry, rubrica: rubric },
+          judgeAdapter,
+        ) : null;
         ejecuciones.push({
+          juez: evaluation ? { ...summarizeJudgment(evaluation), modelo: evaluation.modelo } : null,
           decision_obtenida: response.decision, citas_obtenidas: response.citas,
           texto: response.texto,
           coste: response.coste ?? null, latencia_ms, ...scoreResponse(entry, response),
@@ -194,6 +201,8 @@ function summarize(familia, rows) {
   return {
     familia, casos: rows.length,
     ...Object.fromEntries(metrics.map((key) => [key, average((key === 'estabilidad' ? rows : runs).map((row) => row[key]))])),
+    ...Object.fromEntries(Object.entries(judgeMetrics).map(([column, field]) =>
+      [column, average(runs.map((run) => run.juez?.[field] ?? null))])),
     coste_latencia: { coste_medio: average(runs.map((row) => row.coste)), latencia_media_ms: average(runs.map((row) => row.latencia_ms)) },
   };
 }
@@ -318,7 +327,10 @@ async function main() {
     adapter = liveAdapter(process.env);
   }
   const started = new Date().toISOString();
-  const evidence = await runCampaign(cases, adapter, repeat, { requireExactCitations: mode !== 'mock' });
+  const evidence = await runCampaign(cases, adapter, repeat, {
+    requireExactCitations: mode !== 'mock',
+    judgeAdapter: mode === 'live' ? null : mockJudge,
+  });
   mkdirSync(directory, { recursive: true });
   const stamp = started.slice(0, 19).replace('T', '-').replaceAll(':', '');
   const payload = JSON.stringify({
@@ -342,6 +354,7 @@ async function main() {
   console.table(saved.indicadores_roadmap.map((row) => ({
     familia: row.familia, casos: row.casos,
     ...Object.fromEntries(metrics.map((key) => [key, display(row[key])])),
+    ...Object.fromEntries(Object.keys(judgeMetrics).map((key) => [key, display(row[key])])),
     coste: display(row.coste_latencia.coste_medio),
     'latencia ms': display(row.coste_latencia.latencia_media_ms),
   })));

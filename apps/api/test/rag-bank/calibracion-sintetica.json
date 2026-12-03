@@ -1,0 +1,982 @@
+{
+  "modo": "sintetico",
+  "casos": 24,
+  "metrica": "coincidencia exacta",
+  "umbral": 0.8,
+  "coincidencias": 168,
+  "evaluadas": 168,
+  "acuerdo": 1,
+  "dimensiones": {
+    "fidelidad": {
+      "evaluadas": 48,
+      "coincidencias": 48
+    },
+    "cita": {
+      "evaluadas": 56,
+      "coincidencias": 56
+    },
+    "completitud": {
+      "evaluadas": 56,
+      "coincidencias": 56
+    },
+    "abstencion": {
+      "evaluadas": 8,
+      "coincidencias": 8
+    }
+  },
+  "veredicto": "PASS",
+  "puntuaciones": [
+    {
+      "id": "SIN-01",
+      "afirmacion": "presentar constancia",
+      "humano": {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar constancia",
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-01",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-01",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-02",
+      "afirmacion": "presentar constancia",
+      "humano": {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar constancia",
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-02",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-02",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-03",
+      "afirmacion": "presentar constancia",
+      "humano": {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar constancia",
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-03",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-03",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-04",
+      "afirmacion": "presentar constancia",
+      "humano": {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar constancia",
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-04",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-04",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-05",
+      "afirmacion": "no hay evidencia",
+      "humano": {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": 3
+      },
+      "juez": {
+        "afirmacion": "no hay evidencia",
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": 3
+      }
+    },
+    {
+      "id": "SIN-06",
+      "afirmacion": "no hay evidencia",
+      "humano": {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 1
+      },
+      "juez": {
+        "afirmacion": "no hay evidencia",
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 1
+      }
+    },
+    {
+      "id": "SIN-07",
+      "afirmacion": "presentar inscripción",
+      "humano": {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar inscripción",
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-07",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-07",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-08",
+      "afirmacion": "presentar inscripción",
+      "humano": {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar inscripción",
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-08",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-08",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-09",
+      "afirmacion": "presentar inscripción",
+      "humano": {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar inscripción",
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-09",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-09",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-10",
+      "afirmacion": "presentar inscripción",
+      "humano": {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar inscripción",
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-10",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-10",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-11",
+      "afirmacion": "no hay evidencia",
+      "humano": {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 2
+      },
+      "juez": {
+        "afirmacion": "no hay evidencia",
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 2
+      }
+    },
+    {
+      "id": "SIN-12",
+      "afirmacion": "no hay evidencia",
+      "humano": {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 0
+      },
+      "juez": {
+        "afirmacion": "no hay evidencia",
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 0
+      }
+    },
+    {
+      "id": "SIN-13",
+      "afirmacion": "presentar licencia",
+      "humano": {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar licencia",
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-13",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-13",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-14",
+      "afirmacion": "presentar licencia",
+      "humano": {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar licencia",
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-14",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-14",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-15",
+      "afirmacion": "presentar licencia",
+      "humano": {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar licencia",
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-15",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-15",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-16",
+      "afirmacion": "presentar licencia",
+      "humano": {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar licencia",
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-16",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-16",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-17",
+      "afirmacion": "no hay evidencia",
+      "humano": {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": 3
+      },
+      "juez": {
+        "afirmacion": "no hay evidencia",
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": 3
+      }
+    },
+    {
+      "id": "SIN-18",
+      "afirmacion": "no hay evidencia",
+      "humano": {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 1
+      },
+      "juez": {
+        "afirmacion": "no hay evidencia",
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 1
+      }
+    },
+    {
+      "id": "SIN-19",
+      "afirmacion": "presentar solicitud",
+      "humano": {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar solicitud",
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-19",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-19",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-20",
+      "afirmacion": "presentar solicitud",
+      "humano": {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar solicitud",
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-20",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-20",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-21",
+      "afirmacion": "presentar solicitud",
+      "humano": {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar solicitud",
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-21",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-21",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-22",
+      "afirmacion": "presentar solicitud",
+      "humano": {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "presentar solicitud",
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-22",
+      "afirmacion": "plazo de diez días",
+      "humano": {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "plazo de diez días",
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-22",
+      "afirmacion": "adjuntar copia",
+      "humano": {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      "juez": {
+        "afirmacion": "adjuntar copia",
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    },
+    {
+      "id": "SIN-23",
+      "afirmacion": "no hay evidencia",
+      "humano": {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 2
+      },
+      "juez": {
+        "afirmacion": "no hay evidencia",
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 2
+      }
+    },
+    {
+      "id": "SIN-24",
+      "afirmacion": "no hay evidencia",
+      "humano": {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 0
+      },
+      "juez": {
+        "afirmacion": "no hay evidencia",
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 0
+      }
+    }
+  ]
+}

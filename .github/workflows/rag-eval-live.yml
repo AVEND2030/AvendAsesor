@@ -1,0 +1,138 @@
+name: RAG evaluation live
+# Solo tras levantar TSK-0145 y obtener autorización explícita del PO.
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Capturar respuestas o calibrar con dictámenes humanos
+        type: choice
+        options: [capture, calibrate]
+        default: capture
+      source_run_id:
+        description: ID de la corrida capture con evidencia adjudicada
+        type: string
+        required: false
+      authorize_live:
+        description: El PO autorizó esta campaña y su presupuesto
+        type: boolean
+        required: true
+        default: false
+      tsk_0145_closed:
+        description: TSK-0145 levantado
+        type: boolean
+        required: true
+        default: false
+      mock_baseline:
+        description: Nombre de la referencia mock compatible del banco adjudicado
+        type: string
+        required: true
+        default: baseline-2026-12-03.json
+
+permissions:
+  contents: read
+
+jobs:
+  campana-live:
+    if: inputs.authorize_live == true && inputs.tsk_0145_closed == true && inputs.operation == 'capture'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      BASELINE_FILE: ${{ inputs.mock_baseline }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: node apps/api/test/rag-bank/validate.mjs
+      - name: Verificar credenciales y referencia sin llamar al proveedor
+        shell: bash
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          RAG_LIVE_CHAT_URL: ${{ vars.RAG_LIVE_CHAT_URL }}
+          RAG_LIVE_CHAT_TOKEN: ${{ secrets.RAG_LIVE_CHAT_TOKEN }}
+        run: |
+          for name in OPENROUTER_API_KEY RAG_LIVE_CHAT_URL RAG_LIVE_CHAT_TOKEN; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Falta $name"
+              exit 1
+            fi
+          done
+          [[ "$BASELINE_FILE" =~ ^baseline-[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$ ]]
+          test -s "apps/api/test/rag-bank/baseline/$BASELINE_FILE"
+      - name: Ejecutar campaña autorizada
+        shell: bash
+        run: node apps/api/test/rag-bank/runner.mjs --live --repeat 3 --baseline --baseline-dir baseline-live/ --evidence-dir evidence/ --reference-baseline "apps/api/test/rag-bank/baseline/$BASELINE_FILE"
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          RAG_LIVE_AUTHORIZED: 'true'
+          RAG_TSK_0145_CLOSED: 'true'
+          RAG_LIVE_CHAT_URL: ${{ vars.RAG_LIVE_CHAT_URL }}
+          RAG_LIVE_CHAT_TOKEN: ${{ secrets.RAG_LIVE_CHAT_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rag-eval-live
+          path: |
+            baseline-live/*.json
+            evidence/*.json
+          if-no-files-found: ignore
+      - name: Comparar la línea base live con la referencia mock
+        if: ${{ !cancelled() && hashFiles('baseline-live/*.json') != '' }}
+        shell: bash
+        run: node apps/api/test/rag-bank/compare-baseline.mjs "apps/api/test/rag-bank/baseline/$BASELINE_FILE" baseline-live/baseline-*.json
+
+  calibracion-live:
+    if: inputs.authorize_live == true && inputs.tsk_0145_closed == true && inputs.operation == 'calibrate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Verificar prerrequisitos de calibración humana
+        env:
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]
+          test -n "$OPENROUTER_API_KEY"
+          test -s apps/api/test/rag-bank/calibracion-humana.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: rag-eval-live
+          path: captura-rag/
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+      - run: node apps/api/test/rag-bank/judge.mjs --verify-calibration
+      - name: Juzgar evidencia live y comparar contra los dictámenes
+        shell: bash
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          RAG_MODELO_PRINCIPAL: ${{ vars.RAG_MODELO_PRINCIPAL }}
+          RAG_MODELO_JUEZ: ${{ vars.RAG_MODELO_JUEZ }}
+          RAG_LIVE_AUTHORIZED: 'true'
+          RAG_TSK_0145_CLOSED: 'true'
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(captura-rag/evidence/*.json)
+          test "${#files[@]}" -eq 1
+          node apps/api/test/rag-bank/judge-live.mjs "${files[0]}" apps/api/test/rag-bank/calibracion-humana.json apps/api/test/rag-bank/calibracion-sintetica.json calibracion-live.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: calibracion-rag-live
+          path: |
+            calibracion-live.json
+            apps/api/test/rag-bank/calibracion-sintetica.json
+          if-no-files-found: warn

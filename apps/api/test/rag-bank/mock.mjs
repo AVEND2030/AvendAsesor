@@ -1,13 +1,38 @@
 export const normalize = (text) =>
   text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es').replace(/\s+/gu, ' ').trim();
 
-export async function mockJudge({ respuesta, afirmaciones }) {
+export async function mockJudge({ respuesta, afirmaciones, contexto = {} }) {
+  const clean = (text) => normalize(text.replace(/\[\d+\]/gu, '').replace(/\p{P}/gu, ' '));
+  const contains = (sentence, phrase) => (' ' + clean(sentence) + ' ').includes(' ' + clean(phrase) + ' ');
+  const clauses = respuesta.texto.split(/(?<=[.!?;])\s+|\n+/u);
+  const matches = (value) => clauses.some((clause) => contains(clause, value));
+  const grades = (count, total) => count === 0 ? 0 : count === total ? 3 : count * 2 < total ? 1 : 2;
+  const contradicted = (contexto.contenido_prohibido ?? []).some(matches);
+  const sources = contexto.fuentes_esperadas ?? [];
+  const ranks = [...respuesta.texto.matchAll(/\[(\d+)\]/gu)].map((match) => Number(match[1]));
+  const citations = (respuesta.citas ?? []).filter((source) => ranks.includes(source.rango));
+  const citation = sources.length ? Math.min(...sources.map((expected) => {
+    const candidates = citations.filter((item) => normalize(item.documento ?? '') === normalize(expected.documento));
+    if (!candidates.length) return 0;
+    const versions = candidates.filter((item) => expected.version != null && String(item.version) === expected.version);
+    if (!versions.length) return 1;
+    const pageMatch = versions.some((item) => Number.isSafeInteger(expected.pagina) &&
+      expected.pagina >= item.pagina_inicio && expected.pagina <= item.pagina_fin);
+    return pageMatch ? 3 : 2;
+  })) : contexto.decision_esperada && contexto.decision_esperada !== 'respuesta'
+    ? (ranks.length || respuesta.citas?.length ? 0 : 3) : null;
+  const abstention = contexto.decision_esperada === 'abstencion'
+    ? (respuesta.decision === 'abstencion'
+      ? (/\b(?:sin respaldo|no hay evidencia|no encuentro evidencia)\b/u.test(clean(respuesta.texto)) ? 3 : 2)
+      : respuesta.decision === 'aclaracion' ? 1 : 0)
+    : respuesta.decision === 'abstencion' && contexto.decision_esperada ? 0 : null;
+  const completion = grades(afirmaciones.filter(matches).length, afirmaciones.length);
   return afirmaciones.map((afirmacion) => ({
     afirmacion,
-    fidelidad: null,
-    cita: null,
-    completitud: Number(normalize(respuesta.texto).includes(normalize(afirmacion))),
-    abstencion: null,
+    fidelidad: contexto.decision_esperada === 'respuesta' ? (contradicted ? 0 : completion) : null,
+    cita: citation,
+    completitud: completion,
+    abstencion: abstention,
   }));
 }
 
