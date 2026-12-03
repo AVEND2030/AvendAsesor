@@ -1,0 +1,32 @@
+{
+  "id": "CD-025",
+  "familia": "corpus-legal",
+  "pregunta": "¿Qué derechos recoge el artículo que regula las licencias de docentes nombrados?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Norma vigente sobre licencias",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "fuente y artículo aplicables"
+  ],
+  "contenido_prohibido": [
+    "artículo sin respaldo"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

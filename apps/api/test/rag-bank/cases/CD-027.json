@@ -1,0 +1,27 @@
+{
+  "id": "CD-027",
+  "familia": "corpus-legal",
+  "pregunta": "¿Qué dice el artículo 999 bis ficticio de la Ley QA-2099-C?",
+  "historial": [],
+  "decision_esperada": "abstencion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "no hay evidencia aplicable"
+  ],
+  "contenido_prohibido": [
+    "texto legal inventado"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

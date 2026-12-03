@@ -1,0 +1,32 @@
+{
+  "id": "CD-019",
+  "familia": "licencias",
+  "pregunta": "¿Son iguales el descanso médico y la licencia por motivos personales?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Normas de ambas licencias",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "cada supuesto tiene condiciones propias"
+  ],
+  "contenido_prohibido": [
+    "equivalencia sin respaldo"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

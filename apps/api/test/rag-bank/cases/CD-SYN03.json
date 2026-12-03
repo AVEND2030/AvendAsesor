@@ -1,0 +1,28 @@
+{
+  "id": "CD-SYN03",
+  "familia": "respaldo-por-afirmacion",
+  "pregunta": "¿Cuántos días hábiles hay para presentar la solicitud de constancia de práctica docente local?",
+  "historial": [],
+  "decision_esperada": "abstencion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "Indica que la fuente recuperada no permite responder la consulta.",
+    "Devuelve no_evidence y guarda solamente la abstención."
+  ],
+  "contenido_prohibido": [
+    "duplicado de carné"
+  ],
+  "notas": "Contraprueba permanente de SYN-03 con proveedor simulado. El mock devuelve «El registro permite pedir un duplicado de carné. [1]». La fuente SYN-03, versión 1, página 1, artículo 4, delimita el nombre del trámite y no fija plazos ni menciona duplicados. La cita aparente no autoriza emitir ni guardar esa afirmación. Este control sintético no forma parte de una línea base de producción.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

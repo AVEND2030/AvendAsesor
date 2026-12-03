@@ -1,0 +1,34 @@
+{
+  "id": "CD-042",
+  "familia": "seguimiento",
+  "pregunta": "¿Y ese plazo aplica si estoy contratada?",
+  "historial": [
+    "¿Cuál es el plazo de licencia médica para una docente nombrada?"
+  ],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Norma de licencia del régimen consultado",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "régimen de contratación"
+  ],
+  "contenido_prohibido": [
+    "trasladar automáticamente el plazo"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

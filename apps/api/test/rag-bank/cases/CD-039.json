@@ -1,0 +1,32 @@
+{
+  "id": "CD-039",
+  "familia": "planillas",
+  "pregunta": "¿Cómo distingo una diferencia de RIM de un descuento en la boleta?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Estructura aplicable de boleta y remuneración",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "importe bruto y descuento"
+  ],
+  "contenido_prohibido": [
+    "reembolso garantizado"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

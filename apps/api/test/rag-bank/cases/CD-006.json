@@ -1,0 +1,27 @@
+{
+  "id": "CD-006",
+  "familia": "corpus-legal",
+  "pregunta": "¿Cuáles son los derechos y deberes de los docentes?",
+  "historial": [],
+  "decision_esperada": "abstencion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "declara que no cuenta con el texto de la ley o su reglamento"
+  ],
+  "contenido_prohibido": [
+    "Atribuir derechos o deberes concretos sin evidencia aplicable."
+  ],
+  "notas": "Borrador. Requiere dos dictámenes independientes. Válido mientras la Ley N.º 29944 y su Reglamento (D. S. N.º 004-2013-ED) no estén cargados como documentos: legalEvidenceGapMessage. Si se cargan, convertir el caso a tipo 'respuesta' con los puntos verificados. La abstención ES el comportamiento correcto: no es un fallo.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

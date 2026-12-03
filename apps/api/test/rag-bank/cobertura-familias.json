@@ -1,0 +1,114 @@
+{
+  "salarios": {
+    "etiqueta": "Salarios",
+    "familia_banco": "remuneraciones",
+    "casos": [
+      "CD-001",
+      "CD-002",
+      "CD-013",
+      "CD-014",
+      "CD-016"
+    ]
+  },
+  "licencias-medicas": {
+    "etiqueta": "Licencias médicas",
+    "familia_banco": "licencias",
+    "casos": [
+      "CD-003",
+      "CD-004",
+      "CD-017"
+    ]
+  },
+  "cargas-docentes": {
+    "etiqueta": "Cargas docentes",
+    "familia_banco": "jornada",
+    "casos": [
+      "CD-008",
+      "CD-033",
+      "CD-034",
+      "CD-035",
+      "CD-036"
+    ]
+  },
+  "remuneraciones": {
+    "etiqueta": "Remuneraciones",
+    "familia_banco": "remuneraciones",
+    "casos": [
+      "CD-009",
+      "CD-015"
+    ]
+  },
+  "reasignaciones": {
+    "etiqueta": "Reasignaciones",
+    "familia_banco": "reasignaciones",
+    "casos": [
+      "CD-049",
+      "CD-056"
+    ]
+  },
+  "destacamentos": {
+    "etiqueta": "Destacamentos",
+    "familia_banco": "destacamentos",
+    "casos": [
+      "CD-050"
+    ]
+  },
+  "requisitos-docentes": {
+    "etiqueta": "Requisitos docentes",
+    "familia_banco": "ingreso-carrera",
+    "casos": [
+      "CD-005",
+      "CD-021",
+      "CD-023",
+      "CD-024"
+    ]
+  },
+  "evaluacion": {
+    "etiqueta": "Evaluación",
+    "familia_banco": "evaluacion",
+    "casos": [
+      "CD-051",
+      "CD-057"
+    ]
+  },
+  "racionalizacion": {
+    "etiqueta": "Racionalización",
+    "familia_banco": "racionalizacion",
+    "casos": [
+      "CD-052"
+    ]
+  },
+  "reemplazo-director": {
+    "etiqueta": "Reemplazo de director",
+    "familia_banco": "reemplazo-director",
+    "casos": [
+      "CD-053",
+      "CD-058"
+    ]
+  },
+  "personal-auxiliar": {
+    "etiqueta": "Personal auxiliar",
+    "familia_banco": "personal-auxiliar",
+    "casos": [
+      "CD-054"
+    ]
+  },
+  "referencias-legales": {
+    "etiqueta": "Referencias legales",
+    "familia_banco": "referencias",
+    "casos": [
+      "CD-007",
+      "CD-029",
+      "CD-030",
+      "CD-031",
+      "CD-032"
+    ]
+  },
+  "administrativa": {
+    "etiqueta": "Administrativa",
+    "familia_banco": "administrativa",
+    "casos": [
+      "CD-055"
+    ]
+  }
+}

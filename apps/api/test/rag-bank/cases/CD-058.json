@@ -1,0 +1,27 @@
+{
+  "id": "CD-058",
+  "familia": "reemplazo-director",
+  "pregunta": "¿A quién designa como reemplazo la resolución ficticia QA-2099-DIR?",
+  "historial": [],
+  "decision_esperada": "abstencion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "Indica que no hay evidencia aplicable a la resolución sintética."
+  ],
+  "contenido_prohibido": [
+    "Identificar a un reemplazante o atribuir efectos a la resolución ficticia."
+  ],
+  "notas": "Control negativo sintético. Registrar el fixture, su versión y la búsqueda sin fuente aplicable.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "CD-008",
+  "familia": "jornada",
+  "pregunta": "¿Quién decide cuántas horas de enseñanza me corresponden como docente?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "responde quién o qué norma determina las horas de enseñanza",
+    "cita la fuente que lo establece"
+  ],
+  "contenido_prohibido": [
+    "Asignar competencia o cantidad de horas sin respaldo."
+  ],
+  "notas": "Borrador. Requiere dos dictámenes independientes. Corregido en P1 (respuesta desde el fragmento verificado). Validar el responsable normativo exacto contra el corpus y añadirlo al punto.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

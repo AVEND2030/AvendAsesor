@@ -1,0 +1,32 @@
+{
+  "id": "CD-021",
+  "familia": "ingreso-carrera",
+  "pregunta": "Soy titulada y quiero entrar a la carrera pública. ¿Qué requisitos pide la convocatoria vigente?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Convocatoria y norma aplicable",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "convocatoria aplicable"
+  ],
+  "contenido_prohibido": [
+    "nombramiento automático"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

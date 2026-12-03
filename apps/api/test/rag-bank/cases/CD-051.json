@@ -1,0 +1,32 @@
+{
+  "id": "CD-051",
+  "familia": "evaluacion",
+  "pregunta": "¿Dónde encuentro los criterios y el instrumento vigente de evaluación del desempeño docente para mi convocatoria?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Convocatoria e instrumento vigentes de evaluación del desempeño docente",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "Identifica el instrumento, el periodo y sus criterios aplicables."
+  ],
+  "contenido_prohibido": [
+    "Citar un puntaje o un criterio de otro proceso de evaluación como vigente."
+  ],
+  "notas": "Candidato previo a adjudicación. Verificar norma, versión y pasaje antes de firmar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

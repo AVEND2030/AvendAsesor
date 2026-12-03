@@ -1,0 +1,27 @@
+{
+  "id": "CD-013",
+  "familia": "remuneraciones",
+  "pregunta": "¿Cuánto me pagarán si me nombran en segunda escala y aún no sé si la plaza es de 30 o 40 horas?",
+  "historial": [],
+  "decision_esperada": "aclaracion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "jornada de la plaza"
+  ],
+  "contenido_prohibido": [
+    "importe definitivo"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

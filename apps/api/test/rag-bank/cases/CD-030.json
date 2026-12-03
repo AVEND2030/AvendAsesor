@@ -1,0 +1,27 @@
+{
+  "id": "CD-030",
+  "familia": "referencias",
+  "pregunta": "¿Qué dice la resolución?",
+  "historial": [],
+  "decision_esperada": "aclaracion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "número o materia de la resolución"
+  ],
+  "contenido_prohibido": [
+    "número supuesto"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

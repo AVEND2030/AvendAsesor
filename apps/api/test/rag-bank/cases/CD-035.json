@@ -1,0 +1,32 @@
+{
+  "id": "CD-035",
+  "familia": "jornada",
+  "pregunta": "¿Son lo mismo horas lectivas y jornada total?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Regla aplicable de jornada docente",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "distinción entre horas lectivas y jornada"
+  ],
+  "contenido_prohibido": [
+    "equivalencia automática"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

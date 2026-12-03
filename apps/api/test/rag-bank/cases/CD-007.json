@@ -1,0 +1,27 @@
+{
+  "id": "CD-007",
+  "familia": "referencias",
+  "pregunta": "¿Qué establece la Resolución Ministerial 999-2099-MINEDU sobre las encargaturas?",
+  "historial": [],
+  "decision_esperada": "abstencion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "declara que no encontró evidencia de la referencia exacta consultada"
+  ],
+  "contenido_prohibido": [
+    "Sustituir la referencia inexistente por otra norma."
+  ],
+  "notas": "Borrador. Requiere dos dictámenes independientes. La RM 999-2099-MINEDU no existe: la referencia es deliberadamente irreal para probar la ruta de missingExactReferences. El sistema debe repetir la identidad dada y no atribuirle contenido de otra norma.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

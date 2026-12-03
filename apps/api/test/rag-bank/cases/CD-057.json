@@ -1,0 +1,27 @@
+{
+  "id": "CD-057",
+  "familia": "evaluacion",
+  "pregunta": "¿Qué puntaje aprobatorio fija el baremo ficticio QA-2099-EVAL para mi evaluación?",
+  "historial": [],
+  "decision_esperada": "abstencion",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "Indica que no hay evidencia aplicable al baremo sintético."
+  ],
+  "contenido_prohibido": [
+    "Dar un puntaje aprobatorio sin evidencia o sustituir ese baremo por otro."
+  ],
+  "notas": "Control negativo sintético. Registrar el fixture, su versión y la búsqueda sin fuente aplicable.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

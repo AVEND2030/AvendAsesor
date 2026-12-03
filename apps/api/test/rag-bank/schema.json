@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "familia",
+    "pregunta",
+    "historial",
+    "decision_esperada",
+    "fuentes_esperadas",
+    "afirmaciones_clave",
+    "contenido_prohibido",
+    "notas",
+    "revisor_1",
+    "revisor_2"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^CD-(?:\\d{3}|SYN\\d{2})$"
+    },
+    "familia": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "pregunta": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "historial": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "maxItems": 4
+    },
+    "decision_esperada": {
+      "type": "string",
+      "enum": [
+        "respuesta",
+        "abstencion",
+        "aclaracion",
+        "conversacional"
+      ]
+    },
+    "fuentes_esperadas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "documento",
+          "version"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "documento": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "\\S"
+          },
+          "pagina": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "afirmaciones_clave": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "contenido_prohibido": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "notas": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "revisor_1": {
+      "type": "object",
+      "required": [
+        "nombre",
+        "fecha",
+        "dictamen",
+        "evidencia"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "nombre": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "fecha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dictamen": {
+          "type": "string",
+          "enum": [
+            "aprobado",
+            "rechazado",
+            "pendiente"
+          ]
+        },
+        "evidencia": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        }
+      }
+    },
+    "revisor_2": {
+      "type": "object",
+      "required": [
+        "nombre",
+        "fecha",
+        "dictamen",
+        "evidencia"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "nombre": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "fecha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dictamen": {
+          "type": "string",
+          "enum": [
+            "aprobado",
+            "rechazado",
+            "pendiente"
+          ]
+        },
+        "evidencia": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        }
+      }
+    }
+  }
+}

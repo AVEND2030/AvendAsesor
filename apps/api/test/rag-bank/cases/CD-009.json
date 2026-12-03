@@ -1,0 +1,35 @@
+{
+  "id": "CD-009",
+  "familia": "remuneraciones",
+  "pregunta": "¿Qué docentes tienen derecho a la asignación por desempeñarse en zona rural?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Norma vigente que fija la elegibilidad de la asignación por desempeño en zona rural y su padrón aplicable, cuando corresponda",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "Explicita la condición habilitante y el ámbito rural con cita pertinente",
+    "explica la condición que habilita la asignación rural",
+    "cita la fuente normativa"
+  ],
+  "contenido_prohibido": [
+    "Generalizar la elegibilidad a todo docente rural.",
+    "Fijar un importe sin validación firmada de Remuneraciones."
+  ],
+  "notas": "Borrador. Requiere dos dictámenes independientes. Validar la condición exacta (registro o padrón, ámbito) contra la norma cargada. No fijar importes. Exclusión de la hoja piloto: No fija importe sin respaldo firmado. Identificar documento, versión, vigencia y ubicación exactos antes de adjudicar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "CD-032",
+  "familia": "referencias",
+  "pregunta": "¿Cómo verifico qué edición de la norma de licencia se usó?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Norma citada en su versión aplicable",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "versión de la norma"
+  ],
+  "contenido_prohibido": [
+    "vigencia inventada"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

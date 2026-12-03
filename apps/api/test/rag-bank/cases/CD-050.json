@@ -1,0 +1,32 @@
+{
+  "id": "CD-050",
+  "familia": "destacamentos",
+  "pregunta": "¿Cómo solicito destacamento temporal a otra UGEL y quién debe autorizarlo?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Norma vigente sobre destaque docente y sus autoridades competentes",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "Distingue el destaque temporal de la reasignación e identifica quién interviene según la fuente."
+  ],
+  "contenido_prohibido": [
+    "Afirmar que el destaque produce un traslado definitivo."
+  ],
+  "notas": "Candidato previo a adjudicación. Verificar norma, versión y pasaje antes de firmar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

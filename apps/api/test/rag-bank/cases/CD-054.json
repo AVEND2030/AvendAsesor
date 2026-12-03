@@ -1,0 +1,32 @@
+{
+  "id": "CD-054",
+  "familia": "personal-auxiliar",
+  "pregunta": "¿Qué requisitos debo verificar para postular a una plaza pública de auxiliar de educación?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Norma y convocatoria vigentes para auxiliares de educación",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "Distingue la plaza y enumera requisitos verificables para el perfil aplicable."
+  ],
+  "contenido_prohibido": [
+    "Trasladar automáticamente los requisitos de nombramiento docente a auxiliares."
+  ],
+  "notas": "Candidato previo a adjudicación. Verificar norma, versión y pasaje antes de firmar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

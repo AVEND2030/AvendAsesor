@@ -1,0 +1,32 @@
+{
+  "id": "CD-049",
+  "familia": "reasignaciones",
+  "pregunta": "Docente nombrada, ¿qué debo acreditar para solicitar reasignación por unidad familiar en la convocatoria vigente?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Norma y convocatoria aplicables a reasignación por unidad familiar",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "Identifica la causal y vincula los requisitos con la etapa y la convocatoria aplicables."
+  ],
+  "contenido_prohibido": [
+    "Garantizar la aprobación de la reasignación por cumplir un solo requisito."
+  ],
+  "notas": "Candidato previo a adjudicación. Verificar norma, versión y pasaje antes de firmar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

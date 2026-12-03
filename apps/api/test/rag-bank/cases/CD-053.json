@@ -1,0 +1,32 @@
+{
+  "id": "CD-053",
+  "familia": "reemplazo-director",
+  "pregunta": "Si el director se ausenta temporalmente, ¿qué procedimiento y autoridad se verifican para encargar el cargo?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Norma vigente de encargatura y disposición aplicable a ausencia temporal",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "Diferencia ausencia temporal de vacancia e identifica la autoridad competente citada."
+  ],
+  "contenido_prohibido": [
+    "Atribuir el reemplazo automático a una persona sin norma aplicable."
+  ],
+  "notas": "Candidato previo a adjudicación. Verificar norma, versión y pasaje antes de firmar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

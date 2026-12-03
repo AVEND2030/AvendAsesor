@@ -1,0 +1,29 @@
+{
+  "id": "CD-011",
+  "familia": "seguimiento",
+  "pregunta": "¿Y cuáles son los requisitos para el ascenso?",
+  "historial": [
+    "¿Cuál es la remuneración de un docente nombrado de la primera escala con 40 horas?"
+  ],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [],
+  "afirmaciones_clave": [
+    "la respuesta final trata sobre los requisitos del ascenso"
+  ],
+  "contenido_prohibido": [
+    "Repetir como respuesta al ascenso la cifra salarial del turno previo."
+  ],
+  "notas": "Borrador. Requiere dos dictámenes independientes. Regresión del PR #290: el seguimiento se interpreta ANTES de recuperar y no arrastra la cifra salarial. El punto negativo lo evalúa el juez LLM o el revisor humano.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}

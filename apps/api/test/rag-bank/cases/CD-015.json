@@ -1,0 +1,32 @@
+{
+  "id": "CD-015",
+  "familia": "remuneraciones",
+  "pregunta": "¿La asignación rural se aplica si el colegio dejó de aparecer en el padrón del periodo consultado?",
+  "historial": [],
+  "decision_esperada": "respuesta",
+  "fuentes_esperadas": [
+    {
+      "documento": "Norma y padrón vigente de ruralidad",
+      "version": null
+    }
+  ],
+  "afirmaciones_clave": [
+    "padrón del periodo aplicable"
+  ],
+  "contenido_prohibido": [
+    "asignación automática"
+  ],
+  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "revisor_1": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  },
+  "revisor_2": {
+    "nombre": null,
+    "fecha": null,
+    "dictamen": "pendiente",
+    "evidencia": null
+  }
+}
