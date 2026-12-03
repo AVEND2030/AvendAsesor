@@ -1,5 +1,8 @@
 import { normalizeSpanishText } from './text-normalization';
-import { hasStrongDomainSignal } from './domain-lexicon';
+import {
+  hasCompatibleTopicContext,
+  hasStrongDomainSignal,
+} from './domain-lexicon';
 
 /**
  * Normalización de la consulta para búsqueda y clasificación: expande
@@ -167,9 +170,8 @@ const SPECIFIC_RECOVERY_TERMS = new Set(
 );
 
 /**
- * Palabras normativas correctas que aparecen al expandir las siglas. Se
- * excluyen de la búsqueda aproximada para que «ministerial», por ejemplo, no
- * se confunda con «magisterial».
+ * Palabras normativas válidas que pueden confundirse con el léxico docente.
+ * Se protegen aun cuando coincidan con otro tema del resto de la consulta.
  */
 const PROTECTED_EXACT_TERMS = new Set(
   [
@@ -180,6 +182,8 @@ const PROTECTED_EXACT_TERMS = new Set(
     'legislativo',
     'memorándum',
     'ministerial',
+    'notificación',
+    'notificaciones',
     'proceso',
     'procesos',
     'resolución',
@@ -434,7 +438,22 @@ function recoverControlledTypos(text: string): DomainQueryRecovery {
       suggestedQuestion += corrected;
     } else {
       normalizedQuestion += word;
-      if (!clarification && candidate && needsClarification) {
+      // El token dudoso no puede aportar por sí mismo la señal que autoriza
+      // sugerir otro tema. Un plazo o un trámite nunca implica remuneración.
+      const context: string | null =
+        !clarification && needsClarification
+          ? normalizeSpanishText(
+              `${text.slice(0, index)} ${text.slice(index + word.length)}`,
+            )
+          : null;
+      if (
+        context !== null &&
+        candidate &&
+        (candidate.distance === 1 ||
+          candidates.every(({ term }) =>
+            hasCompatibleTopicContext(normalizeSpanishText(term), context),
+          ))
+      ) {
         clarification = {
           originalWord: word,
           suggestions: candidates.map((item) => item.term),

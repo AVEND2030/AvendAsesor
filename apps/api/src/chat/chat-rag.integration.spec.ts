@@ -1088,6 +1088,49 @@ describe('ChatService + RagService integration', () => {
     expect(history.completions[0]?.qualitySignals).toContain('support_partial');
   });
 
+  it.each([' Nota:', '\n\n**Observación:**', '\n\n**Nota:**\n\n'])(
+    'does not emit or store an uncited editorial suffix (%j)',
+    async (separator) => {
+      const grounded = licenseV1.chunkContent + ' [1]';
+      answers.answer = grounded + separator + ' remitirse al anexo de prueba.';
+      const events = await collect(service, {
+        question: '¿Cómo solicito una licencia por salud?',
+      });
+      expect(events.find((event) => event.type === 'token')?.data.text).toBe(
+        grounded,
+      );
+      expect(history.completions[0]?.answer).toBe(grounded);
+      expect(
+        events.find((event) => event.type === 'sources')?.data.sources[0],
+      ).toMatchObject({
+        documentVersionId: licenseV1.documentVersionId,
+        pageStart: licenseV1.pageStart,
+      });
+    },
+  );
+
+  it('preserves an editorially labelled clarification with its own valid citation', async () => {
+    answers.answer = `${licenseV1.chunkContent} [1]\n\nNota: ${licenseV1.chunkContent} [1]`;
+    const events = await collect(service, {
+      question: '¿Cómo solicito una licencia por salud?',
+    });
+    expect(events.find((event) => event.type === 'token')?.data.text).toBe(
+      answers.answer,
+    );
+    expect(history.completions[0]?.answer).toBe(answers.answer);
+  });
+
+  it('does not discard separate paragraphs after an editorial label', async () => {
+    answers.answer = `${licenseV1.chunkContent} [1] Nota: consulte el anexo.\r\n\r\n¿Necesita más detalle?`;
+    const events = await collect(service, {
+      question: '¿Cómo solicito una licencia por salud?',
+    });
+    expect(events.find((event) => event.type === 'token')?.data.text).toContain(
+      '¿Necesita más detalle?',
+    );
+    expect(history.completions[0]?.answer).toContain('¿Necesita más detalle?');
+  });
+
   describe('explicación de jornada y continuidad', () => {
     beforeEach(() => {
       for (const [index, hours] of [30, 40].entries()) {
