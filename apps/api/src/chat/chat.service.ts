@@ -334,6 +334,29 @@ const CLAIM_PATTERN = new RegExp(
   `[^.!?]+(?:[.!?]+(?:\\s*${CITATION_GROUP.source})*|\\s*$)`,
   'gu',
 );
+
+/** Una cita anterior no respalda un epílogo editorial independiente. */
+function withoutUncitedEditorialSuffix(
+  text: string,
+  sourceCount: number,
+): string {
+  const lastCitation = [...text.matchAll(CITATION_GROUP)].findLast((match) =>
+    citesAnySource(match[0], sourceCount),
+  );
+  if (!lastCitation) return text;
+
+  const citationEnd = lastCitation.index + lastCitation[0].length;
+  const suffix = text.slice(citationEnd);
+  const label =
+    /^([.!?]?)\s+(?:\*\*)?(?:nota(?: editorial)?|observaci[oó]n|aclaraci[oó]n)(?:\*\*)?[ \t]*:/iu.exec(
+      suffix,
+    );
+  if (!label) return text;
+  const body = suffix.slice(label[0].length).replace(/^\*\*/u, '').trim();
+  if (/\r?\n[ \t]*\r?\n/u.test(body)) return text;
+  return text.slice(0, citationEnd) + label[1];
+}
+
 function clampScore(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
@@ -2920,7 +2943,10 @@ export class ChatService {
     // Retain every grounded generation, including the normalized final tail.
     answer = whole;
 
-    const normalizedAnswer = answer.trim();
+    const normalizedAnswer = withoutUncitedEditorialSuffix(
+      answer.trim(),
+      retrieval.sources.length,
+    );
     if (!normalizedAnswer) {
       throw new ServiceUnavailableException(
         'The RAG answer provider returned no answer.',

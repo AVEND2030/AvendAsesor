@@ -134,6 +134,36 @@ describe('normalizeDomainQuery', () => {
     });
   });
 
+  it.each([
+    '¿En qué plazo se presenta la solicitud de constancia de práctica docente local después de la notificación del cierre?',
+    '¿Qué plazo tiene la notificación de una sanción docente?',
+    '¿Cuándo llega la notificación del pago docente?',
+    '¿Dónde revisar las notificaciones de una bonificación docente?',
+  ])('conserva la palabra administrativa válida: %s', (question) => {
+    expect(recoverDomainQuery(question)).toEqual({
+      clarification: null,
+      normalizedQuestion: question,
+    });
+  });
+
+  it('pide confirmar una errata temática cuando hay otra pista de su familia', () => {
+    expect(
+      recoverDomainQuery('¿Cuál es el pago de la bonificazionn docente?')
+        .clarification,
+    ).toMatchObject({
+      originalWord: 'bonificazionn',
+      suggestions: ['bonificación'],
+    });
+  });
+
+  it('conserva una errata de dos ediciones si es la única pista del tema', () => {
+    const question = 'requisitos para una licxxcia';
+    expect(recoverDomainQuery(question)).toEqual({
+      clarification: null,
+      normalizedQuestion: question,
+    });
+  });
+
   it('mantiene la primera duda y conserva las correcciones mecánicas a ambos lados', () => {
     expect(recoverDomainQuery('docente nombrdo profeszz con oras')).toEqual({
       clarification: {

@@ -51,6 +51,17 @@ function matchesAny(patterns: readonly RegExp[], normalized: string): boolean {
   return patterns.some((pattern) => pattern.test(normalized));
 }
 
+/** Los términos temáticos dudosos requieren otra pista de su familia. */
+export function hasCompatibleTopicContext(
+  normalizedTerm: string,
+  normalizedContext: string,
+): boolean {
+  const families = TOPIC_PATTERNS.filter((pattern) =>
+    pattern.test(normalizedTerm),
+  );
+  return families.length === 0 || matchesAny(families, normalizedContext);
+}
+
 /**
  * «Remover/remoción» solo nombra un tema disciplinario cuando el objeto es una
  * persona o un cargo. «Remover una plaza» es racionalización, no PAD; se
