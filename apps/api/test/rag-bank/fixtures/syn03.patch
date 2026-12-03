@@ -1,0 +1,166 @@
+diff --git a/apps/api/src/chat/chat.service.ts b/apps/api/src/chat/chat.service.ts
+--- a/apps/api/src/chat/chat.service.ts
++++ b/apps/api/src/chat/chat.service.ts
+@@ -112,6 +112,7 @@
+   LIST_ITEM_LINE,
+   assessClaimSupport,
+   claimNumbersAppearInSources,
++  normalizedTerms,
+   omitsCitedContinuation,
+   omitsCitedQualification,
+   sourceSupportsClaim,
+@@ -563,6 +564,36 @@
+         !evidence.some(
+           (source) => assessClaimSupport(claim, source) === 'supported',
+         )
++      );
++    });
++}
++
++/** Flag substantive claims whose resolved citations have no textual anchor. */
++function hasDisconnectedCitedClaim(
++  answer: string,
++  sources: readonly RetrievedChunk[],
++): boolean {
++  return answer
++    .split(/\n{2,}/gu)
++    .flatMap(paragraphClaims)
++    .some(({ claim, blockCitations }) => {
++      const text = withoutCitations(claim);
++      if (
++        text.replace(/\s+/gu, '').length < MIN_SUBSTANTIVE_CLAIM_CHARS ||
++        normalizedTerms(text).length < 2 ||
++        text.startsWith('¿') ||
++        /\?\s*$/u.test(text)
++      ) {
++        return false;
++      }
++
++      const ranks = citedIndexes(claim);
++      const evidence = (ranks.length ? ranks : blockCitations)
++        .map((rank) => sources[rank - 1])
++        .filter((source): source is RetrievedChunk => Boolean(source));
++      return (
++        evidence.length > 0 &&
++        !evidence.some((source) => sourceSupportsClaim(claim, source))
+       );
+     });
+ }
+@@ -3091,6 +3122,18 @@
+     const reviewAnswer = truncated
+       ? finalAnswer.slice(0, -truncationNote.length)
+       : finalAnswer;
++    if (hasDisconnectedCitedClaim(reviewAnswer, validationSources)) {
++      yield* withoutEvidence({
++        abortSignal: input.abortSignal,
++        conversationId: turn.conversationId,
++        faqMemory,
++        retrievalScope,
++        topRelevanceScore: retrieval.topRelevanceScore,
++        userId: input.authorization.userId,
++        userMessageId: turn.userMessageId,
++      });
++      return;
++    }
+     const citationQuality = evaluateAnswerCitationQualityDetails(
+       truncated
+         ? cleanTruncatedAnswer(reviewAnswer, {
+diff --git a/apps/api/src/chat/chat-rag.integration.spec.ts b/apps/api/src/chat/chat-rag.integration.spec.ts
+--- a/apps/api/src/chat/chat-rag.integration.spec.ts
++++ b/apps/api/src/chat/chat-rag.integration.spec.ts
+@@ -1077,6 +1077,59 @@
+     expect(history.completions[0]?.sources).toEqual([]);
+   });
+ 
++  describe('offline SYN-03 respaldo por afirmación', () => {
++    const moduleId = '00000000-0000-0000-0000-000000000999';
++    const fact = 'La solicitud de constancia de práctica docente local se presenta dentro de los ocho días hábiles siguientes a la notificación del cierre.';
++    const charter = 'Este texto delimita el nombre del trámite de constancia de práctica docente local. No fija plazos ni remite a otra disposición.';
++    const invented = 'El registro permite pedir un duplicado de carné.';
++    const paraphrase = 'Para presentar la solicitud de constancia de práctica docente local, hay ocho días hábiles desde la notificación del cierre.';
++
++    it.each([
++      ['SYN-03 cita sin respaldo', 'SYN-03', charter, invented + ' [1]', false],
++      ['SYN-03 control de abstención', 'SYN-03', charter, invented, false],
++      ['SYN-01 control citado', 'SYN-01', fact, fact + ' [1]', true],
++      ['SYN-01 paráfrasis válida', 'SYN-01', fact, paraphrase + ' [1]', true],
++    ] as const)('%s', async (_label, resolution, content, answer, supported) => {
++      retrieval.add(source({
++        chunkId: '00000000-0000-0000-0000-000000000998',
++        content: `Artículo 4. ${content}`,
++        documentId: '00000000-0000-0000-0000-000000000997',
++        documentTitle: 'Constancia de práctica docente local',
++        moduleId,
++        moduleName: 'Práctica docente local',
++        resolutionNumber: resolution,
++        articleReference: 'Artículo 4',
++        score: 0.96,
++        versionId: '00000000-0000-0000-0000-000000000996',
++        versionNumber: 1,
++      }));
++      answers.answer = answer;
++      const events = await collect(service, {
++        question: '¿Cuántos días hábiles hay para presentar la solicitud de constancia de práctica docente local?',
++        selectedModuleId: moduleId,
++      });
++
++      expect(answers.inputs).toHaveLength(1);
++      expect(answers.inputs[0]?.sources.map((item) => item.chunkContent)).toEqual([`Artículo 4. ${content}`]);
++
++      const completion = history.completions[0];
++      const memory = history.conversations.get(completion?.conversationId ?? '')?.messages.at(-1);
++      if (supported) {
++        expect(events.find((event) => event.type === 'token')?.data.text).toBe(answer);
++        expect(events.find((event) => event.type === 'sources')?.data.sources[0]).toMatchObject({
++          resolutionNumber: resolution, versionNumber: 1, pageStart: 1, articleReference: 'Artículo 4',
++        });
++        expect(completion?.replyRole).toBe('assistant');
++        expect(memory?.content).toBe(answer);
++      } else {
++        expect(events.map((event) => event.type)).toEqual(['conversation', 'no_evidence', 'done']);
++        expect(completion).toMatchObject({ replyRole: 'no_evidence', sources: [], userId: authorization.userId });
++        expect(memory?.content).toBe(events.find((event) => event.type === 'no_evidence')?.data.message);
++        expect(memory?.content).not.toContain(invented);
++      }
++    });
++  });
++
+   it('preserves an unverified paraphrase but records it for review', async () => {
+     answers.answer =
+       'Para solicitar la licencia por salud, acude a tu institución educativa. [1]';
+diff --git a/apps/api/src/chat/chat.service.spec.ts b/apps/api/src/chat/chat.service.spec.ts
+--- a/apps/api/src/chat/chat.service.spec.ts
++++ b/apps/api/src/chat/chat.service.spec.ts
+@@ -1357,10 +1357,14 @@
+       ],
+       selectedModuleId: null,
+     });
++    const requirementsSource = {
++      ...source,
++      chunkContent: 'Los documentos exigidos son el DNI y el título profesional.',
++    };
+     ragService.retrieve.mockResolvedValue({
+       kind: 'evidence',
+       resolvedModule: { id: source.moduleIds[0], name: 'Remuneraciones' },
+-      sources: [source],
++      sources: [requirementsSource],
+       topRelevanceScore: 0.9,
+     });
+     answerGateway.generate.mockReturnValue(
+@@ -1384,7 +1388,7 @@
+     expect(answerGateway.generate).toHaveBeenCalledWith(
+       expect.objectContaining({
+         question: '¿Qué documentos debo presentar para acceder a estos cargos?',
+-        sources: [source],
++        sources: [requirementsSource],
+       }),
+     );
+     expect(historyGateway.beginTurn).toHaveBeenCalledWith(
+@@ -4933,6 +4937,7 @@
+       sources: [
+         {
+           ...source,
++          chunkContent: 'La destitución se oficializa por resolución.',
+           moduleIds: ['sub-ley'],
+           moduleNames: ['Ley de Reforma Magisterial'],
+         },

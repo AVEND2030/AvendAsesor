@@ -221,5 +221,9 @@
         "latencia_ms": 100
       }
     }
+  },
+  "calibracion": {
+    "coincidencia_minima": 0.8,
+    "caida_maxima_vs_sintetica": 0.1
   }
 }

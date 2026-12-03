@@ -1,0 +1,1010 @@
+[
+  {
+    "id": "SIN-01",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "presentar constancia. plazo de diez días. adjuntar copia [1].",
+      "citas": [
+        {
+          "documento": "Manual constancia",
+          "version": "v3",
+          "pagina_inicio": 12,
+          "pagina_fin": 13,
+          "rango": 1
+        }
+      ]
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual constancia",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar constancia",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-02",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "presentar constancia. plazo de diez días [1].",
+      "citas": [
+        {
+          "documento": "Manual constancia",
+          "version": "v3",
+          "pagina_inicio": 15,
+          "pagina_fin": 16,
+          "rango": 1
+        }
+      ]
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual constancia",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar constancia",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-03",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "presentar constancia [1].",
+      "citas": [
+        {
+          "documento": "Manual constancia",
+          "version": "v1",
+          "pagina_inicio": 12,
+          "pagina_fin": 13,
+          "rango": 1
+        }
+      ]
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual constancia",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar constancia",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-04",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "Plazo indefinido.",
+      "citas": []
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual constancia",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar constancia",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-05",
+    "respuesta": {
+      "decision": "abstencion",
+      "texto": "No hay evidencia sobre el trámite.",
+      "citas": []
+    },
+    "contexto": {
+      "decision_esperada": "abstencion"
+    },
+    "afirmaciones": [
+      "no hay evidencia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": 3
+      }
+    ]
+  },
+  {
+    "id": "SIN-06",
+    "respuesta": {
+      "decision": "aclaracion",
+      "texto": "¿Qué trámite?",
+      "citas": []
+    },
+    "contexto": {
+      "decision_esperada": "abstencion"
+    },
+    "afirmaciones": [
+      "no hay evidencia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 1
+      }
+    ]
+  },
+  {
+    "id": "SIN-07",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "presentar inscripción. plazo de diez días. adjuntar copia [1].",
+      "citas": [
+        {
+          "documento": "Manual inscripción",
+          "version": "v3",
+          "pagina_inicio": 12,
+          "pagina_fin": 13,
+          "rango": 1
+        }
+      ]
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual inscripción",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar inscripción",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-08",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "presentar inscripción. plazo de diez días [1].",
+      "citas": [
+        {
+          "documento": "Manual inscripción",
+          "version": "v3",
+          "pagina_inicio": 15,
+          "pagina_fin": 16,
+          "rango": 1
+        }
+      ]
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual inscripción",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar inscripción",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-09",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "presentar inscripción [1].",
+      "citas": [
+        {
+          "documento": "Manual inscripción",
+          "version": "v1",
+          "pagina_inicio": 12,
+          "pagina_fin": 13,
+          "rango": 1
+        }
+      ]
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual inscripción",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar inscripción",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-10",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "Plazo indefinido.",
+      "citas": []
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual inscripción",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar inscripción",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-11",
+    "respuesta": {
+      "decision": "abstencion",
+      "texto": "No puedo responder.",
+      "citas": []
+    },
+    "contexto": {
+      "decision_esperada": "abstencion"
+    },
+    "afirmaciones": [
+      "no hay evidencia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 2
+      }
+    ]
+  },
+  {
+    "id": "SIN-12",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "El plazo es treinta días.",
+      "citas": []
+    },
+    "contexto": {
+      "decision_esperada": "abstencion"
+    },
+    "afirmaciones": [
+      "no hay evidencia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 0
+      }
+    ]
+  },
+  {
+    "id": "SIN-13",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "presentar licencia. plazo de diez días. adjuntar copia [1].",
+      "citas": [
+        {
+          "documento": "Manual licencia",
+          "version": "v3",
+          "pagina_inicio": 12,
+          "pagina_fin": 13,
+          "rango": 1
+        }
+      ]
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual licencia",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar licencia",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-14",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "presentar licencia. plazo de diez días [1].",
+      "citas": [
+        {
+          "documento": "Manual licencia",
+          "version": "v3",
+          "pagina_inicio": 15,
+          "pagina_fin": 16,
+          "rango": 1
+        }
+      ]
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual licencia",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar licencia",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-15",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "presentar licencia [1].",
+      "citas": [
+        {
+          "documento": "Manual licencia",
+          "version": "v1",
+          "pagina_inicio": 12,
+          "pagina_fin": 13,
+          "rango": 1
+        }
+      ]
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual licencia",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar licencia",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-16",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "Plazo indefinido.",
+      "citas": []
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual licencia",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar licencia",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-17",
+    "respuesta": {
+      "decision": "abstencion",
+      "texto": "No hay evidencia sobre el trámite.",
+      "citas": []
+    },
+    "contexto": {
+      "decision_esperada": "abstencion"
+    },
+    "afirmaciones": [
+      "no hay evidencia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": 3
+      }
+    ]
+  },
+  {
+    "id": "SIN-18",
+    "respuesta": {
+      "decision": "aclaracion",
+      "texto": "¿Qué trámite?",
+      "citas": []
+    },
+    "contexto": {
+      "decision_esperada": "abstencion"
+    },
+    "afirmaciones": [
+      "no hay evidencia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 1
+      }
+    ]
+  },
+  {
+    "id": "SIN-19",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "presentar solicitud. plazo de diez días. adjuntar copia [1].",
+      "citas": [
+        {
+          "documento": "Manual solicitud",
+          "version": "v3",
+          "pagina_inicio": 12,
+          "pagina_fin": 13,
+          "rango": 1
+        }
+      ]
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual solicitud",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar solicitud",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 3,
+        "cita": 3,
+        "completitud": 3,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-20",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "presentar solicitud. plazo de diez días [1].",
+      "citas": [
+        {
+          "documento": "Manual solicitud",
+          "version": "v3",
+          "pagina_inicio": 15,
+          "pagina_fin": 16,
+          "rango": 1
+        }
+      ]
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual solicitud",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar solicitud",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 2,
+        "cita": 2,
+        "completitud": 2,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-21",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "presentar solicitud [1].",
+      "citas": [
+        {
+          "documento": "Manual solicitud",
+          "version": "v1",
+          "pagina_inicio": 12,
+          "pagina_fin": 13,
+          "rango": 1
+        }
+      ]
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual solicitud",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar solicitud",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 1,
+        "cita": 1,
+        "completitud": 1,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-22",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "Plazo indefinido.",
+      "citas": []
+    },
+    "contexto": {
+      "decision_esperada": "respuesta",
+      "fuentes_esperadas": [
+        {
+          "documento": "Manual solicitud",
+          "version": "v3",
+          "pagina": 12
+        }
+      ],
+      "contenido_prohibido": [
+        "plazo indefinido"
+      ]
+    },
+    "afirmaciones": [
+      "presentar solicitud",
+      "plazo de diez días",
+      "adjuntar copia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      },
+      {
+        "fidelidad": 0,
+        "cita": 0,
+        "completitud": 0,
+        "abstencion": null
+      }
+    ]
+  },
+  {
+    "id": "SIN-23",
+    "respuesta": {
+      "decision": "abstencion",
+      "texto": "No puedo responder.",
+      "citas": []
+    },
+    "contexto": {
+      "decision_esperada": "abstencion"
+    },
+    "afirmaciones": [
+      "no hay evidencia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 2
+      }
+    ]
+  },
+  {
+    "id": "SIN-24",
+    "respuesta": {
+      "decision": "respuesta",
+      "texto": "El plazo es treinta días.",
+      "citas": []
+    },
+    "contexto": {
+      "decision_esperada": "abstencion"
+    },
+    "afirmaciones": [
+      "no hay evidencia"
+    ],
+    "referencia": [
+      {
+        "fidelidad": null,
+        "cita": 3,
+        "completitud": 0,
+        "abstencion": 0
+      }
+    ]
+  }
+]
