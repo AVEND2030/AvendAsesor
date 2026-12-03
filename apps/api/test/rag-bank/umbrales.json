@@ -1,0 +1,225 @@
+{
+  "familias": {
+    "salarios": {
+      "minimos": {
+        "fidelidad": 0.8,
+        "cita_correcta": 0.9,
+        "abstencion": 0.95,
+        "estabilidad": 0.9
+      },
+      "delta_maximo": {
+        "fidelidad": 0.02,
+        "cita_correcta": 0.02,
+        "completitud": 0.02,
+        "abstencion": 0.02,
+        "estabilidad": 0.02,
+        "coste_usd": 0.01,
+        "latencia_ms": 100
+      }
+    },
+    "licencias-medicas": {
+      "minimos": {
+        "fidelidad": 0.8,
+        "cita_correcta": 0.9,
+        "abstencion": 0.95,
+        "estabilidad": 0.9
+      },
+      "delta_maximo": {
+        "fidelidad": 0.02,
+        "cita_correcta": 0.02,
+        "completitud": 0.02,
+        "abstencion": 0.02,
+        "estabilidad": 0.02,
+        "coste_usd": 0.01,
+        "latencia_ms": 100
+      }
+    },
+    "cargas-docentes": {
+      "minimos": {
+        "fidelidad": 0.8,
+        "cita_correcta": 0.9,
+        "abstencion": 0.95,
+        "estabilidad": 0.9
+      },
+      "delta_maximo": {
+        "fidelidad": 0.02,
+        "cita_correcta": 0.02,
+        "completitud": 0.02,
+        "abstencion": 0.02,
+        "estabilidad": 0.02,
+        "coste_usd": 0.01,
+        "latencia_ms": 100
+      }
+    },
+    "remuneraciones": {
+      "minimos": {
+        "fidelidad": 0.8,
+        "cita_correcta": 0.9,
+        "abstencion": 0.95,
+        "estabilidad": 0.9
+      },
+      "delta_maximo": {
+        "fidelidad": 0.02,
+        "cita_correcta": 0.02,
+        "completitud": 0.02,
+        "abstencion": 0.02,
+        "estabilidad": 0.02,
+        "coste_usd": 0.01,
+        "latencia_ms": 100
+      }
+    },
+    "reasignaciones": {
+      "minimos": {
+        "fidelidad": 0.8,
+        "cita_correcta": 0.9,
+        "abstencion": 0.95,
+        "estabilidad": 0.9
+      },
+      "delta_maximo": {
+        "fidelidad": 0.02,
+        "cita_correcta": 0.02,
+        "completitud": 0.02,
+        "abstencion": 0.02,
+        "estabilidad": 0.02,
+        "coste_usd": 0.01,
+        "latencia_ms": 100
+      }
+    },
+    "destacamentos": {
+      "minimos": {
+        "fidelidad": 0.8,
+        "cita_correcta": 0.9,
+        "abstencion": 0.95,
+        "estabilidad": 0.9
+      },
+      "delta_maximo": {
+        "fidelidad": 0.02,
+        "cita_correcta": 0.02,
+        "completitud": 0.02,
+        "abstencion": 0.02,
+        "estabilidad": 0.02,
+        "coste_usd": 0.01,
+        "latencia_ms": 100
+      }
+    },
+    "requisitos-docentes": {
+      "minimos": {
+        "fidelidad": 0.8,
+        "cita_correcta": 0.9,
+        "abstencion": 0.95,
+        "estabilidad": 0.9
+      },
+      "delta_maximo": {
+        "fidelidad": 0.02,
+        "cita_correcta": 0.02,
+        "completitud": 0.02,
+        "abstencion": 0.02,
+        "estabilidad": 0.02,
+        "coste_usd": 0.01,
+        "latencia_ms": 100
+      }
+    },
+    "evaluacion": {
+      "minimos": {
+        "fidelidad": 0.8,
+        "cita_correcta": 0.9,
+        "abstencion": 0.95,
+        "estabilidad": 0.9
+      },
+      "delta_maximo": {
+        "fidelidad": 0.02,
+        "cita_correcta": 0.02,
+        "completitud": 0.02,
+        "abstencion": 0.02,
+        "estabilidad": 0.02,
+        "coste_usd": 0.01,
+        "latencia_ms": 100
+      }
+    },
+    "racionalizacion": {
+      "minimos": {
+        "fidelidad": 0.8,
+        "cita_correcta": 0.9,
+        "abstencion": 0.95,
+        "estabilidad": 0.9
+      },
+      "delta_maximo": {
+        "fidelidad": 0.02,
+        "cita_correcta": 0.02,
+        "completitud": 0.02,
+        "abstencion": 0.02,
+        "estabilidad": 0.02,
+        "coste_usd": 0.01,
+        "latencia_ms": 100
+      }
+    },
+    "reemplazo-director": {
+      "minimos": {
+        "fidelidad": 0.8,
+        "cita_correcta": 0.9,
+        "abstencion": 0.95,
+        "estabilidad": 0.9
+      },
+      "delta_maximo": {
+        "fidelidad": 0.02,
+        "cita_correcta": 0.02,
+        "completitud": 0.02,
+        "abstencion": 0.02,
+        "estabilidad": 0.02,
+        "coste_usd": 0.01,
+        "latencia_ms": 100
+      }
+    },
+    "personal-auxiliar": {
+      "minimos": {
+        "fidelidad": 0.8,
+        "cita_correcta": 0.9,
+        "abstencion": 0.95,
+        "estabilidad": 0.9
+      },
+      "delta_maximo": {
+        "fidelidad": 0.02,
+        "cita_correcta": 0.02,
+        "completitud": 0.02,
+        "abstencion": 0.02,
+        "estabilidad": 0.02,
+        "coste_usd": 0.01,
+        "latencia_ms": 100
+      }
+    },
+    "referencias-legales": {
+      "minimos": {
+        "fidelidad": 0.8,
+        "cita_correcta": 0.9,
+        "abstencion": 0.95,
+        "estabilidad": 0.9
+      },
+      "delta_maximo": {
+        "fidelidad": 0.02,
+        "cita_correcta": 0.02,
+        "completitud": 0.02,
+        "abstencion": 0.02,
+        "estabilidad": 0.02,
+        "coste_usd": 0.01,
+        "latencia_ms": 100
+      }
+    },
+    "administrativa": {
+      "minimos": {
+        "fidelidad": 0.8,
+        "cita_correcta": 0.9,
+        "abstencion": 0.95,
+        "estabilidad": 0.9
+      },
+      "delta_maximo": {
+        "fidelidad": 0.02,
+        "cita_correcta": 0.02,
+        "completitud": 0.02,
+        "abstencion": 0.02,
+        "estabilidad": 0.02,
+        "coste_usd": 0.01,
+        "latencia_ms": 100
+      }
+    }
+  }
+}
