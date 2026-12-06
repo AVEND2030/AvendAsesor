@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { loadBank, readAdjudication, validateThresholdConfig } from './validate.mjs';
+import { adjudicationComplete, loadBank, readAdjudication, validateThresholdConfig } from './validate.mjs';
 import { join, resolve } from 'node:path';
 import { mockAnswer, mockJudge, normalize } from './mock.mjs';
 import { judge, rubric, rubricFields, summarizeJudgment } from './judge.mjs';
@@ -309,6 +309,16 @@ export function canSaveBaseline(mode, results, caseCount, repeat) {
     ejecuciones.every((run) => decisions.has(run.decision_obtenida) && !Object.hasOwn(run, 'error')));
 }
 
+// Compuerta de la campaña live: se exporta para poder probarla sin red ni entorno.
+// Exige el registro de adjudicación, un mínimo de casos reales y que cada uno esté
+// completo: dos aprobaciones independientes y, en cada respuesta, fuente con versión y página.
+export function assertLiveAdjudication(cases, adjudication) {
+  assert.ok(adjudication, 'Live requiere el registro de adjudicación (ADJUDICACION.csv)');
+  assert.ok(cases.length >= 40, 'Live requiere al menos 40 casos reales; hay ' + cases.length);
+  assert.ok(cases.every(adjudicationComplete),
+    'Live requiere que todos los casos reales estén aprobados por dos revisores independientes (persona o IA) y, en cada respuesta, fuentes con versión y página');
+}
+
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   const { mode, repeat, directory, endpoint } = options;
@@ -320,11 +330,7 @@ async function main() {
   if (mode === 'live') {
     assert.ok(repeat >= 3, 'La campaña live requiere al menos 3 repeticiones');
     cases = cases.filter(({ id }) => !id.startsWith('CD-SYN'));
-    assert.ok(adjudication && cases.length >= 40 && cases.every((entry) =>
-      entry.revisor_1.dictamen === 'aprobado' && entry.revisor_2.dictamen === 'aprobado' &&
-      (entry.decision_esperada !== 'respuesta' || (entry.fuentes_esperadas.length > 0 &&
-        entry.fuentes_esperadas.every(({ version, pagina }) => version != null && Number.isSafeInteger(pagina))))),
-    'Live requiere al menos 40 casos con doble aprobación y fuentes con versión y página aprobadas para cada respuesta');
+    assertLiveAdjudication(cases, adjudication);
     if (options.referenceBaseline) {
       const reference = JSON.parse(readFileSync(options.referenceBaseline, 'utf8'));
       assert.ok(reference.modo === 'mock' && reference.version_runner === RUNNER_VERSION &&

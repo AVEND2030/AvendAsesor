@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
-import { loadBank, validateAdjudication, validateFamilies, validateThresholdConfig } from './validate.mjs';
-import { canSaveBaseline, createLocalAdapter, evaluateThresholds, loopbackEndpoint, runCampaign, scoreResponse } from './runner.mjs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { adjudicationComplete, loadBank, sourcesComplete, validateAdjudication, validateFamilies,
+  validateReviews, validateThresholdConfig } from './validate.mjs';
+import { assertLiveAdjudication, canSaveBaseline, createLocalAdapter, evaluateThresholds, loopbackEndpoint,
+  runCampaign, scoreResponse } from './runner.mjs';
 import { mockAnswer } from './mock.mjs';
 
 test('humo del banco: 40–60 casos, negativos y familias', async () => {
@@ -142,4 +147,155 @@ test('la línea base live conserva fallos de calidad con tres respuestas evaluab
   assert.deepEqual(interrupted.resultados[0].ejecuciones.map((run) => run.decision_obtenida),
     ['conversacional', null, 'conversacional']);
   assert.equal(canSaveBaseline('live', interrupted.resultados, 1, 3), false);
+});
+
+const respuesta = () => loadBank().find(({ decision_esperada }) => decision_esperada === 'respuesta');
+
+const iaReview = (overrides = {}) => ({
+  nombre: 'Claude Sonnet 5',
+  fecha: '2026-12-06',
+  dictamen: 'aprobado',
+  evidencia: 'Norma de remuneraciones, versión 2024, página 12: pasaje que fija la asignación.',
+  tipo: 'ia',
+  modelo: 'claude-sonnet-5',
+  proveedor: 'Anthropic',
+  sustento: ['https://www.gob.pe/normas/remuneraciones'],
+  motivo: null,
+  ...overrides,
+});
+
+const iaBackup = (overrides = {}) => ({
+  nombre: 'Gemini 2.5 Flash',
+  fecha: '2026-12-06',
+  dictamen: 'aprobado',
+  evidencia: 'Guía oficial de remuneraciones, artículo 4: pasaje equivalente al anterior.',
+  tipo: 'ia',
+  modelo: 'gemini-2.5-flash',
+  proveedor: 'Google',
+  sustento: ['https://www.gob.pe/guias/remuneraciones'],
+  motivo: null,
+  ...overrides,
+});
+
+const pendingReview = (overrides = {}) => ({
+  nombre: null, fecha: null, dictamen: 'pendiente', evidencia: null,
+  tipo: null, modelo: null, proveedor: null, sustento: null, motivo: null, ...overrides,
+});
+
+const completeEntry = (overrides = {}) => ({
+  ...respuesta(),
+  fuentes_esperadas: [{ documento: 'Norma de remuneraciones', version: '2024', pagina: 12 }],
+  revisor_1: iaReview(),
+  revisor_2: iaBackup(),
+  ...overrides,
+});
+
+test('adjudicación IA: dos modelos distintos con cita y sustento se aceptan', () => {
+  const entry = completeEntry();
+  assert.doesNotThrow(() => validateReviews(entry));
+  assert.equal(sourcesComplete(entry), true);
+  assert.equal(adjudicationComplete(entry), true);
+  const mixed = completeEntry({
+    revisor_2: iaReview({ nombre: 'Marta Revisora', tipo: 'persona', modelo: null, proveedor: null, sustento: null }),
+  });
+  assert.doesNotThrow(() => validateReviews(mixed));
+  assert.equal(adjudicationComplete(mixed), true);
+  const abstention = { ...completeEntry(), decision_esperada: 'abstencion', fuentes_esperadas: [] };
+  assert.doesNotThrow(() => validateReviews(abstention));
+  assert.equal(adjudicationComplete(abstention), true);
+});
+
+test('adjudicación: dos ejecuciones del mismo modelo no son independientes', () => {
+  assert.throws(() => validateReviews(completeEntry({
+    revisor_2: iaBackup({ nombre: 'Claude Sonnet 5 copia', modelo: 'claude-sonnet-5' }) })), /mismo modelo/);
+  assert.throws(() => validateReviews(completeEntry({
+    revisor_2: iaBackup({ nombre: 'Anthropic Claude Sonnet 5', modelo: 'anthropic/claude-sonnet-5' }) })), /mismo modelo/);
+  assert.throws(() => validateReviews(completeEntry({
+    revisor_2: iaBackup({ nombre: 'Revisor CLAUDE-SONNET-5', modelo: '  Claude-Sonnet-5 ' }) })), /mismo modelo/);
+});
+
+test('adjudicación: el revisor IA declara modelo, proveedor, nombre y sustento', () => {
+  const backup = (patch) => completeEntry({ revisor_2: iaBackup(patch) });
+  assert.throws(() => validateReviews(backup({ sustento: [] })), /sin sustento/);
+  assert.throws(() => validateReviews(backup({ sustento: null })), /sin sustento/);
+  assert.throws(() => validateReviews(backup({ sustento: ['https://'] })), /URL válida/);
+  assert.throws(() => validateReviews(backup({
+    sustento: ['https://www.gob.pe/x', 'HTTPS://WWW.GOB.PE/x/'] })), /URL repetida/);
+  assert.throws(() => validateReviews(backup({ modelo: 'g' })), /sin modelo/);
+  assert.throws(() => validateReviews(backup({ modelo: null })), /sin modelo/);
+  assert.throws(() => validateReviews(backup({ proveedor: null })), /sin proveedor/);
+  assert.throws(() => validateReviews(backup({ proveedor: 'gemini-2.5-flash' })), /proveedor no identifica/);
+  assert.throws(() => validateReviews(backup({ nombre: 'Revisor externo' })), /identificar su modelo/);
+});
+
+test('adjudicación: sin tipo no se aprueba y la evidencia debe citar', () => {
+  const review = (patch) => completeEntry({ revisor_1: iaReview(patch) });
+  assert.throws(() => validateReviews(review({ tipo: null })), /sin tipo de revisor/);
+  assert.throws(() => validateReviews(review({ evidencia: 'N/A' })), /abreviatura/);
+  assert.throws(() => validateReviews(review({ evidencia: '-' })), /no aporta contenido/);
+  assert.throws(() => validateReviews(review({ evidencia: '.' })), /no aporta contenido/);
+  assert.throws(() => validateReviews(review({ evidencia: 'revisado contra la norma vigente del sector' })),
+    /debe citar página o artículo/);
+  const nonAnswer = completeEntry({
+    decision_esperada: 'aclaracion',
+    fuentes_esperadas: [],
+    revisor_1: iaReview({ evidencia: 'revisado contra la norma vigente del sector' }),
+  });
+  assert.doesNotThrow(() => validateReviews(nonAnswer));
+});
+
+test('adjudicación: el rechazo pide motivo y la respuesta aprobada pide versión y página', () => {
+  assert.throws(() => validateReviews(completeEntry({
+    revisor_2: iaBackup({ dictamen: 'rechazado' }) })), /rechazo sin motivo/);
+  assert.throws(() => validateReviews(completeEntry({
+    revisor_2: iaBackup({ dictamen: 'rechazado', motivo: '          ' }) })), /rechazo sin motivo/);
+  assert.doesNotThrow(() => validateReviews(completeEntry({
+    revisor_2: iaBackup({ dictamen: 'rechazado', motivo: 'El corpus no contiene la norma citada' }) })));
+  const incomplete = [
+    [],
+    [{ documento: 'Norma', version: '', pagina: 3 }],
+    [{ documento: 'Norma', version: '2024' }],
+    [{ documento: 'Norma', version: '2024', pagina: 0 }],
+    [{ documento: 'Norma', version: '2024', pagina: 1.5 }],
+  ];
+  for (const fuentes of incomplete) {
+    const entry = completeEntry({ fuentes_esperadas: fuentes });
+    assert.throws(() => validateReviews(entry), /fuente sin versión y página/);
+    assert.equal(adjudicationComplete(entry), false);
+  }
+});
+
+test('la compuerta live exige registro, 40 casos y todos completos', () => {
+  const complete = completeEntry();
+  const cohort = (size, patch = {}) => Array.from({ length: size },
+    (_, index) => ({ ...complete, id: 'CD-' + String(index + 1).padStart(3, '0'), ...patch }));
+  assert.equal(adjudicationComplete({ ...complete, revisor_2: pendingReview() }), false);
+  assert.equal(adjudicationComplete({ ...complete,
+    revisor_2: iaBackup({ dictamen: 'rechazado', motivo: 'sin norma en el corpus' }) }), false);
+  assert.doesNotThrow(() => assertLiveAdjudication(cohort(40), { filas: 40, aprobadas: 40 }));
+  assert.throws(() => assertLiveAdjudication(cohort(39), { filas: 39, aprobadas: 39 }), /al menos 40 casos reales/);
+  assert.throws(() => assertLiveAdjudication(cohort(40), null), /registro de adjudicación/);
+  const pending = cohort(40).map((entry, index) => index === 7 ? { ...entry, revisor_1: pendingReview() } : entry);
+  assert.throws(() => assertLiveAdjudication(pending, { filas: 40, aprobadas: 39 }), /dos revisores independientes/);
+});
+
+test('el esquema acepta los campos nuevos y rechaza valores fuera del contrato', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'rag-bank-'));
+  const base = new URL('./', pathToFileURL(join(directory, 'indice.json')));
+  const write = (entry) => writeFileSync(join(directory, entry.id + '.json'), JSON.stringify(entry, null, 2), 'utf8');
+  try {
+    const complete = completeEntry();
+    write(complete);
+    const [loaded] = loadBank(base);
+    assert.equal(loaded.revisor_1.tipo, 'ia');
+    assert.deepEqual(loaded.revisor_1.sustento, complete.revisor_1.sustento);
+    write({ ...complete, revisor_1: iaReview({ tipo: 'robot' }) });
+    assert.throws(() => loadBank(base), /valor no permitido/);
+    write({ ...complete, revisor_1: iaReview({ sustento: 'https://www.gob.pe/x' }) });
+    assert.throws(() => loadBank(base), /tipo inválido/);
+    write({ ...complete, revisor_1: iaReview({ modelo: 42 }) });
+    assert.throws(() => loadBank(base), /tipo inválido/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });

@@ -18,12 +18,22 @@
     "nombre": null,
     "fecha": null,
     "dictamen": "pendiente",
-    "evidencia": null
+    "evidencia": null,
+    "tipo": null,
+    "modelo": null,
+    "proveedor": null,
+    "sustento": null,
+    "motivo": null
   },
   "revisor_2": {
     "nombre": null,
     "fecha": null,
     "dictamen": "pendiente",
-    "evidencia": null
+    "evidencia": null,
+    "tipo": null,
+    "modelo": null,
+    "proveedor": null,
+    "sustento": null,
+    "motivo": null
   }
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createHash } from 'node:crypto';
-import { bindHumanRatings } from './judge-live.mjs';
+import { bindReviewerRatings } from './judge-live.mjs';
 import { agreement, judge, rubric } from './judge.mjs';
 import { mockJudge } from './mock.mjs';
 
@@ -33,7 +33,7 @@ test('acuerdo exacto cuenta la omisión unilateral como desacuerdo', () => {
   assert.equal(result.acuerdo, 0.5);
 });
 
-test('calibración live vincula 24 respuestas al SHA sin compartir la nota humana', () => {
+test('calibración live vincula 24 respuestas al SHA sin compartir la nota de los revisores', () => {
   const cases = Array.from({ length: 24 }, (_, i) => ({
     id: 'CD-' + String(i + 1).padStart(3, '0'), pregunta: 'pregunta', historial: [],
     decision_esperada: 'respuesta', afirmaciones_clave: ['regla'], fuentes_esperadas: [], contenido_prohibido: [],
@@ -41,15 +41,15 @@ test('calibración live vincula 24 respuestas al SHA sin compartir la nota human
   const evidence = Buffer.from(JSON.stringify({ modo: 'live', resultados: cases.map((entry) => ({
     caso_id: entry.id, ejecuciones: [{ texto: 'regla', decision_obtenida: 'respuesta', citas_obtenidas: [] }],
   })) }));
-  const human = {
+  const reviews = {
     sha256_evidencia: createHash('sha256').update(evidence).digest('hex'),
     revisores: ['R1', 'R2'],
     casos: cases.map((entry) => ({ id: entry.id, evidencia: 'Dictamen común, anexo 1', fuentes: [{ documento: 'D', version: '1', pagina: 2, extracto: 'regla' }],
       puntuaciones: [{ fidelidad: 3, cita: 3, completitud: 3, abstencion: 0 }] })),
   };
-  const bound = bindHumanRatings(evidence, human, cases);
+  const bound = bindReviewerRatings(evidence, reviews, cases);
   assert.equal(bound.length, 24);
   assert.ok(!JSON.stringify(bound[0].input).includes('puntuaciones'));
-  assert.throws(() => bindHumanRatings(Buffer.concat([evidence, Buffer.from(' ')]), human, cases), /no corresponden/);
-  assert.throws(() => bindHumanRatings(evidence, { ...human, revisores: ['R1', 'R1'] }, cases), /distintos/);
+  assert.throws(() => bindReviewerRatings(Buffer.concat([evidence, Buffer.from(' ')]), reviews, cases), /no corresponden/);
+  assert.throws(() => bindReviewerRatings(evidence, { ...reviews, revisores: ['R1', 'R1'] }, cases), /distintos/);
 });

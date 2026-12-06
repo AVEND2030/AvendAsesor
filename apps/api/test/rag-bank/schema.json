@@ -132,6 +132,48 @@
             "null"
           ],
           "pattern": "\\S"
+        },
+        "tipo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "persona",
+            "ia",
+            null
+          ]
+        },
+        "modelo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "proveedor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "sustento": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "motivo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
         }
       }
     },
@@ -168,6 +210,48 @@
           ]
         },
         "evidencia": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "tipo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "persona",
+            "ia",
+            null
+          ]
+        },
+        "modelo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "proveedor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "sustento": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "motivo": {
           "type": [
             "string",
             "null"
