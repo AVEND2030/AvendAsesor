@@ -203,6 +203,7 @@ test('adjudicación IA: dos modelos distintos con cita y sustento se aceptan', (
   const abstention = { ...completeEntry(), decision_esperada: 'abstencion', fuentes_esperadas: [] };
   assert.doesNotThrow(() => validateReviews(abstention));
   assert.equal(adjudicationComplete(abstention), true);
+  assert.equal(sourcesComplete({ ...completeEntry(), decision_esperada: 'otra' }), false);
 });
 
 test('adjudicación: dos ejecuciones del mismo modelo no son independientes', () => {
@@ -279,6 +280,43 @@ test('la compuerta live exige registro, 40 casos y todos completos', () => {
   assert.throws(() => assertLiveAdjudication(pending, { filas: 40, aprobadas: 39 }), /dos revisores independientes/);
 });
 
+test('adjudicación: cita de página en sus formas habituales', () => {
+  for (const evidencia of [
+    'Norma de remuneraciones, versión 2024, pág. 12: pasaje que fija la asignación.',
+    'Norma de remuneraciones, versión 2024, págs. 7-8: pasaje que fija la asignación.',
+    'Norma de remuneraciones, versión 2024, p. 12: pasaje que fija la asignación.',
+    'Norma de remuneraciones, versión 2024, art. 12: pasaje que fija la asignación.',
+  ]) {
+    assert.doesNotThrow(() => validateReviews(completeEntry({ revisor_1: iaReview({ evidencia }) })), evidencia);
+  }
+  const corta = 'Ley 29944, art. 65, pag. 12';
+  assert.doesNotThrow(() => validateReviews(completeEntry({ revisor_1: iaReview({ evidencia: corta }) })));
+});
+
+test('adjudicación: dos revisores con el mismo nombre no son independientes', () => {
+  for (const nombre of ['Claude  Sonnet 5', 'claude-sonnet-5', 'CLAUDE SONNET 5']) {
+    assert.throws(() => validateReviews(completeEntry({
+      revisor_2: iaBackup({ nombre: 'Claude Sonnet 5', modelo: 'claude-sonnet-5', proveedor: 'Anthropic' }),
+      revisor_1: iaReview({ nombre }),
+    })), /dos revisores distintos/, nombre);
+  }
+  assert.throws(() => validateReviews(completeEntry({
+    revisor_1: iaReview({ nombre: 'Ana Pérez', tipo: 'persona', modelo: null, proveedor: null, sustento: null }),
+    revisor_2: iaBackup({ nombre: 'Ana Perez', tipo: 'persona', modelo: null, proveedor: null, sustento: null }),
+  })), /dos revisores distintos/);
+});
+
+test('adjudicación: un pendiente no puede llevar firma y un modelo vacío no cuenta', () => {
+  assert.throws(() => validateReviews(completeEntry({
+    revisor_1: pendingReview({ tipo: 'ia' }) })), /revisión pendiente sin firma/);
+  assert.throws(() => validateReviews(completeEntry({
+    revisor_1: pendingReview({ sustento: ['https://www.gob.pe/x'] }) })), /revisión pendiente sin firma/);
+  assert.throws(() => validateReviews(completeEntry({
+    revisor_2: iaBackup({ modelo: '--' }) })), /sin modelo/);
+  assert.throws(() => validateReviews(completeEntry({
+    revisor_2: iaBackup({ proveedor: 'G' }) })), /sin proveedor/);
+});
+
 test('el esquema acepta los campos nuevos y rechaza valores fuera del contrato', () => {
   const directory = mkdtempSync(join(tmpdir(), 'rag-bank-'));
   const base = new URL('./', pathToFileURL(join(directory, 'indice.json')));
@@ -295,6 +333,10 @@ test('el esquema acepta los campos nuevos y rechaza valores fuera del contrato',
     assert.throws(() => loadBank(base), /tipo inválido/);
     write({ ...complete, revisor_1: iaReview({ modelo: 42 }) });
     assert.throws(() => loadBank(base), /tipo inválido/);
+    const missing = { ...complete, revisor_1: { ...complete.revisor_1 } };
+    delete missing.revisor_1.tipo;
+    write(missing);
+    assert.throws(() => loadBank(base), /falta tipo/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

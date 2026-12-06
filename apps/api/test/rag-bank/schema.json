@@ -100,7 +100,12 @@
         "nombre",
         "fecha",
         "dictamen",
-        "evidencia"
+        "evidencia",
+        "tipo",
+        "modelo",
+        "proveedor",
+        "sustento",
+        "motivo"
       ],
       "additionalProperties": false,
       "properties": {
@@ -183,7 +188,12 @@
         "nombre",
         "fecha",
         "dictamen",
-        "evidencia"
+        "evidencia",
+        "tipo",
+        "modelo",
+        "proveedor",
+        "sustento",
+        "motivo"
       ],
       "additionalProperties": false,
       "properties": {
