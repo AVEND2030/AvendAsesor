@@ -31,21 +31,87 @@ function validate(value, rule, location) {
   }
 }
 
-function validateReviews(entry) {
+const normalizeText = (value) => String(value ?? '').trim().normalize('NFC').toLowerCase();
+// El prefijo de proveedor no distingue modelos: "openai/gpt-5" y "gpt-5" son el mismo.
+const normalizeModel = (value) => {
+  const normalized = normalizeText(value);
+  const slash = normalized.lastIndexOf('/');
+  return slash === -1 ? normalized : normalized.slice(slash + 1);
+};
+const lettersAndDigits = (value) => normalizeText(value).normalize('NFD')
+  .replace(/[\u0300-\u036f]/gu, '').replace(/[^a-z0-9]+/gu, '');
+// Clave de identidad de un revisor: pliega tildes, espacios, guiones y mayúsculas,
+// para que "Ana Pérez", "Ana Perez" y "Ana-Perez" sean el mismo firmante.
+export const reviewerKey = (value) => lettersAndDigits(value);
+const citationPattern = /(?:p(?:á|a)g(?:s|inas?)?\.?|pp?\.|arts?\.?|art[íi]culos?|numeral|num\.)\s*\d+/iu;
+const sustentoPattern = /^https?:\/\/\S+$/iu;
+const decisions = new Set(['respuesta', 'aclaracion', 'abstencion', 'conversacional']);
+
+export function sourcesComplete(entry) {
+  if (!decisions.has(entry.decision_esperada)) return false;
+  if (entry.decision_esperada !== 'respuesta') return true;
+  return Array.isArray(entry.fuentes_esperadas) && entry.fuentes_esperadas.length > 0 &&
+    entry.fuentes_esperadas.every(({ version, pagina }) =>
+      typeof version === 'string' && version.trim() !== '' && Number.isSafeInteger(pagina) && pagina >= 1);
+}
+
+export function adjudicationComplete(entry) {
+  return entry.revisor_1.dictamen === 'aprobado' && entry.revisor_2.dictamen === 'aprobado' &&
+    sourcesComplete(entry);
+}
+
+export function validateReviews(entry) {
   const reviews = [entry.revisor_1, entry.revisor_2];
-  for (const { nombre, fecha, dictamen, evidencia } of reviews) {
+  for (const { nombre, fecha, dictamen, evidencia, tipo, modelo, proveedor, sustento, motivo } of reviews) {
     if (dictamen === 'pendiente') {
-      assert.ok([nombre, fecha, evidencia].every((value) => value === null), `${entry.id}: revisión pendiente sin firma`);
+      assert.ok([nombre, fecha, evidencia, tipo, modelo, proveedor, sustento, motivo].every((value) => value === null),
+        `${entry.id}: revisión pendiente sin firma`);
       continue;
     }
     assert.ok(nombre && fecha && evidencia, `${entry.id}: dictamen sin nombre, fecha o evidencia`);
+    assert.ok(lettersAndDigits(nombre).length > 0, `${entry.id}: el nombre del revisor no aporta identidad`);
     const date = new Date(fecha);
     assert.ok(Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === fecha, `${entry.id}: fecha inválida`);
+    assert.ok(['persona', 'ia'].includes(tipo), `${entry.id}: dictamen sin tipo de revisor`);
+    assert.ok(!/^(?:n\/a|na|s\/d|ninguna|no aplica)\.?$/iu.test(normalizeText(evidencia)),
+      `${entry.id}: la evidencia no puede ser una abreviatura sin sustento`);
+    assert.ok(String(evidencia).trim().length >= 20 && lettersAndDigits(evidencia).length >= 5,
+      `${entry.id}: la evidencia no aporta contenido`);
+    if (entry.decision_esperada === 'respuesta') {
+      assert.match(evidencia, citationPattern, `${entry.id}: la evidencia de una respuesta debe citar página o artículo`);
+    }
+    if (dictamen === 'rechazado') {
+      assert.ok(typeof motivo === 'string' && motivo.trim().length >= 10, `${entry.id}: rechazo sin motivo`);
+    }
+    if (tipo === 'ia') {
+      assert.ok(typeof modelo === 'string' && modelo.trim().length >= 2 && lettersAndDigits(modelo).length >= 2,
+        `${entry.id}: revisor IA sin modelo`);
+      assert.ok(typeof proveedor === 'string' && proveedor.trim().length >= 2 && lettersAndDigits(proveedor).length >= 2,
+        `${entry.id}: revisor IA sin proveedor`);
+      assert.notEqual(lettersAndDigits(proveedor), lettersAndDigits(modelo), `${entry.id}: el proveedor no identifica al revisor`);
+      assert.ok(lettersAndDigits(nombre).includes(lettersAndDigits(modelo)),
+        `${entry.id}: el nombre del revisor IA debe identificar su modelo`);
+      assert.ok(Array.isArray(sustento) && sustento.length > 0, `${entry.id}: revisor IA sin sustento`);
+      const normalized = new Set();
+      for (const url of sustento) {
+        assert.match(url, sustentoPattern, `${entry.id}: sustento sin URL válida`);
+        const canonical = normalizeText(url).replace(/\/+$/u, '');
+        assert.ok(!normalized.has(canonical), `${entry.id}: sustento con URL repetida`);
+        normalized.add(canonical);
+      }
+    }
   }
-  const names = reviews.map(({ nombre }) => nombre?.trim().normalize('NFC').toLowerCase());
-  assert.ok(!names[0] || !names[1] || names[0] !== names[1], `${entry.id}: se requieren dos revisores distintos`);
+  const signed = reviews.filter(({ dictamen }) => dictamen !== 'pendiente');
+  if (signed.length === 2) {
+    const names = signed.map(({ nombre }) => reviewerKey(nombre));
+    assert.notEqual(names[0], names[1], `${entry.id}: se requieren dos revisores distintos`);
+  }
+  if (reviews.every(({ tipo: kind }) => kind === 'ia')) {
+    assert.ok(normalizeModel(reviews[0].modelo) !== normalizeModel(reviews[1].modelo),
+      `${entry.id}: dos revisiones del mismo modelo no son independientes`);
+  }
   if (reviews.every(({ dictamen }) => dictamen === 'aprobado')) {
-    assert.ok(entry.fuentes_esperadas.every(({ version }) => version !== null), `${entry.id}: fuente sin versión adjudicada`);
+    assert.ok(sourcesComplete(entry), `${entry.id}: fuente sin versión y página adjudicadas`);
   }
 }
 

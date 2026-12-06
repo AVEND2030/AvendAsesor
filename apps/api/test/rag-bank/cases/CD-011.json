@@ -13,17 +13,27 @@
   "contenido_prohibido": [
     "Repetir como respuesta al ascenso la cifra salarial del turno previo."
   ],
-  "notas": "Borrador. Requiere dos dictámenes independientes. Regresión del PR #290: el seguimiento se interpreta ANTES de recuperar y no arrastra la cifra salarial. El punto negativo lo evalúa el juez LLM o el revisor humano.",
+  "notas": "Borrador. Requiere dos dictámenes independientes. Regresión del PR #290: el seguimiento se interpreta ANTES de recuperar y no arrastra la cifra salarial. El punto negativo lo evalúa el juez LLM o el revisor.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,
     "dictamen": "pendiente",
-    "evidencia": null
+    "evidencia": null,
+    "tipo": null,
+    "modelo": null,
+    "proveedor": null,
+    "sustento": null,
+    "motivo": null
   },
   "revisor_2": {
     "nombre": null,
     "fecha": null,
     "dictamen": "pendiente",
-    "evidencia": null
+    "evidencia": null,
+    "tipo": null,
+    "modelo": null,
+    "proveedor": null,
+    "sustento": null,
+    "motivo": null
   }
 }

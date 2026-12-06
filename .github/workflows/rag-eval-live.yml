@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: Capturar respuestas o calibrar con dictámenes humanos
+        description: Capturar respuestas o calibrar con dictámenes de los revisores
         type: choice
         options: [capture, calibrate]
         default: capture
@@ -97,7 +97,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-      - name: Verificar prerrequisitos de calibración humana
+      - name: Verificar prerrequisitos de calibración
         env:
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -106,7 +106,7 @@ jobs:
           set -euo pipefail
           [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]
           test -n "$OPENROUTER_API_KEY"
-          test -s apps/api/test/rag-bank/calibracion-humana.json
+          test -s apps/api/test/rag-bank/calibracion-revisores.json
       - uses: actions/download-artifact@v4
         with:
           name: rag-eval-live
@@ -127,7 +127,7 @@ jobs:
           shopt -s nullglob
           files=(captura-rag/evidence/*.json)
           test "${#files[@]}" -eq 1
-          node apps/api/test/rag-bank/judge-live.mjs "${files[0]}" apps/api/test/rag-bank/calibracion-humana.json apps/api/test/rag-bank/calibracion-sintetica.json calibracion-live.json
+          node apps/api/test/rag-bank/judge-live.mjs "${files[0]}" apps/api/test/rag-bank/calibracion-revisores.json apps/api/test/rag-bank/calibracion-sintetica.json calibracion-live.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -3,25 +3,25 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { agreement, calibrationThreshold, judge, rubric, rubricFields } from './judge.mjs';
-import { loadBank } from './validate.mjs';
+import { loadBank, reviewerKey } from './validate.mjs';
 
-export function bindHumanRatings(evidenceBytes, humans, cases) {
+export function bindReviewerRatings(evidenceBytes, reviews, cases) {
   const evidence = JSON.parse(evidenceBytes.toString('utf8'));
   assert.equal(evidence.modo, 'live', 'Se requiere evidencia de una campaña live');
-  assert.equal(humans.sha256_evidencia, createHash('sha256').update(evidenceBytes).digest('hex'),
-    'Los dictámenes humanos no corresponden a esta evidencia');
-  const reviewers = humans.revisores;
+  assert.equal(reviews.sha256_evidencia, createHash('sha256').update(evidenceBytes).digest('hex'),
+    'Los dictámenes de los revisores no corresponden a esta evidencia');
+  const reviewers = reviews.revisores;
   assert.ok(Array.isArray(reviewers) && reviewers.length === 2 &&
     reviewers.every((name) => typeof name === 'string' && name.trim()) &&
-    new Set(reviewers.map((name) => name.trim().toLowerCase())).size === 2,
-  'Se requieren dos revisores humanos distintos');
-  assert.ok(Array.isArray(humans.casos) && humans.casos.length >= 20 && humans.casos.length <= 30 &&
-    new Set(humans.casos.map(({ id }) => id)).size === humans.casos.length,
-  'La calibración requiere de 20 a 30 casos humanos únicos');
+    new Set(reviewers.map(reviewerKey)).size === 2,
+  'Se requieren dos revisores distintos');
+  assert.ok(Array.isArray(reviews.casos) && reviews.casos.length >= 20 && reviews.casos.length <= 30 &&
+    new Set(reviews.casos.map(({ id }) => id)).size === reviews.casos.length,
+  'La calibración requiere de 20 a 30 casos únicos');
   const byCase = new Map(cases.map((entry) => [entry.id, entry]));
   const results = new Map(evidence.resultados.map((entry) => [entry.caso_id, entry.ejecuciones[0]]));
   const measured = new Set();
-  const bound = humans.casos.map(({ id, evidencia, fuentes, puntuaciones }) => {
+  const bound = reviews.casos.map(({ id, evidencia, fuentes, puntuaciones }) => {
     const bank = byCase.get(id);
     const run = results.get(id);
     assert.ok(bank && !id.startsWith('CD-SYN') && run?.decision_obtenida && run.texto,
@@ -34,12 +34,12 @@ export function bindHumanRatings(evidenceBytes, humans, cases) {
       typeof source.documento === 'string' && source.documento.trim() &&
       typeof source.version === 'string' && source.version.trim() &&
       Number.isSafeInteger(source.pagina) && source.pagina > 0 &&
-      typeof source.extracto === 'string' && source.extracto.trim()), id + ': fuente humana sin trazabilidad');
+      typeof source.extracto === 'string' && source.extracto.trim()), id + ': fuente sin trazabilidad');
     if (bank.decision_esperada === 'respuesta') assert.ok(fuentes.length, id + ': respuesta sin extractos adjudicados');
     for (const item of puntuaciones) {
       for (const key of rubricFields) {
         const value = item[key];
-        assert.ok(value === null || (Number.isInteger(value) && value >= 0 && value <= 3), id + ': puntuación humana inválida');
+        assert.ok(value === null || (Number.isInteger(value) && value >= 0 && value <= 3), id + ': puntuación de revisor inválida');
         if (value !== null) measured.add(key);
       }
     }
@@ -55,7 +55,7 @@ export function bindHumanRatings(evidenceBytes, humans, cases) {
       },
     };
   });
-  assert.equal(measured.size, rubricFields.length, 'La muestra humana debe medir los cuatro indicadores');
+  assert.equal(measured.size, rubricFields.length, 'La muestra debe medir los cuatro indicadores');
   return bound;
 }
 
@@ -85,14 +85,14 @@ function liveRequest(key) {
 async function main() {
   assert.equal(process.env.RAG_LIVE_AUTHORIZED, 'true', 'Falta autorización del PO');
   assert.equal(process.env.RAG_TSK_0145_CLOSED, 'true', 'TSK-0145 sigue abierto');
-  const [evidence, humanFile, syntheticFile, output] = process.argv.slice(2);
-  assert.ok(evidence && humanFile && syntheticFile && output, 'Uso: judge-live.mjs <evidencia> <humana> <sintética> <salida>');
+  const [evidence, reviewFile, syntheticFile, output] = process.argv.slice(2);
+  assert.ok(evidence && reviewFile && syntheticFile && output, 'Uso: judge-live.mjs <evidencia> <revisiones> <sintética> <salida>');
   const key = process.env.OPENROUTER_API_KEY?.trim();
   const modeloPrincipal = process.env.RAG_MODELO_PRINCIPAL?.trim();
   const modeloRespaldo = process.env.RAG_MODELO_JUEZ?.trim();
   assert.ok(key && modeloPrincipal && modeloRespaldo && modeloPrincipal.toLowerCase() !== modeloRespaldo.toLowerCase(),
     'Configure la clave autorizada y dos modelos distintos');
-  const bound = bindHumanRatings(readFileSync(evidence), JSON.parse(readFileSync(humanFile, 'utf8')), loadBank());
+  const bound = bindReviewerRatings(readFileSync(evidence), JSON.parse(readFileSync(reviewFile, 'utf8')), loadBank());
   const calibration = JSON.parse(readFileSync(syntheticFile, 'utf8'));
   assert.ok(calibration.modo === 'sintetico' && calibration.veredicto === 'PASS' && Number.isFinite(calibration.acuerdo),
     'Referencia sintética no verificada');
