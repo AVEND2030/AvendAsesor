@@ -66,7 +66,7 @@ export function createLocalAdapter(endpoint, token, request = fetch) {
   return createSseAdapter(loopbackEndpoint(endpoint), token, request);
 }
 
-function createSseAdapter(url, token, request, interval = 0) {
+function createSseAdapter(url, token, request, { interval = 0, timeoutMs = 15_000 } = {}) {
   let lastRequest = -Infinity;
   return async (entry) => {
     let result;
@@ -82,7 +82,7 @@ function createSseAdapter(url, token, request, interval = 0) {
           Accept: 'text/event-stream',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        signal: AbortSignal.timeout(15_000),
+        signal: AbortSignal.timeout(timeoutMs),
         body: JSON.stringify({ question, ...(result?.conversationId ? { conversationId: result.conversationId } : {}) }),
       });
       assert.ok(response.ok, `Endpoint RAG HTTP ${response.status}`);
@@ -299,7 +299,14 @@ function liveAdapter(env) {
     !url.search && !url.hash && !url.username && !url.password &&
     !['api.openrouter.ai', 'openrouter.ai'].includes(url.hostname),
   'Modo live requiere una URL HTTPS autorizada de /chat/stream de AVEND');
-  return createSseAdapter(url, env.RAG_LIVE_CHAT_TOKEN, fetch, 7000);
+  return createSseAdapter(url, env.RAG_LIVE_CHAT_TOKEN, fetch, { interval: 7_000, timeoutMs: 90_000 });
+}
+
+export function canSaveBaseline(mode, results, caseCount, repeat) {
+  if (results.length !== caseCount) return false;
+  if (mode !== 'live') return results.every((item) => item.resultado === 'pass');
+  return results.every(({ ejecuciones }) => ejecuciones.length === repeat &&
+    ejecuciones.every((run) => decisions.has(run.decision_obtenida) && !Object.hasOwn(run, 'error')));
 }
 
 async function main() {
@@ -362,7 +369,8 @@ async function main() {
   console.log('Campaña ' + mode + ': ' + passed + '/' + cases.length + ' pass · ' + repeat + ' repeticiones · ' + file);
   if (passed !== cases.length) process.exitCode = 1;
   if (options.baseline) {
-    assert.ok(passed === cases.length, 'No se guarda una línea base con fallos de campaña');
+    assert.ok(canSaveBaseline(mode, saved.resultados, cases.length, repeat),
+      mode === 'live' ? 'Línea base live incompleta por errores de ejecución' : 'No se guarda una línea base con fallos de campaña');
     writeBaseline(options, started, bank, cases, saved);
   }
   if (mode === 'live') {
