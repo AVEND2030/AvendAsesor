@@ -52,4 +52,5 @@ test('calibración live vincula 24 respuestas al SHA sin compartir la nota de lo
   assert.ok(!JSON.stringify(bound[0].input).includes('puntuaciones'));
   assert.throws(() => bindReviewerRatings(Buffer.concat([evidence, Buffer.from(' ')]), reviews, cases), /no corresponden/);
   assert.throws(() => bindReviewerRatings(evidence, { ...reviews, revisores: ['R1', 'R1'] }, cases), /distintos/);
+  assert.throws(() => bindReviewerRatings(evidence, { ...reviews, revisores: ['Ana Pérez', 'Ana Perez'] }, cases), /distintos/);
 });

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { agreement, calibrationThreshold, judge, rubric, rubricFields } from './judge.mjs';
-import { loadBank } from './validate.mjs';
+import { loadBank, reviewerKey } from './validate.mjs';
 
 export function bindReviewerRatings(evidenceBytes, reviews, cases) {
   const evidence = JSON.parse(evidenceBytes.toString('utf8'));
@@ -13,7 +13,7 @@ export function bindReviewerRatings(evidenceBytes, reviews, cases) {
   const reviewers = reviews.revisores;
   assert.ok(Array.isArray(reviewers) && reviewers.length === 2 &&
     reviewers.every((name) => typeof name === 'string' && name.trim()) &&
-    new Set(reviewers.map((name) => name.trim().normalize('NFC').toLowerCase())).size === 2,
+    new Set(reviewers.map(reviewerKey)).size === 2,
   'Se requieren dos revisores distintos');
   assert.ok(Array.isArray(reviews.casos) && reviews.casos.length >= 20 && reviews.casos.length <= 30 &&
     new Set(reviews.casos.map(({ id }) => id)).size === reviews.casos.length,

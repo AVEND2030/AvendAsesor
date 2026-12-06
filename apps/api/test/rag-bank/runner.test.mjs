@@ -235,6 +235,7 @@ test('adjudicación: sin tipo no se aprueba y la evidencia debe citar', () => {
   assert.throws(() => validateReviews(review({ evidencia: 'N/A' })), /abreviatura/);
   assert.throws(() => validateReviews(review({ evidencia: '-' })), /no aporta contenido/);
   assert.throws(() => validateReviews(review({ evidencia: '.' })), /no aporta contenido/);
+  assert.throws(() => validateReviews(review({ evidencia: '.'.repeat(22) })), /no aporta contenido/);
   assert.throws(() => validateReviews(review({ evidencia: 'revisado contra la norma vigente del sector' })),
     /debe citar página o artículo/);
   const nonAnswer = completeEntry({
@@ -315,6 +316,10 @@ test('adjudicación: un pendiente no puede llevar firma y un modelo vacío no cu
     revisor_2: iaBackup({ modelo: '--' }) })), /sin modelo/);
   assert.throws(() => validateReviews(completeEntry({
     revisor_2: iaBackup({ proveedor: 'G' }) })), /sin proveedor/);
+  assert.throws(() => validateReviews(completeEntry({
+    revisor_2: iaBackup({ proveedor: '--' }) })), /sin proveedor/);
+  assert.throws(() => validateReviews(completeEntry({
+    revisor_1: iaReview({ nombre: '--' }) })), /no aporta identidad/);
 });
 
 test('el esquema acepta los campos nuevos y rechaza valores fuera del contrato', () => {

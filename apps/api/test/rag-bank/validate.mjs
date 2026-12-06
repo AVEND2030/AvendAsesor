@@ -40,6 +40,9 @@ const normalizeModel = (value) => {
 };
 const lettersAndDigits = (value) => normalizeText(value).normalize('NFD')
   .replace(/[\u0300-\u036f]/gu, '').replace(/[^a-z0-9]+/gu, '');
+// Clave de identidad de un revisor: pliega tildes, espacios, guiones y mayúsculas,
+// para que "Ana Pérez", "Ana Perez" y "Ana-Perez" sean el mismo firmante.
+export const reviewerKey = (value) => lettersAndDigits(value);
 const citationPattern = /(?:p(?:á|a)g(?:s|inas?)?\.?|pp?\.|arts?\.?|art[íi]culos?|numeral|num\.)\s*\d+/iu;
 const sustentoPattern = /^https?:\/\/\S+$/iu;
 const decisions = new Set(['respuesta', 'aclaracion', 'abstencion', 'conversacional']);
@@ -66,12 +69,14 @@ export function validateReviews(entry) {
       continue;
     }
     assert.ok(nombre && fecha && evidencia, `${entry.id}: dictamen sin nombre, fecha o evidencia`);
+    assert.ok(lettersAndDigits(nombre).length > 0, `${entry.id}: el nombre del revisor no aporta identidad`);
     const date = new Date(fecha);
     assert.ok(Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === fecha, `${entry.id}: fecha inválida`);
     assert.ok(['persona', 'ia'].includes(tipo), `${entry.id}: dictamen sin tipo de revisor`);
     assert.ok(!/^(?:n\/a|na|s\/d|ninguna|no aplica)\.?$/iu.test(normalizeText(evidencia)),
       `${entry.id}: la evidencia no puede ser una abreviatura sin sustento`);
-    assert.ok(String(evidencia).trim().length >= 20, `${entry.id}: la evidencia no aporta contenido`);
+    assert.ok(String(evidencia).trim().length >= 20 && lettersAndDigits(evidencia).length >= 5,
+      `${entry.id}: la evidencia no aporta contenido`);
     if (entry.decision_esperada === 'respuesta') {
       assert.match(evidencia, citationPattern, `${entry.id}: la evidencia de una respuesta debe citar página o artículo`);
     }
@@ -81,7 +86,8 @@ export function validateReviews(entry) {
     if (tipo === 'ia') {
       assert.ok(typeof modelo === 'string' && modelo.trim().length >= 2 && lettersAndDigits(modelo).length >= 2,
         `${entry.id}: revisor IA sin modelo`);
-      assert.ok(typeof proveedor === 'string' && proveedor.trim().length >= 2, `${entry.id}: revisor IA sin proveedor`);
+      assert.ok(typeof proveedor === 'string' && proveedor.trim().length >= 2 && lettersAndDigits(proveedor).length >= 2,
+        `${entry.id}: revisor IA sin proveedor`);
       assert.notEqual(lettersAndDigits(proveedor), lettersAndDigits(modelo), `${entry.id}: el proveedor no identifica al revisor`);
       assert.ok(lettersAndDigits(nombre).includes(lettersAndDigits(modelo)),
         `${entry.id}: el nombre del revisor IA debe identificar su modelo`);
@@ -95,8 +101,11 @@ export function validateReviews(entry) {
       }
     }
   }
-  const names = reviews.map(({ nombre }) => lettersAndDigits(nombre));
-  assert.ok(!names[0] || !names[1] || names[0] !== names[1], `${entry.id}: se requieren dos revisores distintos`);
+  const signed = reviews.filter(({ dictamen }) => dictamen !== 'pendiente');
+  if (signed.length === 2) {
+    const names = signed.map(({ nombre }) => reviewerKey(nombre));
+    assert.notEqual(names[0], names[1], `${entry.id}: se requieren dos revisores distintos`);
+  }
   if (reviews.every(({ tipo: kind }) => kind === 'ia')) {
     assert.ok(normalizeModel(reviews[0].modelo) !== normalizeModel(reviews[1].modelo),
       `${entry.id}: dos revisiones del mismo modelo no son independientes`);
