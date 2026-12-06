@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { loadBank, validateAdjudication, validateFamilies, validateThresholdConfig } from './validate.mjs';
-import { createLocalAdapter, evaluateThresholds, loopbackEndpoint, runCampaign, scoreResponse } from './runner.mjs';
+import { canSaveBaseline, createLocalAdapter, evaluateThresholds, loopbackEndpoint, runCampaign, scoreResponse } from './runner.mjs';
 import { mockAnswer } from './mock.mjs';
 
 test('humo del banco: 40–60 casos, negativos y familias', async () => {
@@ -121,4 +121,25 @@ test('valida umbrales de las trece familias', () => {
   const invalid = structuredClone(families);
   invalid.familias.salarios.minimos.fidelidad = 1.01;
   assert.throws(() => validateThresholdConfig(invalid), /fuera de rango/);
+});
+
+test('la línea base live conserva fallos de calidad con tres respuestas evaluables', async () => {
+  const entry = loadBank().find(({ id }) => id === 'CD-SYN03');
+  const wrong = () => mockAnswer({ id: 'CD-012' });
+  const { resultados } = await runCampaign([entry], wrong, 3, { judgeAdapter: null });
+  assert.equal(resultados[0].resultado, 'fail');
+  assert.equal(canSaveBaseline('live', resultados, 1, 3), true);
+  assert.equal(canSaveBaseline('mock', resultados, 1, 3), false);
+  assert.equal(canSaveBaseline('loopback', resultados, 1, 3), false);
+  assert.equal(canSaveBaseline('live', resultados, 2, 3), false);
+  assert.equal(canSaveBaseline('live', resultados, 1, 4), false);
+
+  let attempt = 0;
+  const interrupted = await runCampaign([entry], () => {
+    if (++attempt === 2) throw new Error('Error técnico simulado');
+    return wrong();
+  }, 3, { judgeAdapter: null });
+  assert.deepEqual(interrupted.resultados[0].ejecuciones.map((run) => run.decision_obtenida),
+    ['conversacional', null, 'conversacional']);
+  assert.equal(canSaveBaseline('live', interrupted.resultados, 1, 3), false);
 });
