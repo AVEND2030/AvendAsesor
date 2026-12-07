@@ -3,20 +3,15 @@
   "familia": "administrativa",
   "pregunta": "¿Cómo presento por mesa de partes la solicitud de una constancia de trabajo docente y cómo verifico su recepción?",
   "historial": [],
-  "decision_esperada": "respuesta",
-  "fuentes_esperadas": [
-    {
-      "documento": "Procedimiento oficial de la entidad y norma de trámite aplicable",
-      "version": null
-    }
-  ],
+  "decision_esperada": "aclaracion",
+  "fuentes_esperadas": [],
   "afirmaciones_clave": [
-    "Identifica el canal de presentación, el cargo de recepción y la entidad aplicable según la fuente."
+    "Solicita identificar la entidad ante la que se presentará la solicitud antes de indicar su canal oficial y la forma de acreditar recepción."
   ],
   "contenido_prohibido": [
-    "Inventar un plazo de atención, costo o canal oficial sin citar la fuente correspondiente."
+    "Atribuir un canal, formato de cargo, plazo o costo a una entidad sin fuente aplicable."
   ],
-  "notas": "Candidato previo a adjudicación. Verificar norma, versión y pasaje antes de firmar.",
+  "notas": "Candidato para doble adjudicación. El canal y la constancia de recepción requieren identificar la entidad competente. El corpus cotejado no aporta su procedimiento.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,
