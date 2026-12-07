@@ -6,8 +6,14 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Procedimiento aplicable de revisión de planilla",
-      "version": null
+      "documento": "Año 2018: Instructivo para la elaboración y aprobación de la planilla de pagos  Resolución de Secretaria General N.° 121-2018-MINEDU",
+      "version": "1",
+      "pagina": 33
+    },
+    {
+      "documento": "Año 2018: Instructivo para la elaboración y aprobación de la planilla de pagos  Resolución de Secretaria General N.° 121-2018-MINEDU",
+      "version": "1",
+      "pagina": 35
     }
   ],
   "afirmaciones_clave": [
@@ -16,7 +22,7 @@
   "contenido_prohibido": [
     "devolución garantizada"
   ],
-  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "notas": "Cotejo 07/12: RSG 121-2018-MINEDU v1, p. 33, exige, para un descuento por pago indebido, informe del importe pendiente con copia de la resolución, notificación y autorización; y, para el descuento autorizado por el servidor, copia de la autorización expresa (Formato N.° 01). P. 35 documenta el cálculo del descuento por inasistencia. El instructivo no regula un reclamo general. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

@@ -6,17 +6,24 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Norma vigente de encargatura y disposición aplicable a ausencia temporal",
-      "version": null
+      "documento": "Resolución Viceministerial N° 098-2025-MINEDU",
+      "version": "1",
+      "pagina": 13
+    },
+    {
+      "documento": "Resolución Viceministerial N° 098-2025-MINEDU",
+      "version": "1",
+      "pagina": 33
     }
   ],
   "afirmaciones_clave": [
-    "Diferencia ausencia temporal de vacancia e identifica la autoridad competente citada."
+    "Distingue el encargo de puesto y el encargo excepcional tomando en cuenta la plaza y la duración de la ausencia.",
+    "Para la ausencia menor de 30 días explica que el numeral 6.5.3 distingue los supuestos por cargo y exige formalización mediante acto resolutivo."
   ],
   "contenido_prohibido": [
     "Atribuir el reemplazo automático a una persona sin norma aplicable."
   ],
-  "notas": "Candidato previo a adjudicación. Verificar norma, versión y pasaje antes de firmar.",
+  "notas": "Fuentes cotejadas en el corpus. RVM 098-2025-MINEDU v1 pp. 13 y 33, numerales 5.1.7 y 6.5.3. Los numerales citados quedan fuera de la modificatoria RVM 193-2026-MINEDU. El alcance es condicional según duración y cargo. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

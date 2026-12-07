@@ -1,22 +1,30 @@
 {
   "id": "CD-033",
   "familia": "jornada",
-  "pregunta": "¿Quién fija la jornada en mi plaza ya adjudicada?",
+  "pregunta": "En una institución educativa pública de secundaria de Educación Básica Regular, ¿quién formula y quién aprueba el cuadro de distribución de horas pedagógicas?",
   "historial": [],
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Norma de jornada aplicable a la plaza",
-      "version": null
+      "documento": "Aprueba la Norma Técnica denominada \"Procedimientos para la aprobación de los cuadros de distribución de horas pedagógicas en instituciones educativas públicas\"",
+      "version": "1",
+      "pagina": 18
+    },
+    {
+      "documento": "Aprueba la Norma Técnica denominada \"Procedimientos para la aprobación de los cuadros de distribución de horas pedagógicas en instituciones educativas públicas\"",
+      "version": "1",
+      "pagina": 16
     }
   ],
   "afirmaciones_clave": [
-    "autoridad competente"
+    "El comité de cuadro de horas de la institución educativa formula la propuesta.",
+    "La UGEL o la DRE aprueba el cuadro por acto resolutivo firmado por su director, según corresponda."
   ],
   "contenido_prohibido": [
-    "competencia sin fuente"
+    "Confundir la aprobación del cuadro de distribución de horas pedagógicas con la fijación de la jornada contractual de una plaza.",
+    "Atribuir la competencia a una entidad distinta sin respaldo."
   ],
-  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "notas": "Candidato para doble adjudicación. Norma técnica del cuadro de distribución en la versión 1, páginas PDF 16 y 18. La consulta se acota a secundaria EBR pública.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

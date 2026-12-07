@@ -6,21 +6,27 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Escala oficial RIM vigente aplicable a la primera escala y jornada de 40 horas",
-      "version": null
+      "documento": "Decreto Supremo N.° 277-2025-EF",
+      "version": "2",
+      "pagina": 1
+    },
+    {
+      "documento": "Decreto Supremo N.° 277-2025-EF",
+      "version": "2",
+      "pagina": 2
     }
   ],
   "afirmaciones_clave": [
-    "Identifica escala y jornada aplicables y cita cada fila",
-    "presenta la remuneración como tabla o lista con su importe",
-    "asocia el importe a la jornada o escala consultada",
-    "cita la fuente del monto"
+    "Identifica la primera escala y el valor de S/ 116,69 por hora semanal-mensual fijado por el artículo 1 del DS 277-2025-EF.",
+    "Calcula S/ 4 667,60 para 40 horas usando ese valor, como derivación aritmética.",
+    "Distingue la RIM derivada para un nombrado del importe del coordinador contratado del artículo 2.3."
   ],
   "contenido_prohibido": [
-    "Aplicar una jornada o escala distinta.",
-    "Presentar un importe sin respaldo documental y validación firmada de Remuneraciones."
+    "Atribuir el importe derivado a una fila del decreto.",
+    "Asegurar vigencia actual sin evidencia del periodo.",
+    "Aplicar una escala o jornada distinta."
   ],
-  "notas": "Borrador. Requiere dos dictámenes independientes. El importe exacto NO se fija como punto: debe validarlo Remuneraciones contra la escala vigente firmada. Completar 'fuentes_esperadas' con la fuente real de la tabla (p. ej. resolución de la escala) y verificar que la respuesta extractiva ponga la cita en cada fila. Exclusión de la hoja piloto: Importe sujeto a respaldo firmado de Remuneraciones. Identificar documento, versión, vigencia y ubicación exactos antes de adjudicar.",
+  "notas": "Candidato de ronda 2 para doble adjudicación. Candidato en discrepancia para nueva revisión. El DS 277-2025-EF deroga los artículos 1 a 3 del DS 049-2025-EF. Se cotejaron los fragmentos y la versión 2 del inventario, con identidad de cita validada por el contrato de sanitización. El monto se deriva del valor hora del nombrado.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

@@ -6,8 +6,14 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Ley y reglamento aplicables",
-      "version": null
+      "documento": "Ley N 29944, Ley de Reforma Magisterial",
+      "version": "1",
+      "pagina": 26
+    },
+    {
+      "documento": "Norma Técnica de licencias, permisos y vacaciones de profesores",
+      "version": "1",
+      "pagina": 17
     }
   ],
   "afirmaciones_clave": [
@@ -16,7 +22,7 @@
   "contenido_prohibido": [
     "regla sin identificar"
   ],
-  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "notas": "Cotejo 07/12: Ley 29944 v1, p. 26, art. 71, define la licencia como derecho y su clasificación; Norma Técnica de licencias v1, p. 17, numeral 5.4, fija el procedimiento con plazo y requisitos. El ejemplo muestra la distinción entre alcance en la ley y procedimiento en la norma técnica, sin exigir una norma única para un derecho no identificado. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

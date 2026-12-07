@@ -4,15 +4,26 @@
   "pregunta": "¿Quién decide cuántas horas de enseñanza me corresponden como docente?",
   "historial": [],
   "decision_esperada": "respuesta",
-  "fuentes_esperadas": [],
+  "fuentes_esperadas": [
+    {
+      "documento": "Aprueba la Norma Técnica denominada \"Procedimientos para la aprobación de los cuadros de distribución de horas pedagógicas en instituciones educativas públicas\"",
+      "version": "1",
+      "pagina": 16
+    },
+    {
+      "documento": "Aprueba la Norma Técnica denominada \"Procedimientos para la aprobación de los cuadros de distribución de horas pedagógicas en instituciones educativas públicas\"",
+      "version": "1",
+      "pagina": 18
+    }
+  ],
   "afirmaciones_clave": [
-    "responde quién o qué norma determina las horas de enseñanza",
-    "cita la fuente que lo establece"
+    "En el procedimiento ordinario de la RVM 184-2026-MINEDU, el comité de la institución educativa elabora la propuesta del cuadro de distribución. La norma también contempla cuadros formulados por la UGEL.",
+    "La propuesta se aprueba mediante acto resolutivo del director de la UGEL o DRE, según corresponda."
   ],
   "contenido_prohibido": [
     "Asignar competencia o cantidad de horas sin respaldo."
   ],
-  "notas": "Borrador. Requiere dos dictámenes independientes. Corregido en P1 (respuesta desde el fragmento verificado). Validar el responsable normativo exacto contra el corpus y añadirlo al punto.",
+  "notas": "Fuentes cotejadas en el corpus. RVM 184-2026-MINEDU v1, pp. 16 y 18. La competencia se explica para el cuadro de horas de las instituciones educativas públicas comprendidas en la norma, distinguiendo la formulación ordinaria de la IE y los cuadros que formula la UGEL. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

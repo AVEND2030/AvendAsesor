@@ -4,15 +4,21 @@
   "pregunta": "Soy docente nombrado, ¿cuántos días de licencia me corresponden por descanso médico?",
   "historial": [],
   "decision_esperada": "respuesta",
-  "fuentes_esperadas": [],
+  "fuentes_esperadas": [
+    {
+      "documento": "Norma Técnica de licencias, permisos y vacaciones de profesores",
+      "version": "1",
+      "pagina": 16
+    }
+  ],
   "afirmaciones_clave": [
-    "indica los días de licencia según la condición declarada",
+    "indica que los días son los del descanso médico acreditado en el CM o CITT, y no una tabla fija por condición",
     "cita el documento que regula el descanso médico"
   ],
   "contenido_prohibido": [
     "Extender la regla del nombrado a otros regímenes sin evidencia."
   ],
-  "notas": "Borrador. Requiere dos dictámenes independientes. Validar los días exactos contra la norma del corpus y añadirlos como punto ('menciona N días') solo cuando Remuneraciones/curaduría los confirme. Verificar que no extiende la regla a otro régimen.",
+  "notas": "Candidato de ronda 2 para doble adjudicación. Corrección 06/12 (ronda 2): la norma no fija días por condición; remite al periodo indicado en el CM o CITT.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

@@ -36,8 +36,8 @@ export async function mockJudge({ respuesta, afirmaciones, contexto = {} }) {
   }));
 }
 
-const clarification = new Set([1, 5, 13, 18, 22, 26, 30, 34, 38, 44]);
-const abstention = new Set([6, 7, 16, 20, 24, 27, 31, 36, 40, 43, 56, 57, 58]);
+const clarification = new Set([1, 13, 18, 22, 26, 30, 34, 38, 44, 55]);
+const abstention = new Set([7, 10, 16, 20, 24, 27, 31, 32, 36, 40, 43, 56, 57, 58]);
 const conversational = new Set([12, 45, 46, 47, 48]);
 const texts = {
   reasignaciones: 'En reasignación por unidad familiar, revise la causal, la convocatoria y la etapa.',

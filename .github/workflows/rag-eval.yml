@@ -51,7 +51,7 @@ jobs:
           node-version-file: .nvmrc
       - run: node apps/api/test/rag-bank/runner.mjs --mock --repeat 3 --baseline --evidence-dir evidence/ --baseline-dir baseline-actual/
       - run: node apps/api/test/rag-bank/verify-evidence.mjs evidence/ 3
-      - run: node apps/api/test/rag-bank/compare-baseline.mjs apps/api/test/rag-bank/baseline/baseline-2026-12-03.json baseline-actual/baseline-*.json
+      - run: node apps/api/test/rag-bank/compare-baseline.mjs apps/api/test/rag-bank/baseline/mock-pr319-provisional.json baseline-actual/baseline-*.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

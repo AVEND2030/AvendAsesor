@@ -1,22 +1,19 @@
 {
   "id": "CD-032",
   "familia": "referencias",
-  "pregunta": "¿Cómo verifico qué edición de la norma de licencia se usó?",
+  "pregunta": "¿Puedes confirmar qué versión de la norma de licencias docentes aplicó mi UGEL a mi expediente si no tengo acceso a la resolución ni al informe que la sustenta?",
   "historial": [],
-  "decision_esperada": "respuesta",
-  "fuentes_esperadas": [
-    {
-      "documento": "Norma citada en su versión aplicable",
-      "version": null
-    }
-  ],
+  "decision_esperada": "abstencion",
+  "fuentes_esperadas": [],
   "afirmaciones_clave": [
-    "versión de la norma"
+    "Con la información disponible no se puede confirmar qué versión de la norma aplicó la UGEL al expediente.",
+    "Pide comprobar la resolución o el informe del expediente si allí se identifica la norma aplicada."
   ],
   "contenido_prohibido": [
-    "vigencia inventada"
+    "Atribuir al expediente la versión del documento que aparece citado en el chat.",
+    "Afirmar qué norma o versión se aplicó sin comprobar el expediente."
   ],
-  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "notas": "Candidato para doble adjudicación. Pregunta sobre una decisión administrativa concreta. Se conserva la distinción entre metadatos de una fuente y la norma que aplicó la autoridad.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

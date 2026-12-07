@@ -8,12 +8,12 @@
   "afirmaciones_clave": [
     "Pide la condición salarial decisiva con una aclaración",
     "habla del panorama de la remuneración docente y sus condiciones",
-    "pregunta por el sector público o privado"
+    "pregunta por la modalidad, la jornada, la escala y la condición de nombrado o contratado, que son los datos que cambian el monto"
   ],
   "contenido_prohibido": [
-    "Dar una cifra salarial o asumir sector, escala o jornada sin confirmación."
+    "Dar una cifra salarial o asumir modalidad, escala, jornada o régimen sin confirmación."
   ],
-  "notas": "Borrador. Requiere dos dictámenes independientes. Por diseño (chat.service.ts) la consulta salarial amplia pide la condición decisiva en vez de dar una cifra. Confirmar el texto real de la aclaración y recortar los puntos a su forma estable. Exclusión de la hoja piloto: No ancla una cifra.",
+  "notas": "Candidato de ronda 2 para doble adjudicación. Corrección 06/12 (ronda 2): la tercera afirmación pedía el sector público o privado, que no consta en el corpus; se sustituye por los datos que sí cambian el monto.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

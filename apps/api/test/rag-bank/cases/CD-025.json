@@ -6,17 +6,24 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Norma vigente sobre licencias",
-      "version": null
+      "documento": "Ley N 29944, Ley de Reforma Magisterial",
+      "version": "1",
+      "pagina": 26
+    },
+    {
+      "documento": "Ley N 29944, Ley de Reforma Magisterial",
+      "version": "1",
+      "pagina": 27
     }
   ],
   "afirmaciones_clave": [
-    "fuente y artículo aplicables"
+    "Identifica el artículo 71 de la Ley 29944 y el derecho a suspender temporalmente el ejercicio de funciones mediante licencia.",
+    "Distingue las licencias con y sin goce de remuneraciones."
   ],
   "contenido_prohibido": [
     "artículo sin respaldo"
   ],
-  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "notas": "Fuentes cotejadas en el corpus. Ley 29944 v1, pp. 26–27, artículo 71. El oráculo cubre la regla y su clasificación; el procedimiento de cada supuesto requiere su fuente específica. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,
