@@ -19,6 +19,8 @@ export interface ChatCitationInput {
 
 export interface ChatContextMessage {
   content: string;
+  id?: string;
+  inReplyToMessageId?: string | null;
   role: ChatReplyRole | 'user';
 }
 

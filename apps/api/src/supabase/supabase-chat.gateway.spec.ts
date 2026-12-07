@@ -264,7 +264,14 @@ describe('SupabaseChatGatewayAdapter', () => {
           lastQuestion: '¿Cuáles son los requisitos de la permuta?',
           selectedModuleId: '8c8b56af-6d0c-4fef-881e-7c00907540dd',
         },
-        messages: [{ content: longAnswer, role: 'assistant' }],
+        messages: [
+          {
+            content: longAnswer,
+            id: 'respuesta-1',
+            inReplyToMessageId: 'pregunta-1',
+            role: 'assistant',
+          },
+        ],
       },
     });
     const gateway = new SupabaseChatGatewayAdapter(client);
@@ -278,7 +285,14 @@ describe('SupabaseChatGatewayAdapter', () => {
     ).resolves.toEqual({
       conversationId,
       lastQuestion: '¿Cuáles son los requisitos de la permuta?',
-      messages: [{ content: longAnswer, role: 'assistant' }],
+      messages: [
+        {
+          content: longAnswer,
+          id: 'respuesta-1',
+          inReplyToMessageId: 'pregunta-1',
+          role: 'assistant',
+        },
+      ],
       selectedModuleId: '8c8b56af-6d0c-4fef-881e-7c00907540dd',
     });
   });

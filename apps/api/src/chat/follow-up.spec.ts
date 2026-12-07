@@ -1,9 +1,11 @@
 import type { ChatContextMessage } from './chat-history.gateway';
 import {
+  acceptedFollowUpChain,
   acceptedFollowUpQuestion,
   extractPendingFollowUp,
   hasGenericPendingOffer,
   isAffirmativeFollowUpAnswer,
+  pendingAnswerRequest,
 } from './follow-up';
 
 const assistantWithSuggestion: ChatContextMessage = {
@@ -32,6 +34,9 @@ describe('seguimientos conversacionales', () => {
     'vale',
     'sí, vale',
     'sí, explícame',
+    'explícame',
+    'dime',
+    'sí, dime',
     'sí, cuéntame',
     'sí, más información',
     'sí, dame más detalles',
@@ -58,6 +63,7 @@ describe('seguimientos conversacionales', () => {
     'luego',
     'sí, desde 2020',
     'sí, 2',
+    'dime qué dice la ley',
   ])('no trata «%s» como una aceptación limpia', (message) => {
     expect(isAffirmativeFollowUpAnswer(message)).toBe(false);
   });
@@ -84,6 +90,172 @@ describe('seguimientos conversacionales', () => {
       fromSuggestions: true,
       question: '¿Cuáles son los requisitos para postular?',
     });
+  });
+
+  it.each([
+    ['', '¿Participas por resultados de la PN o por evaluación de expediente?'],
+    [
+      'Sugerencias: ',
+      '¿Participas por resultados de la PN o por evaluación de expediente?',
+    ],
+    [
+      'Sugerencias: ',
+      '¿Tu postulación es por resultados de la PN o por evaluación de expediente?',
+    ],
+    [
+      'Sugerencias: ',
+      '¿Vas por resultados de la PN o por evaluación de expediente?',
+    ],
+    [
+      'Sugerencias: ',
+      '¿En qué modalidad participas: por resultados de la PN o por evaluación de expediente?',
+    ],
+    [
+      'Sugerencias: ',
+      '¿Es por resultados de la PN o por evaluación de expediente?',
+    ],
+    [
+      'Sugerencias: ',
+      '¿Postulación por resultados de la PN o por evaluación de expediente?',
+    ],
+    [
+      'Sugerencias: ',
+      '¿La inscripción será por resultados de la PN o por evaluación de expediente?',
+    ],
+  ])('conserva la elección pendiente %s%s', (prefix, question) => {
+    const history: ChatContextMessage[] = [
+      {
+        role: 'assistant',
+        content: `La formación depende de la modalidad. [1]\n\n${prefix}${question} Con ese dato, puedo precisar el requisito.`,
+      },
+    ];
+    expect(extractPendingFollowUp(history)).toBeNull();
+    expect(pendingAnswerRequest(history)).toBe(question);
+  });
+
+  it('acepta una explicación con alternativas y una referencia abreviada', () => {
+    const history: ChatContextMessage[] = [
+      {
+        role: 'assistant',
+        content:
+          '¿Quieres que te explique si corresponde jornada completa o parcial según el cuadro N. 22?',
+      },
+    ];
+    expect(pendingAnswerRequest(history)).toBeNull();
+    expect(extractPendingFollowUp(history)?.question).toBe(
+      'Explícame si corresponde jornada completa o parcial según el cuadro N. 22.',
+    );
+    expect(
+      extractPendingFollowUp([
+        {
+          role: 'assistant',
+          content: 'Sugerencias: ¿Aplica el artículo 15 o el 17?',
+        },
+      ])?.question,
+    ).toBe('¿Aplica el artículo 15 o el 17?');
+  });
+
+  it('reconstruye una cadena de tres aceptaciones después de un cambio de tema', () => {
+    const history: ChatContextMessage[] = [
+      { role: 'user', content: '¿Cómo funciona la permuta?' },
+      { role: 'assistant', content: '¿Quieres que te explique la permuta?' },
+      { role: 'user', content: '¿Cómo funciona el PAD?', id: 'a' },
+      {
+        role: 'assistant',
+        content: '¿Quieres que te explique los descargos en el PAD?',
+        inReplyToMessageId: 'a',
+      },
+      { role: 'user', content: 'sí', id: 'b' },
+      {
+        role: 'assistant',
+        content: '¿Quieres que te explique dónde se presentan?',
+        inReplyToMessageId: 'b',
+      },
+      { role: 'user', content: 'dime', id: 'c' },
+      {
+        role: 'assistant',
+        content: '¿Quieres que te explique cuándo se entregan?',
+        inReplyToMessageId: 'c',
+      },
+    ];
+    expect(acceptedFollowUpChain(history)).toEqual({
+      questions: [
+        'Explícame los descargos en el PAD.',
+        'Explícame dónde se presentan.',
+      ],
+      startIndex: 2,
+    });
+    expect(extractPendingFollowUp(history)?.question).toBe(
+      'Explícame cuándo se entregan.',
+    );
+    expect(
+      acceptedFollowUpChain([
+        ...history.slice(0, -1),
+        { ...history.at(-1)!, inReplyToMessageId: 'otra-pregunta' },
+      ]).questions,
+    ).toEqual([]);
+  });
+
+  it('conserva el inicio del trámite cuando el docente ya respondió la aclaración', () => {
+    const history: ChatContextMessage[] = [
+      {
+        role: 'user',
+        id: 'a',
+        content: 'Quiero saber los requisitos de la RM N.° 123-2024-MINEDU',
+      },
+      {
+        role: 'clarification',
+        inReplyToMessageId: 'a',
+        content: '¿Te refieres a renovación o a una postulación nueva?',
+      },
+      { role: 'user', id: 'b', content: 'Renovación' },
+      {
+        role: 'assistant',
+        inReplyToMessageId: 'b',
+        content: '¿Quieres que te explique cómo se acreditan los requisitos?',
+      },
+    ];
+    expect(acceptedFollowUpChain(history).startIndex).toBe(0);
+    expect(
+      acceptedFollowUpChain(
+        history.map((message) =>
+          message.id === 'b'
+            ? { ...message, content: 'Solicito una permuta' }
+            : message,
+        ),
+      ).startIndex,
+    ).toBe(2);
+  });
+
+  it('una consulta intermedia sin tema propio conserva el trámite anterior', () => {
+    const history: ChatContextMessage[] = [
+      {
+        role: 'user',
+        content: 'Quiero saber sobre la renovación de contrato docente.',
+      },
+      {
+        role: 'assistant',
+        content: 'La renovación depende de las condiciones del contrato. [1]',
+      },
+      { role: 'user', content: '¿Y el plazo?' },
+      {
+        role: 'assistant',
+        content: '¿Quieres que te explique qué pasa si no lo cumples?',
+      },
+    ];
+    expect(acceptedFollowUpChain(history).startIndex).toBe(0);
+    for (const content of [
+      '¿Y para una permuta?',
+      '¿Y para solicitar un duplicado de carné?',
+    ]) {
+      expect(
+        acceptedFollowUpChain(
+          history.map((message, index) =>
+            index === 2 ? { ...message, content } : message,
+          ),
+        ).startIndex,
+      ).toBe(2);
+    }
   });
 
   it('reconoce el encabezado de sugerencias con markdown', () => {

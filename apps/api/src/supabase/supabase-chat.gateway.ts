@@ -178,6 +178,11 @@ function parseConversationMessages(data: unknown): ChatContextMessage[] {
     }
     return {
       content: message.content,
+      ...(typeof message.id === 'string' ? { id: message.id } : {}),
+      ...(typeof message.inReplyToMessageId === 'string' ||
+      message.inReplyToMessageId === null
+        ? { inReplyToMessageId: message.inReplyToMessageId }
+        : {}),
       role: message.role as ChatContextMessage['role'],
     };
   });

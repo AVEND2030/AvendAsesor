@@ -1378,8 +1378,12 @@ describe('ChatService', () => {
     expect(ragService.retrieve).toHaveBeenCalledWith(
       '¿Qué documentos debo presentar para acceder a estos cargos?',
       null,
-      [expect.stringContaining('Propuesta aceptada:')],
-      { forceContext: true, salaryContextQuestions: [] },
+      [],
+      {
+        followUpContext: [expect.stringContaining('Propuesta aceptada:')],
+        forceContext: true,
+        salaryContextQuestions: [],
+      },
     );
     expect(answerGateway.generate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1659,6 +1663,79 @@ describe('ChatService', () => {
     expect(events).toEqual([
       {
         data: { message: buildConversationalReply('acknowledgment') },
+        type: 'conversational',
+      },
+    ]);
+    expect(ragService.retrieve).not.toHaveBeenCalled();
+    expect(historyGateway.beginTurn).not.toHaveBeenCalled();
+  });
+
+  it('conserva renovación 2026 y la plaza en una segunda confirmación', async () => {
+    const conversationId = '9c8b56af-6d0c-4fef-881e-7c00907540dd';
+    const introductoryText =
+      'En la renovación de contrato docente 2026 se comprueban las condiciones. [1]';
+    historyGateway.getConversationContext.mockResolvedValue({
+      conversationId,
+      selectedModuleId: null,
+      messages: [
+        { role: 'user', content: 'requisitos para contrato docente' },
+        {
+          role: 'assistant',
+          content:
+            '¿Quieres que te explique qué se presenta si tu caso es de renovación de contrato?',
+        },
+        { role: 'user', content: 'si explicame' },
+        {
+          role: 'assistant',
+          content: `${introductoryText}\n\n¿Quieres que te explique qué pasa si cumples las condiciones pero tu plaza no está disponible?`,
+        },
+      ],
+    });
+    ragService.retrieve.mockResolvedValue({
+      kind: 'no_evidence',
+      topRelevanceScore: null,
+    });
+
+    const events = await collect(service, {
+      conversationId,
+      question: 'sí, dime',
+    });
+
+    expect(ragService.retrieve).toHaveBeenCalledWith(
+      'Explícame qué pasa si cumplo las condiciones pero mi plaza no está disponible.',
+      null,
+      ['requisitos para contrato docente'],
+      {
+        followUpContext: [
+          `Respuesta anterior: ${introductoryText}`,
+          'Explícame qué se presenta si mi caso es de renovación de contrato.',
+        ],
+        forceContext: true,
+        salaryContextQuestions: [],
+      },
+    );
+    expect(historyGateway.beginTurn).toHaveBeenCalledWith(
+      expect.objectContaining({ question: 'sí, dime' }),
+    );
+    expect(events.some((event) => event.type === 'no_evidence')).toBe(true);
+    expect(answerGateway.generate).not.toHaveBeenCalled();
+  });
+
+  it('pide elegir la modalidad si el docente responde «sí» a dos alternativas', async () => {
+    const conversationId = '9c8b56af-6d0c-4fef-881e-7c00907540dd';
+    const choice =
+      '¿Participas por resultados de la PN o por evaluación de expediente?';
+    historyGateway.getConversationContext.mockResolvedValue({
+      conversationId,
+      selectedModuleId: null,
+      messages: [{ role: 'assistant', content: `Sugerencias: ${choice}` }],
+    });
+
+    expect(await collect(service, { conversationId, question: 'sí' })).toEqual([
+      {
+        data: {
+          message: `Para continuar, indícame el dato que falta. ${choice}`,
+        },
         type: 'conversational',
       },
     ]);

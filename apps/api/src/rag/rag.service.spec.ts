@@ -1883,6 +1883,28 @@ describe('RagService', () => {
     );
   });
 
+  it('adds accepted offers to the search without treating their citations as exact filters', async () => {
+    gateway.search.mockResolvedValue([]);
+    await service.retrieve(
+      '¿Qué pasa si la plaza no está disponible?',
+      null,
+      ['¿Cuáles son los requisitos?'],
+      {
+        followUpContext: [
+          'Respuesta anterior: la renovación de contrato docente 2026 se cotejó con la RM N.° 123-2024-MINEDU.',
+        ],
+        forceContext: true,
+      },
+    );
+
+    expect(embeddings.embed).toHaveBeenCalledWith(
+      [expect.stringContaining('renovación de contrato docente 2026')],
+      expect.anything(),
+    );
+    expect(gateway.searchExactReferences).not.toHaveBeenCalled();
+    expect(gateway.search).toHaveBeenCalled();
+  });
+
   it('searches an elliptical follow-up with context in BOTH searches when a module is selected', async () => {
     // Con la pregunta escueta, la global coincidía con plazos de otros temas y
     // declaraba un falso cambio de tema (auditoría de continuidad, 2026-09-23).
