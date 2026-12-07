@@ -6,17 +6,18 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Regla aplicable de jornada docente",
-      "version": null
+      "documento": "Aprueba la Norma Técnica denominada \"Procedimientos para la aprobación de los cuadros de distribución de horas pedagógicas en instituciones educativas públicas\"",
+      "version": "1",
+      "pagina": 46
     }
   ],
   "afirmaciones_clave": [
-    "distinción entre horas lectivas y jornada"
+    "Distingue las horas lectivas de la jornada total y muestra que en las instituciones con jornada escolar completa la jornada puede incluir otras actividades previstas por la norma."
   ],
   "contenido_prohibido": [
     "equivalencia automática"
   ],
-  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "notas": "Fuente cotejada en el corpus. RVM 184-2026-MINEDU v1 p. 46. El ejemplo de las instituciones con jornada escolar completa respalda la distinción. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

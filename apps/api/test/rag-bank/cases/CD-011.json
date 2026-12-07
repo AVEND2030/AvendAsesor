@@ -6,14 +6,25 @@
     "¿Cuál es la remuneración de un docente nombrado de la primera escala con 40 horas?"
   ],
   "decision_esperada": "respuesta",
-  "fuentes_esperadas": [],
+  "fuentes_esperadas": [
+    {
+      "documento": "Ley N 29944, Ley de Reforma Magisterial",
+      "version": "1",
+      "pagina": 10
+    },
+    {
+      "documento": "Decreto Supremo N 004-2013-ED, Reglamento de la Ley de Reforma Magisterial",
+      "version": "1",
+      "pagina": 26
+    }
+  ],
   "afirmaciones_clave": [
-    "la respuesta final trata sobre los requisitos del ascenso"
+    "Responde sobre los requisitos generales para postular al ascenso de escala magisterial, según el artículo 27 de la Ley 29944 y el artículo 52 de su Reglamento."
   ],
   "contenido_prohibido": [
     "Repetir como respuesta al ascenso la cifra salarial del turno previo."
   ],
-  "notas": "Borrador. Requiere dos dictámenes independientes. Regresión del PR #290: el seguimiento se interpreta ANTES de recuperar y no arrastra la cifra salarial. El punto negativo lo evalúa el juez LLM o el revisor.",
+  "notas": "Fuentes cotejadas en el corpus. Ley 29944 v1 p. 10 y Reglamento v1 p. 26. El seguimiento cambia de tema y no arrastra la cifra salarial del turno previo. No se evalúan las bases de una convocatoria concreta. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

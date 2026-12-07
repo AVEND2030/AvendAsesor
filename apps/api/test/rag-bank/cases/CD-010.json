@@ -6,14 +6,16 @@
   "decision_esperada": "abstencion",
   "fuentes_esperadas": [],
   "afirmaciones_clave": [
-    "Explica que el corpus cotejado no establece el trámite para reclamar una diferencia en una remuneración ya pagada.",
-    "Distingue un saldo reconocido, válido y pendiente del ejercicio de una diferencia en un pago que todavía no se ha reconocido."
+    "Explica que en las páginas examinadas no consta un trámite general para reclamar una diferencia en una remuneración ya pagada.",
+    "Distingue un saldo reconocido, válido y pendiente del ejercicio de una diferencia en un pago que todavía no se ha reconocido.",
+    "Distingue el supuesto específico de identificación de un pago indebido y la corrección interna de errores en actos resolutivos del trámite general consultado."
   ],
   "contenido_prohibido": [
     "Presentar el numeral 6.2.2 como procedimiento para reclamar diferencias controvertidas.",
-    "Inventar canal, plazo, documentos u órgano receptor."
+    "Extender la vía de pago indebido del numeral 7.10.2 o la corrección interna del numeral 7.11.6 a toda diferencia de remuneración.",
+    "Inventar canal, plazo, documentos u órgano receptor para el trámite general consultado."
   ],
-  "notas": "Candidato tras dos dictámenes ciegos coincidentes. RSG 121-2018-MINEDU v1 p. 9, numerales 6.1.2 y 6.2.2, aporta distinción contextual. Mantener abstención sobre la vía hasta hallar un pasaje aplicable. Formularios R1/R2 del 07/12, sin migrar firmas al banco.",
+  "notas": "Abstención confirmada con barrido completo 07/12: de las 38 páginas con capa de texto de la RSG 121-2018-MINEDU, «reclamo» no aparece en ninguna y «devolución» solo figura en el contexto de pago indebido. P. 9, numeral 6.2.2 (pago de reintegro), p. 23, numeral 7.10.2 (devolución por pago indebido) y p. 26, numeral 7.11.6 (corrección interna de errores materiales). No hay trámite general de reclamo. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

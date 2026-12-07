@@ -6,17 +6,24 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Norma aplicable a licencias médicas",
-      "version": null
+      "documento": "Norma Técnica de licencias, permisos y vacaciones de profesores",
+      "version": "1",
+      "pagina": 17
+    },
+    {
+      "documento": "Norma Técnica de licencias, permisos y vacaciones de profesores",
+      "version": "1",
+      "pagina": 18
     }
   ],
   "afirmaciones_clave": [
-    "documento de sustento"
+    "Para los primeros 20 días distingue CITT de certificado médico con la documentación adicional exigida.",
+    "Para el goce desde el día 21 identifica el CITT y cita la regla del segundo tramo."
   ],
   "contenido_prohibido": [
     "requisito sin fuente"
   ],
-  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "notas": "Fuentes cotejadas en el corpus. RVM 031-2026-MINEDU v1, pp. 17–18, numeral 5.4.2. Distinguir los documentos de los dos tramos. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

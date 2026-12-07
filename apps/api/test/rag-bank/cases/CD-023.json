@@ -6,17 +6,24 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Norma de contratación y de ingreso",
-      "version": null
+      "documento": "Norma del proceso de contratación docente 2026",
+      "version": "1",
+      "pagina": 2
+    },
+    {
+      "documento": "Ley N 29944, Ley de Reforma Magisterial",
+      "version": "1",
+      "pagina": 6
     }
   ],
   "afirmaciones_clave": [
-    "contratación y nombramiento son vías distintas"
+    "Presentar documentos para una contratación temporal no equivale a ingresar a la Carrera Pública Magisterial.",
+    "El ingreso a la carrera se realiza por concurso público y se formaliza con resolución de nombramiento en la primera escala, según el artículo 17."
   ],
   "contenido_prohibido": [
     "equivalencia automática"
   ],
-  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "notas": "Fuentes cotejadas en el corpus. DS 022-2025-MINEDU v1 p. 2 y Ley 29944 v1 p. 6. El trámite de contratación y el nombramiento tienen efectos distintos. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

@@ -14,7 +14,7 @@ test('humo del banco: 40–60 casos, negativos y familias', async () => {
   const cases = loadBank();
   assert.ok(cases.length >= 40 && cases.length <= 60);
   assert.ok(cases.filter((entry) => entry.decision_esperada === 'abstencion').length >= 5);
-  const { resultados, indicadores } = await runCampaign(cases);
+  const { resultados, indicadores } = await runCampaign(cases, mockAnswer, 1, { requireExactCitations: false });
   assert.deepEqual(resultados.map((row) => row.caso_id), cases.map((entry) => entry.id));
   assert.ok(resultados.every((row) => row.resultado === 'pass'));
   assert.equal(resultados.find((row) => row.caso_id === 'CD-SYN03').decision_obtenida, 'abstencion');
@@ -99,7 +99,7 @@ test('cobertura del roadmap detecta familias vacías, IDs ausentes y asignacione
     /caso asignado a otra familia/);
 });
 
-test('cita por página y coincidencia léxica sin tildes ni puntuación', () => {
+test('cita por página y coincidencia léxica sin tildes ni puntuación', async () => {
   const entry = {
     decision_esperada: 'respuesta',
     fuentes_esperadas: [{ documento: 'Norma A', version: 'v2', pagina: 7 }],
@@ -114,7 +114,13 @@ test('cita por página y coincidencia léxica sin tildes ni puntuación', () => 
   assert.equal(score.completitud, true);
   assert.equal(score.fidelidad, 1);
   assert.equal(score.cita_correcta, true);
-  assert.equal(scoreResponse(entry, { ...answer, citas: [{ ...answer.citas[0], pagina_fin: 6 }] }).cita_correcta, false);
+  const wrongPage = { ...answer, citas: [{ ...answer.citas[0], pagina_fin: 6 }] };
+  const strict = await runCampaign([entry], async () => wrongPage);
+  const mock = await runCampaign([entry], async () => wrongPage, 1, { requireExactCitations: false });
+  assert.equal(strict.resultados[0].cita_correcta, false);
+  assert.equal(strict.resultados[0].resultado, 'fail');
+  assert.equal(mock.resultados[0].cita_correcta, false);
+  assert.equal(mock.resultados[0].resultado, 'pass');
 });
 
 test('valida umbrales de las trece familias', () => {
