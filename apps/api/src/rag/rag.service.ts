@@ -1309,6 +1309,8 @@ interface RetrieveOptions {
   abortSignal?: AbortSignal;
   medicalApplicability?: MedicalLeaveApplicability | null;
   forceContext?: boolean;
+  /** Contexto temático de ofertas aceptadas, sin declaraciones del docente. */
+  followUpContext?: readonly string[];
   /**
    * Consultas que pueden aportar factores salariales. Se separa del contexto
    * de recuperación para que una propuesta aceptada de otro tema no herede la
@@ -2127,7 +2129,10 @@ export class RagService {
     const directReferences = options.legalCrossModule
       ? []
       : exactDocumentReferencesIn(question);
-    const hasPrior = priorUserQuestions.length > 0;
+    const topicQuestions = options.followUpContext?.length
+      ? [...priorUserQuestions, ...options.followUpContext]
+      : priorUserQuestions;
+    const hasPrior = topicQuestions.length > 0;
     /**
      * Proceso que el hilo ya abrió, si el turno actual no lo nombra y depende de
      * él. Se calcula una sola vez por consulta: alimenta la expansión canónica,
@@ -2186,9 +2191,7 @@ export class RagService {
         refersBack(question) ||
         previousDocumentReference ||
         inheritedFactors.length > 0);
-    const contextual = hasPrior
-      ? contextualQuery(question, priorUserQuestions)
-      : question;
+    const contextual = contextualQuery(question, topicQuestions);
     const inheritedReferences =
       !directReferences.length && globalUsesContext
         ? ([...priorUserQuestions]

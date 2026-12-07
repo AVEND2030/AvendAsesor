@@ -1,4 +1,7 @@
 import type { ChatContextMessage } from './chat-history.gateway';
+import { isTopiclessQuestion } from './intent/intent-classifier';
+import { suppliesTurnDetail } from './turn-interpreter';
+import { hasTopicTerm } from '../rag/domain-lexicon';
 import { normalizeSpanishText } from '../rag/text-normalization';
 
 /**
@@ -29,6 +32,7 @@ const ACCEPTANCE_TOKENS = new Set([
   'desde',
   'detalle',
   'detalles',
+  'dime',
   'entendido',
   'entonces',
   'eso',
@@ -84,9 +88,11 @@ const ACCEPTANCE_PRIMARY = new Set([
   'continua',
   'correcto',
   'dale',
+  'dime',
   'eso',
   'exacto',
   'excelente',
+  'explicame',
   'favor',
   'gustaria',
   'hazlo',
@@ -166,6 +172,16 @@ function questionInSuggestions(content: string): string | null {
 
 function lastQuestion(content: string): string | null {
   const withoutTables = content.replace(/^\s*\|.*\|\s*$/gmu, ' ');
+  // Una abreviatura como «N. 22» puede partir la oración, pero no la pregunta.
+  const lastMarkedQuestion = [...withoutTables.matchAll(/¿[^¿?]*\?/gu)].at(-1);
+  if (
+    lastMarkedQuestion &&
+    lastMarkedQuestion.index + lastMarkedQuestion[0].length - 1 ===
+      withoutTables.lastIndexOf('?')
+  ) {
+    const question = lastMarkedQuestion[0].trim();
+    return question.length >= 8 && question.length <= 300 ? question : null;
+  }
   const sentences = withoutTables.split(/(?<=[.!?])\s+/u);
   for (let index = sentences.length - 1; index >= 0; index -= 1) {
     const sentence = sentences[index]?.trim() ?? '';
@@ -223,6 +239,24 @@ function asksForUserData(question: string): boolean {
     PERSONAL_DIRECT.test(normalized) ||
     PERSONAL_DATA_QUESTION.test(normalized) ||
     REQUEST_FOR_PERSONAL_DATA.test(normalized)
+  );
+}
+
+function asksToChoose(question: string): boolean {
+  const [opening, alternative] = normalizeSpanishText(question)
+    .replace(/^¿\s*/u, '')
+    .split(/\s+(?:o|u)\s+/u, 2);
+  if (!alternative) return false;
+  const directChoice =
+    /^(?:participas|postulas|prefieres|eliges|optas|perteneces|vas|te\s+presentas|estas\s+(?:postulando|participando)|cual\s+de\s+las|(?:tu|su)\s+(?:modalidad|postulacion))\b/u;
+  const personalQuestion =
+    /^(?:(?:en|por|a|con|de)\s+)?(?:que|cual(?:es)?)\b[^?:]{0,70}\b(?:participas|postulas|eliges|prefieres|vas|optas)\b/u;
+  const pairedModalities =
+    /^(?:(?:es|sera|seria)\s+|(?:(?:la|tu|su|que)\s+)?(?:postulacion|inscripcion|participacion|modalidad)(?:\s+(?:es|sera|seria))?[: ,]+)?por\s/u;
+  return (
+    directChoice.test(opening) ||
+    personalQuestion.test(opening) ||
+    (pairedModalities.test(opening) && /^por\s/u.test(alternative))
   );
 }
 
@@ -494,24 +528,45 @@ export interface PendingFollowUp {
   fromSuggestions: boolean;
 }
 
-/** Cierre genérico pendiente: un «sí» debe tender un puente, no buscar en el RAG. */
-export function hasGenericPendingOffer(
-  messages: ChatContextMessage[],
-): boolean {
+function pendingReplyIndex(messages: readonly ChatContextMessage[]): number {
   let index = messages.length - 1;
-  while (index >= 0 && messages[index]?.role === 'user') {
-    if (!isAffirmativeFollowUpAnswer(messages[index]?.content ?? '')) {
-      return false;
-    }
+  while (
+    messages[index]?.role === 'user' &&
+    isAffirmativeFollowUpAnswer(messages[index].content)
+  ) {
     index -= 1;
   }
   const last = messages[index];
-  if (!last || (last.role !== 'assistant' && last.role !== 'clarification')) {
-    return false;
-  }
-  const question =
-    questionInSuggestions(last.content) ?? lastQuestion(last.content);
+  return last?.role === 'assistant' || last?.role === 'clarification'
+    ? index
+    : -1;
+}
+
+function closingQuestion(message?: ChatContextMessage): string | null {
+  if (!message) return null;
+  return (
+    questionInSuggestions(message.content) ?? lastQuestion(message.content)
+  );
+}
+
+/** Cierre genérico pendiente: un «sí» debe tender un puente, no buscar en el RAG. */
+export function hasGenericPendingOffer(
+  messages: readonly ChatContextMessage[],
+): boolean {
+  const question = closingQuestion(messages[pendingReplyIndex(messages)]);
   return Boolean(question && isGenericOffer(question));
+}
+
+/** Pregunta pendiente que requiere un dato del docente, no un «sí». */
+export function pendingAnswerRequest(
+  messages: readonly ChatContextMessage[],
+): string | null {
+  const message = messages[pendingReplyIndex(messages)];
+  if (message?.role !== 'assistant') return null;
+  const question = closingQuestion(message);
+  return question && (asksForUserData(question) || asksToChoose(question))
+    ? question
+    : null;
 }
 
 /**
@@ -521,24 +576,22 @@ export function hasGenericPendingOffer(
  * propuesta y no se acepta con «sí».
  */
 export function extractPendingFollowUp(
-  messages: ChatContextMessage[],
+  messages: readonly ChatContextMessage[],
 ): PendingFollowUp | null {
-  let index = messages.length - 1;
-  while (index >= 0 && messages[index]?.role === 'user') {
-    if (!isAffirmativeFollowUpAnswer(messages[index]?.content ?? '')) {
-      return null;
-    }
-    index -= 1;
-  }
-  const last = messages[index];
-  if (!last || (last.role !== 'assistant' && last.role !== 'clarification')) {
-    return null;
-  }
+  return offerInReply(messages[pendingReplyIndex(messages)]);
+}
 
+function offerInReply(last?: ChatContextMessage): PendingFollowUp | null {
+  if (!last) return null;
   const suggested = questionInSuggestions(last.content);
   const question = suggested ?? lastQuestion(last.content);
   if (!question) return null;
-  if (isGenericOffer(question) || asksForUserData(question)) return null;
+  if (
+    isGenericOffer(question) ||
+    asksForUserData(question) ||
+    asksToChoose(question)
+  )
+    return null;
   if (!suggested && !isOfferQuestion(question)) return null;
 
   const converted = acceptedFollowUpQuestion(question);
@@ -548,4 +601,52 @@ export function extractPendingFollowUp(
     fromSuggestions: Boolean(suggested),
     question: converted,
   };
+}
+
+/** Reconstruye solo las aceptaciones completadas desde la última consulta propia. */
+export function acceptedFollowUpChain(
+  messages: readonly ChatContextMessage[],
+): {
+  startIndex: number;
+  questions: string[];
+} {
+  let index = pendingReplyIndex(messages);
+  const questions: string[] = [];
+
+  while (index > 0) {
+    const reply = messages[index];
+    const user = messages[index - 1];
+    if (
+      user.role !== 'user' ||
+      (reply.inReplyToMessageId &&
+        user.id &&
+        reply.inReplyToMessageId !== user.id)
+    )
+      break;
+    if (!isAffirmativeFollowUpAnswer(user.content)) {
+      const prior = messages[index - 2];
+      const detail = normalizeSpanishText(user.content);
+      const namesTopic = hasTopicTerm(detail);
+      if (
+        (prior?.role === 'clarification' &&
+          suppliesTurnDetail(user.content) &&
+          (!namesTopic ||
+            normalizeSpanishText(prior.content).includes(detail))) ||
+        (prior?.role === 'assistant' && isTopiclessQuestion(user.content))
+      ) {
+        index -= 2;
+        continue;
+      }
+      return { questions, startIndex: index - 1 };
+    }
+
+    const previous = messages[index - 2];
+    if (previous?.role !== 'assistant') break;
+    const offer = offerInReply(previous);
+    if (!offer) break;
+    questions.unshift(offer.question);
+    index -= 2;
+  }
+
+  return { questions, startIndex: Math.max(0, index) };
 }

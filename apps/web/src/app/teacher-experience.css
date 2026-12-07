@@ -264,17 +264,37 @@
   }
 }
 
-/* La consulta enviada entra con un leve ascenso. Las respuestas no: al
-   terminar de escribirse cambian de clave y se re-montarían con parpadeo. */
+/* La consulta enviada y los bloques de respuesta nuevos entran suavemente. */
 .avend-chat-message--user {
   animation: avend-rise-in 260ms var(--avend-ease-interaction) both;
+}
+
+.avend-chat-message[data-new-answer]
+  > .avend-chat-message-content
+  > :not(.avend-chat-writing) {
+  animation: avend-rise-in 260ms var(--avend-ease-interaction) both;
+}
+
+.avend-chat-message[data-new-answer]
+  > .avend-chat-message-content
+  > :nth-child(2) {
+  animation-delay: 45ms;
+}
+
+.avend-chat-message[data-new-answer]
+  > .avend-chat-message-content
+  > :nth-child(n + 3) {
+  animation-delay: 90ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .avend-chat-welcome,
   .avend-chat-welcome-message,
   .avend-chat-suggestions li,
-  .avend-chat-message--user {
+  .avend-chat-message--user,
+  .avend-chat-message[data-new-answer]
+    > .avend-chat-message-content
+    > :not(.avend-chat-writing) {
     animation: none;
   }
 
@@ -1041,15 +1061,20 @@
 
 /* La consulta de la persona: burbuja a la derecha. */
 .avend-chat-message--user {
+  max-width: min(40rem, 85%);
+}
+
+.avend-chat-message--user > .avend-chat-message-content {
   background: var(--avend-soft-blue);
   border: 1px solid rgb(22 119 255 / 14%);
   border-radius: 1.25rem 1.25rem 0.375rem 1.25rem;
-  max-width: min(40rem, 85%);
+  margin-top: 0;
   padding: 0.75rem 1.125rem;
 }
 
-.avend-chat-message--user .avend-chat-message-content {
-  margin-top: 0;
+.avend-chat-question-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .avend-chat-message-label {
@@ -1265,6 +1290,7 @@
   bottom: 0;
   box-shadow: none;
   gap: 0.375rem;
+  overflow-anchor: none;
   padding: 1.25rem 0 0.75rem;
   position: sticky;
   z-index: 5;
@@ -1519,11 +1545,7 @@ ul.avend-chat-list {
   width: 100%;
 }
 
-/* Escena decorativa WebGPU del chat (TSK-0061): acompaña solo la banda de la
-   cabecera inicial. La conversación y el cuadro de consulta quedan sobre el
-   fondo neutro, así que el texto conserva su contraste. Ni el degradado ni las
-   teselas forman un marco: ambos se disuelven en todos sus bordes y la escena
-   se omite por completo si el sistema prefiere menos movimiento. */
+/* El degradado estático acompaña solo la banda de la cabecera del chat. */
 .avend-chat-hero {
   isolation: isolate;
   margin-inline: auto;
@@ -1531,17 +1553,6 @@ ul.avend-chat-list {
   padding: clamp(0.75rem, 2vw, 1.25rem) 0 clamp(1.25rem, 2.5vw, 2rem);
   position: relative;
   width: 100%;
-}
-
-/* La escena se ancla arriba: crece solo hasta la banda de la cabecera aunque
-   debajo se acumulen temas o la ficha del módulo. */
-.avend-chat-hero::before,
-.avend-chat-aero-shards {
-  height: min(100%, clamp(9rem, 26vw, 12rem));
-  inset-block-start: 0;
-  inset-inline: 0;
-  pointer-events: none;
-  position: absolute;
 }
 
 .avend-chat-hero::before {
@@ -1557,49 +1568,19 @@ ul.avend-chat-list {
       transparent 100%
     );
   content: "";
+  height: min(100%, clamp(9rem, 26vw, 12rem));
+  inset-block-start: 0;
+  inset-inline: 0;
+  pointer-events: none;
+  position: absolute;
   z-index: -2;
 }
 
-/* Sobre la escena, la descripción del módulo usa el azul oscuro de la marca:
+/* Sobre el degradado, la descripción del módulo usa el azul oscuro de la marca:
    el gris de texto secundario no llega a 4.5:1 sobre el óvalo más claro. */
 .avend-chat-hero .avend-chat-header p:not(.avend-eyebrow),
 .avend-chat-hero .avend-chat-empty-modules {
   color: var(--avend-navy);
-}
-
-/* Óvalo inscrito en la banda: la escena no muestra bordes rectos que
-   parezcan un contenedor invisible. */
-.avend-chat-aero-shards {
-  opacity: 0.85;
-  -webkit-mask-image: radial-gradient(
-    ellipse 50% 38% at 50% 38%,
-    #000 38%,
-    transparent 100%
-  );
-  mask-image: radial-gradient(
-    ellipse 50% 38% at 50% 38%,
-    #000 38%,
-    transparent 100%
-  );
-  z-index: -1;
-}
-
-.avend-chat-aero-shards .aero-shards,
-.avend-chat-aero-shards .aero-shards-canvas {
-  height: 100%;
-  width: 100%;
-}
-
-@media (max-width: 47.99rem) {
-  .avend-chat-aero-shards {
-    opacity: 0.68;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .avend-chat-aero-shards {
-    display: none;
-  }
 }
 
 .avend-chat-header {
@@ -2003,12 +1984,6 @@ ul.avend-chat-list {
   max-width: var(--avend-chat-general-width);
 }
 
-/* La escena WebGPU se retira: la tarjeta de bienvenida ya trae su propio
-   degradado y dos fondos azules a la vez competían entre sí. */
-.avend-chat-page--start .avend-chat-aero-shards {
-  display: none;
-}
-
 .avend-chat-page--start .avend-chat-hero {
   padding-bottom: clamp(1rem, 2vw, 1.5rem);
 }
@@ -2389,57 +2364,6 @@ ul.avend-chat-list {
   outline-offset: 3px;
 }
 
-/* Fila de temas: fichas informativas, sin etiqueta ni plegado. */
-.avend-chat-page--topic-start .avend-chat-topic-folder {
-  background: var(--avend-surface);
-  border: 1px solid #d9e7f7;
-  border-radius: 1rem;
-  box-shadow: 0 10px 24px -20px rgb(20 58 110 / 45%);
-  margin: 0;
-  padding: 0.75rem;
-}
-
-.avend-chat-page--topic-start .avend-chat-submodules {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.625rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.avend-chat-page--topic-start .avend-chat-submodule-tag {
-  align-items: center;
-  animation: avend-rise-in 300ms var(--avend-ease-interaction) both;
-  background: #eaf3ff;
-  border-radius: 0.7rem;
-  color: #16324f;
-  display: flex;
-  flex: 1 1 11rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  gap: 0.5rem;
-  line-height: 1.35;
-  min-height: 2.75rem;
-  /* La ficha se adapta a su texto, pero ninguna palabra se parte a la mitad:
-     el contenedor hereda `overflow-wrap: anywhere`, que aquí dejaría
-     «Compensacione / s» en una ficha estrecha. */
-  overflow-wrap: normal;
-  padding: 0.55rem 0.85rem;
-}
-
-/* El nombre hereda `overflow-wrap: anywhere` de la ficha genérica; en esta
-   fila cabe entero, así que se respeta la palabra completa. */
-.avend-chat-page--topic-start
-  .avend-chat-submodule-tag
-  .avend-chat-module-name {
-  overflow-wrap: normal;
-}
-
-.avend-chat-page--topic-start .avend-chat-submodule-icon {
-  color: var(--avend-accent);
-}
-
 /* Tarjeta de bienvenida en dos columnas: el tema a la izquierda, sus
    preguntas a la derecha. */
 .avend-chat-page--topic-start .avend-chat-welcome--topic {
@@ -2583,23 +2507,6 @@ ul.avend-chat-list {
 /* En un teléfono la tarjeta se lee de un vistazo: ilustración y saludo más
    compactos dejan las preguntas a la vista sin desplazar la pantalla. */
 @media (max-width: 40rem) {
-  .avend-chat-page--topic-start .avend-chat-topic-folder {
-    padding: 0.625rem;
-  }
-
-  .avend-chat-page--topic-start .avend-chat-submodules {
-    display: grid;
-    gap: 0.5rem;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .avend-chat-page--topic-start .avend-chat-submodule-tag {
-    flex: initial;
-    font-size: 1rem;
-    min-height: 2.5rem;
-    padding: 0.45rem 0.7rem;
-  }
-
   .avend-chat-page--topic-start .avend-chat-welcome--topic {
     gap: 0.875rem;
     padding: 1rem;
@@ -2637,17 +2544,6 @@ ul.avend-chat-list {
     gap: 0.625rem;
   }
 
-  .avend-chat-page--topic-start .avend-chat-topic-folder {
-    padding: 0.4rem 0.625rem;
-  }
-
-  .avend-chat-page--topic-start .avend-chat-submodule-tag {
-    flex: 1 1 7.5rem;
-    font-size: 0.875rem;
-    min-height: 2rem;
-    padding: 0.3rem 0.6rem;
-  }
-
   .avend-chat-page--topic-start .avend-chat-welcome--topic {
     gap: 0.75rem;
     padding: 0.625rem 1rem;
@@ -2676,12 +2572,6 @@ ul.avend-chat-list {
 
   .avend-chat-page--topic-start .avend-chat-composer {
     padding-top: 0.75rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .avend-chat-page--topic-start .avend-chat-submodule-tag {
-    animation: none;
   }
 }
 

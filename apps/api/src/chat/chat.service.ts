@@ -146,9 +146,11 @@ import {
   isConversationSummaryRequest,
 } from './conversation-summary';
 import {
+  acceptedFollowUpChain,
   extractPendingFollowUp,
   hasGenericPendingOffer,
   isAffirmativeFollowUpAnswer,
+  pendingAnswerRequest,
 } from './follow-up';
 import {
   decodeChatHistoryCursor,
@@ -1312,13 +1314,12 @@ export class ChatService {
         );
       }
     }
-    const acceptedModuleChanged = Boolean(
-      acceptedQuestion &&
+    const samePendingModule = Boolean(
       prefetchedContext &&
-      input.selectedModuleId !== null &&
-      input.selectedModuleId !== prefetchedContext.selectedModuleId,
+      (input.selectedModuleId === null ||
+        input.selectedModuleId === prefetchedContext.selectedModuleId),
     );
-    if (acceptedModuleChanged) {
+    if (!samePendingModule) {
       // El usuario cambió de módulo mientras la conversación estaba abierta: su
       // elección manda y no se reutiliza una propuesta del módulo anterior.
       acceptedQuestion = null;
@@ -1345,9 +1346,8 @@ export class ChatService {
     }
 
     if (
-      input.conversationId &&
+      samePendingModule &&
       !acceptedQuestion &&
-      isAffirmativeFollowUpAnswer(question) &&
       prefetchedContext &&
       hasGenericPendingOffer(prefetchedContext.messages)
     ) {
@@ -1360,10 +1360,23 @@ export class ChatService {
       return;
     }
 
+    const pendingData =
+      samePendingModule && !acceptedQuestion && prefetchedContext
+        ? pendingAnswerRequest(prefetchedContext.messages)
+        : null;
+    if (pendingData) {
+      yield {
+        data: {
+          message: `Para continuar, indícame el dato que falta. ${pendingData}`,
+        },
+        type: 'conversational',
+      };
+      return;
+    }
+
     if (
-      input.conversationId &&
+      samePendingModule &&
       !acceptedQuestion &&
-      isAffirmativeFollowUpAnswer(question) &&
       prefetchedContext?.messages.at(-1)?.role === 'clarification'
     ) {
       const pendingClarification =
@@ -1750,10 +1763,17 @@ export class ChatService {
       )
         ? detectedIntent
         : null;
+    const acceptedChain = acceptedQuestion
+      ? acceptedFollowUpChain(conversationContext)
+      : null;
+    if (acceptedChain) {
+      conversationContext = conversationContext.slice(acceptedChain.startIndex);
+    }
     const priorUserQuestions = conversationContext
       .filter(
         (message, index) =>
           message.role === 'user' &&
+          !(acceptedChain && isAffirmativeFollowUpAnswer(message.content)) &&
           !jornadaClarificationExplanation(
             message.content,
             conversationContext[index - 1],
@@ -1891,17 +1911,35 @@ export class ChatService {
           : priorUserQuestions.filter(
               (prior) => !salaryQuestionProfile(prior).isSalaryQuestion,
             );
-    // La respuesta anterior solo entra en la búsqueda cuando la propuesta tiene
-    // un deíctico que resolver («estos cargos»).
-    const acceptedAnswerContext =
-      acceptedAnswer && refersBack(effectiveQuestion)
+    // Las ofertas ya aceptadas aportan el trámite que falta en el «sí».
+    // Conservamos la primera de la cadena y las más recientes dentro del
+    // límite de contexto, separadas de lo que realmente declaró el docente.
+    const previousOffers = acceptedChain?.questions ?? [];
+    const relatedOffers = [
+      ...new Set([...previousOffers.slice(0, 1), ...previousOffers.slice(-2)]),
+    ].filter(
+      (prior) =>
+        salaryRetrievalRequest ||
+        !salaryQuestionProfile(prior).isSalaryQuestion,
+    );
+    const proposalLead = previousOffers.length
+      ? acceptedAnswer?.content
+          .trim()
+          .split(/\n\s*\n/u, 1)[0]
+          ?.slice(0, 500)
+      : undefined;
+    const followUpContext = [
+      ...(acceptedAnswer && refersBack(effectiveQuestion)
         ? [
             `Propuesta aceptada: ${acceptedFollowUpContext(acceptedAnswer.content)}`,
           ]
-        : [];
-    const retrievalContext = acceptedAnswer
-      ? [...acceptedAnswerContext, ...retrievalTopicContext]
-      : lastDocumentAnswer
+        : proposalLead
+          ? [`Respuesta anterior: ${proposalLead}`]
+          : []),
+      ...relatedOffers,
+    ];
+    const retrievalContext =
+      lastDocumentAnswer && !acceptedAnswer
         ? [
             ...retrievalTopicContext,
             `Respuesta anterior: ${lastDocumentAnswer.content.slice(0, 2000)}`,
@@ -1930,6 +1968,7 @@ export class ChatService {
           : {}),
         ...(topicIntent ? { topicIntent } : {}),
         ...(personalSalary ? { personalSalary: true } : {}),
+        ...(followUpContext.length ? { followUpContext } : {}),
         ...(acceptedQuestion
           ? { salaryContextQuestions: inheritedSalaryQuestions }
           : {}),

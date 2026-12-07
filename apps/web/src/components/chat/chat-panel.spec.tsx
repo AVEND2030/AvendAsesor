@@ -9,12 +9,6 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./chat-aero-shards-background", () => ({
-  ChatAeroShardsBackground: () => (
-    <div aria-hidden="true" data-testid="chat-aero-shards-background" />
-  ),
-}));
-
 import { ChatPanel, FRIENDLY_ERRORS } from "./chat-panel";
 import { GENERAL_WELCOME_MESSAGES } from "./chat-welcome";
 
@@ -187,19 +181,17 @@ afterEach(() => {
 });
 
 describe("ChatPanel", () => {
-  it("integra el fondo decorativo sin alterar la bienvenida", () => {
+  it("muestra la cabecera sin un lienzo decorativo y conserva la bienvenida", () => {
     render(<ChatPanel modules={[chatModule]} />);
 
-    const shards = screen.getByTestId("chat-aero-shards-background");
-    const hero = shards.closest(".avend-chat-hero") as HTMLElement | null;
+    const hero = document.querySelector(".avend-chat-hero");
     const conversation = document.querySelector(".avend-chat-conversation");
     const composer = document.querySelector(".avend-chat-composer");
 
     expect(hero).not.toBeNull();
     expect(conversation).not.toBeNull();
     expect(composer).not.toBeNull();
-    // La escena se queda en la cabecera: no alcanza la conversación ni el
-    // cuadro de consulta.
+    expect(hero?.querySelector("canvas")).toBeNull();
     expect(hero?.contains(conversation)).toBe(false);
     expect(hero?.contains(composer)).toBe(false);
     expect(
@@ -925,7 +917,6 @@ describe("ChatPanel", () => {
       question: "¿Cómo solicito una licencia?",
     });
     expect(await screen.findByText("Respuesta lista.")).toBeVisible();
-
     await submitQuestion(user);
     await waitFor(() => expect(chatCalls(fetchMock)).toHaveLength(2));
     expect(requestBody(chatCalls(fetchMock)[1])).toEqual({
@@ -1084,6 +1075,7 @@ describe("ChatPanel", () => {
     expect(citation).toHaveAttribute("href", `#fuente-${messageId}-1`);
     // Las referencias ya están visibles y la cita lleva a su fila.
     expect(screen.getByRole("heading", { name: "Referencias" })).toBeVisible();
+    expect(scrollIntoView).not.toHaveBeenCalled();
     expect(
       screen.queryByRole("button", { name: /Ver fuentes disponibles/u }),
     ).not.toBeInTheDocument();
@@ -1174,47 +1166,100 @@ describe("ChatPanel", () => {
     expect(within(topics).queryByRole("button")).toBeNull();
   });
 
-  it("enables source links only after the sourced answer is persisted", async () => {
+  it.each([0, 24])(
+    "mantiene la vista y el nodo de la respuesta con %i párrafos adicionales",
+    async (extraParagraphs) => {
+      const user = userEvent.setup();
+      const scrollIntoView = vi.fn();
+      Object.defineProperty(Element.prototype, "scrollIntoView", {
+        configurable: true,
+        value: scrollIntoView,
+      });
+      const encoder = new TextEncoder();
+      const text = [
+        "Respuesta en curso. [1]",
+        ...Array.from(
+          { length: extraParagraphs },
+          (_, index) => `Párrafo ${index + 1}.`,
+        ),
+      ].join("\n\n");
+      let finishStream!: () => void;
+      const responseStream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(
+            encoder.encode(
+              [
+                conversationEvent(),
+                `event: sources\ndata: {"sources":[{"id":"${sourceId}","rank":1,"documentSituation":"current","documentTitle":"Norma de licencias","moduleName":"Licencias","versionNumber":1,"pageStart":1,"pageEnd":1,"sectionTitle":"Artículo 5","articleReference":"Artículo 5","numeralReference":null,"relevanceScore":0.91}]}\n\n`,
+                `event: token\ndata: ${JSON.stringify({ text })}\n\n`,
+              ].join(""),
+            ),
+          );
+          finishStream = () => {
+            controller.enqueue(encoder.encode(doneEvent("openai")));
+            controller.close();
+          };
+        },
+      });
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(responseStream)),
+      );
+      render(<ChatPanel modules={[chatModule]} />);
+
+      await submitQuestion(user);
+      const paragraph = await screen.findByText("Respuesta en curso. [1]");
+      const answer = paragraph.closest("article");
+      expect(answer).toHaveAttribute("data-new-answer");
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      expect(
+        screen.queryByRole("heading", { name: "Referencias" }),
+      ).not.toBeInTheDocument();
+
+      act(() => finishStream());
+      expect(
+        await screen.findByRole("heading", { name: "Referencias" }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("link", {
+          name: /Abrir fuente \[1\]: Norma de licencias/,
+        }),
+      ).toBeVisible();
+      expect(screen.getByText("Respuesta en curso.")).toBe(paragraph);
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    },
+  );
+
+  it("copia una pregunta guardada tal como aparece en el chat", async () => {
     const user = userEvent.setup();
-    const encoder = new TextEncoder();
-    let finishStream!: () => void;
-    const responseStream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(
-          encoder.encode(
-            [
-              conversationEvent(),
-              `event: sources\ndata: {"sources":[{"id":"${sourceId}","rank":1,"documentSituation":"current","documentTitle":"Norma de licencias","moduleName":"Licencias","versionNumber":1,"pageStart":1,"pageEnd":1,"sectionTitle":"Artículo 5","articleReference":"Artículo 5","numeralReference":null,"relevanceScore":0.91}]}\n\n`,
-              'event: token\ndata: {"text":"Respuesta en curso. [1]"}\n\n',
-            ].join(""),
-          ),
-        );
-        finishStream = () => {
-          controller.enqueue(encoder.encode(doneEvent("openai")));
-          controller.close();
-        };
-      },
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
     });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(responseStream)),
+    const question = "¿Qué dice [1]?\n\n**Conservar la cita y el texto**";
+    render(
+      <ChatPanel
+        initialConversation={{
+          ...eligibleConversation,
+          messages: [
+            { ...eligibleConversation.messages[0]!, content: question },
+            eligibleConversation.messages[1]!,
+          ],
+        }}
+        modules={[chatModule]}
+      />,
     );
-    render(<ChatPanel modules={[chatModule]} />);
 
-    await submitQuestion(user);
-    expect(await screen.findByText("Respuesta en curso. [1]")).toBeVisible();
+    const copy = screen.getByRole("button", { name: "Copiar pregunta" });
+    expect(copy.closest(".avend-chat-message-content")).toBeNull();
+    await user.click(copy);
+    expect(writeText).toHaveBeenCalledWith(question);
     expect(
-      screen.queryByRole("heading", { name: "Referencias" }),
-    ).not.toBeInTheDocument();
-
-    act(() => finishStream());
-    expect(
-      await screen.findByRole("heading", { name: "Referencias" }),
+      screen.getByRole("button", { name: "Pregunta copiada" }),
     ).toBeVisible();
     expect(
-      screen.getByRole("link", {
-        name: /Abrir fuente \[1\]: Norma de licencias/,
-      }),
+      screen.getByRole("button", { name: "Copiar respuesta" }),
     ).toBeVisible();
   });
 
