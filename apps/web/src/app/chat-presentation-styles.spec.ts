@@ -97,9 +97,9 @@ describe("contratos de presentación del chat en teléfono", () => {
     expect(
       ruleBody(globalStyles, ".avend-chat-table tbody tr:nth-child(even)"),
     ).toMatch(/background:\s*var\(--avend-surface-muted\)/u);
-    expect(ruleBody(globalStyles, ".avend-chat-table tbody th[rowspan]")).toMatch(
-      /vertical-align:\s*middle/u,
-    );
+    expect(
+      ruleBody(globalStyles, ".avend-chat-table tbody th[rowspan]"),
+    ).toMatch(/vertical-align:\s*middle/u);
   });
 
   it("en el teléfono las filas se apilan como tarjetas sin perder los encabezados de columna", () => {
@@ -133,9 +133,9 @@ describe("contratos de presentación del chat en teléfono", () => {
         ".avend-chat-table--stacked .avend-chat-table-inherited",
       ),
     ).toMatch(/position:\s*static/u);
-    expect(ruleBody(globalStyles, `${stacked} tbody tr[data-group-label]::before`)).toMatch(
-      /content:\s*attr\(data-group-label\)/u,
-    );
+    expect(
+      ruleBody(globalStyles, `${stacked} tbody tr[data-group-label]::before`),
+    ).toMatch(/content:\s*attr\(data-group-label\)/u);
   });
 
   it("en el teléfono la tabla recupera la sangría del avatar", () => {
@@ -165,12 +165,18 @@ describe("contratos de presentación del chat en teléfono", () => {
     ).toBeGreaterThanOrEqual(1);
   });
 
-  it("los documentos evitan crear tarjetas y los temas son fichas en la pantalla inicial", () => {
+  it("la selección usa un azul visible sobre la burbuja celeste", () => {
+    const selection = ruleBody(globalStyles, "::selection");
+    expect(selection).toMatch(/background:\s*var\(--avend-accent-strong\)/u);
+    expect(selection).toMatch(/color:\s*var\(--avend-surface\)/u);
+    expect(selection).toContain("HighlightText");
+  });
+
+  it("los documentos y los temas se muestran sin tarjetas", () => {
     const downloadsToggle = ruleBody(sourceStyles, ".foldToggle");
     expect(downloadsToggle).toMatch(/background:\s*transparent/u);
     expect(downloadsToggle).toMatch(/border:\s*0/u);
 
-    // Con la conversación abierta los temas siguen siendo una guía discreta…
     const conversationTopic = ruleBody(
       teacherStyles,
       ".avend-chat-submodule-tag",
@@ -178,13 +184,12 @@ describe("contratos de presentación del chat en teléfono", () => {
     expect(conversationTopic).toMatch(/background:\s*transparent/u);
     expect(conversationTopic).toMatch(/border-radius:\s*0/u);
 
-    // …y en la pantalla inicial del tema se leen como fichas.
-    const startTopic = ruleBody(
-      teacherStyles,
-      ".avend-chat-page--topic-start .avend-chat-submodule-tag",
+    expect(teacherStyles).not.toMatch(
+      /\.avend-chat-page--topic-start\s+\.avend-chat-(?:topic-folder|submodule-tag|submodules)\b/u,
     );
-    expect(startTopic).toMatch(/background:\s*#eaf3ff/u);
-    expect(startTopic).toMatch(/border-radius:\s*0\.7rem/u);
+    expect(ruleBody(teacherStyles, ".avend-chat-submodules")).toMatch(
+      /grid-template-columns:\s*repeat\(auto-fit,/u,
+    );
   });
 
   it("el icono de cada tema conserva tamaño y trazo fuera de la pantalla inicial", () => {
@@ -233,29 +238,22 @@ describe("contratos de presentación del chat en teléfono", () => {
     expect(teacherStyles).not.toMatch(/avend-chat-welcome-message-control/u);
   });
 
-  it("limita la escena animada a la cabecera y deja el resto del chat legible", () => {
+  it("limita el degradado estático a la cabecera y deja el resto del chat legible", () => {
     const hero = ruleBody(teacherStyles, ".avend-chat-hero");
-    const shards = ruleBody(teacherStyles, ".avend-chat-aero-shards");
+    const gradient = ruleBody(teacherStyles, ".avend-chat-hero::before");
     const composer = ruleBody(teacherStyles, ".avend-chat-composer");
     const input = ruleBody(
       teacherStyles,
       ".avend-chat-composer .avend-chat-input-shell",
     );
 
-    // La escena vive dentro de la cabecera y no se fija sobre toda la página.
     expect(hero).toMatch(/position:\s*relative/u);
     expect(hero).toMatch(/isolation:\s*isolate/u);
-    expect(shards).toMatch(/position:\s*absolute/u);
-    expect(shards).not.toMatch(/position:\s*fixed/u);
-    // Se acota a la banda de la cabecera aunque debajo haya más contenido.
-    expect(shards).toMatch(/height:\s*min\(100%/u);
-    // Se disuelve en un óvalo: sin marco rectangular ni borde duro.
-    expect(shards).toMatch(
-      /mask-image:\s*radial-gradient\(\s*ellipse[^)]*transparent 100%/u,
-    );
-    // Estándar y prefijado: cada uno cubre navegadores distintos.
-    expect(shards).toMatch(/^\s*-webkit-mask-image:\s*radial-gradient\(/mu);
-    expect(shards).toMatch(/^\s*mask-image:\s*radial-gradient\(/mu);
+    expect(gradient).toMatch(/position:\s*absolute/u);
+    expect(gradient).toMatch(/height:\s*min\(100%/u);
+    expect(gradient).toMatch(/radial-gradient\(\s*ellipse/u);
+    expect(gradient).not.toMatch(/animation\s*:/u);
+    expect(teacherStyles).not.toContain(".avend-chat-aero-shards");
     // El texto de la cabecera mantiene su contraste sobre el óvalo.
     expect(teacherStyles).toMatch(
       /\.avend-chat-hero \.avend-chat-header p:not\(\.avend-eyebrow\),\s*\.avend-chat-hero \.avend-chat-empty-modules\s*\{\s*color:\s*var\(--avend-navy\)/u,

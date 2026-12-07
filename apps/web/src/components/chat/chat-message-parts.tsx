@@ -91,7 +91,6 @@ export function SuggestedQuestions({
 
 type CopyState = "copied" | "failed" | "idle";
 
-/** "Copiar respuesta": confirma en el mismo botón y vuelve a su estado. */
 export function CopyAnswerButton({
   content,
   sourceRanks = [],
@@ -100,6 +99,25 @@ export function CopyAnswerButton({
   content: string;
   sourceRanks?: readonly number[];
   sources?: readonly ChatSource[];
+}) {
+  return (
+    <CopyMessageButton
+      copyText={() => plainAnswerText(content, sourceRanks, sources)}
+      kind="respuesta"
+    />
+  );
+}
+
+export function CopyQuestionButton({ content }: { content: string }) {
+  return <CopyMessageButton copyText={() => content} kind="pregunta" />;
+}
+
+function CopyMessageButton({
+  copyText,
+  kind,
+}: {
+  copyText: () => string;
+  kind: "respuesta" | "pregunta";
 }) {
   const [state, setState] = useState<CopyState>("idle");
   const resetTimer = useRef<number | null>(null);
@@ -114,9 +132,7 @@ export function CopyAnswerButton({
   async function copy() {
     let next: CopyState = "copied";
     try {
-      await navigator.clipboard.writeText(
-        plainAnswerText(content, sourceRanks, sources),
-      );
+      await navigator.clipboard.writeText(copyText());
     } catch {
       next = "failed";
     }
@@ -127,10 +143,12 @@ export function CopyAnswerButton({
 
   const label =
     state === "copied"
-      ? "Respuesta copiada"
+      ? kind === "pregunta"
+        ? "Pregunta copiada"
+        : "Respuesta copiada"
       : state === "failed"
         ? "No se pudo copiar"
-        : "Copiar respuesta";
+        : `Copiar ${kind}`;
 
   return (
     <button

@@ -61,8 +61,15 @@ body {
 }
 
 ::selection {
-  background: var(--avend-soft-blue);
-  color: var(--avend-navy);
+  background: var(--avend-accent-strong);
+  color: var(--avend-surface);
+}
+
+@media (forced-colors: active) {
+  ::selection {
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 
 :focus-visible {
@@ -1176,8 +1183,6 @@ textarea[aria-invalid="true"]:focus,
 }
 
 .avend-chat-message--user {
-  background: var(--avend-soft-blue);
-  border-color: rgb(22 119 255 / 18%);
   margin-left: auto;
   max-width: min(48rem, 92%);
 }

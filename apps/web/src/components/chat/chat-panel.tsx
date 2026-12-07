@@ -26,6 +26,7 @@ import { VoicePill } from "@/components/ui/voice-pill";
 import {
   AssistantAvatar,
   CopyAnswerButton,
+  CopyQuestionButton,
   SuggestedQuestions,
 } from "./chat-message-parts";
 import { ChatThinking, ChatWriting } from "./chat-thinking";
@@ -38,7 +39,6 @@ import {
   withoutLegacyLeadIn,
 } from "./official-links";
 import { ChatWelcome } from "./chat-welcome";
-import { ChatAeroShardsBackground } from "./chat-aero-shards-background";
 import { ConsultationFeedback } from "./consultation-feedback";
 import { ModuleOverviewCard } from "./module-overview";
 import { ChatCatalogDownloads } from "./chat-catalog-downloads";
@@ -70,6 +70,8 @@ type MessageRole = ChatHistoryMessage["role"];
 
 interface RenderedMessage {
   catalogDocuments?: ChatCatalogDocument[];
+  /** Conserva el mismo nodo cuando el servidor asigna el ID persistente. */
+  clientKey?: string;
   content: string;
   /** Conversación a la que pertenece (la API puede abrir otra por cambio de tema). */
   conversationId?: string;
@@ -779,8 +781,6 @@ export function ChatPanel({
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const composerFormRef = useRef<HTMLFormElement>(null);
-  const conversationEndRef = useRef<HTMLDivElement>(null);
-  const hasScrolledRef = useRef(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [isDictating, setIsDictating] = useState(false);
   const [updateDismissed, setUpdateDismissed] = useState(false);
@@ -943,24 +943,6 @@ export function ChatPanel({
     box.style.height = "auto";
     box.style.height = `${box.scrollHeight}px`;
   }, [question]);
-
-  // Al enviar, al empezar una respuesta o al retomar una conversación, se lleva
-  // la vista al último mensaje. No sigue el texto mientras se escribe: así la
-  // persona puede leer la respuesta desde el principio sin tirones.
-  const awaitingReply = isStreaming && messages.at(-1)?.role === "user";
-  useEffect(() => {
-    if (messages.length === 0) return;
-    const end = conversationEndRef.current;
-    if (!end || typeof end.scrollIntoView !== "function") return;
-    const reduceMotion =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    end.scrollIntoView({
-      behavior: hasScrolledRef.current && !reduceMotion ? "smooth" : "auto",
-      block: "nearest",
-    });
-    hasScrolledRef.current = true;
-  }, [messages.length, awaitingReply]);
 
   useEffect(() => {
     return () => {
@@ -1311,6 +1293,7 @@ export function ChatPanel({
     setMessages((current) => [
       ...current,
       {
+        clientKey: localQuestionId,
         content: normalizedQuestion,
         id: localQuestionId,
         inReplyToMessageId: null,
@@ -1458,6 +1441,7 @@ export function ChatPanel({
               return [
                 ...current,
                 {
+                  clientKey: `answer-${localQuestionId}`,
                   content: result.data.text,
                   conversationId: turn.conversationId,
                   id: "streaming",
@@ -1637,11 +1621,7 @@ export function ChatPanel({
         }${isStartScreen && activeParent ? " avend-chat-page--topic-start" : ""}`}
         data-chat-entrance={entrance}
       >
-        {/* La escena animada acompaña solo la cabecera inicial. La
-            conversación y el cuadro de consulta quedan sobre el fondo neutro
-            para que el texto conserve todo su contraste. */}
         <div className="avend-chat-hero">
-          <ChatAeroShardsBackground />
           <div
             className="avend-chat-workspace-transition"
             key={selectedModuleId ?? activeParentId ?? "general"}
@@ -1742,7 +1722,12 @@ export function ChatPanel({
             messages.map((message, messageIndex) => (
               <article
                 className={`avend-chat-message avend-chat-message--${message.role}`}
-                key={message.id}
+                data-new-answer={
+                  message.role === "assistant" && message.clientKey
+                    ? ""
+                    : undefined
+                }
+                key={message.clientKey ?? message.id}
               >
                 {message.startsNewTopic ? (
                   <p className="avend-chat-topic-divider" role="note">
@@ -1799,6 +1784,11 @@ export function ChatPanel({
                     <ChatWriting />
                   ) : null}
                 </div>
+                {message.role === "user" && message.content.trim() ? (
+                  <div className="avend-chat-question-actions">
+                    <CopyQuestionButton content={message.content} />
+                  </div>
+                ) : null}
                 {message.unanswered ? (
                   <p className="avend-chat-unanswered-note" role="note">
                     Esta consulta no se completó por un problema técnico. Puedes
@@ -2011,9 +2001,6 @@ export function ChatPanel({
             </p>
           ) : null}
         </form>
-        {/* Destino del desplazamiento automático: DESPUÉS del error y del
-            cuadro de consulta, para que ambos queden a la vista. */}
-        <div aria-hidden="true" ref={conversationEndRef} />
       </section>
     </TeacherShell>
   );

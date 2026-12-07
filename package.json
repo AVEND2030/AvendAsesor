@@ -12,9 +12,6 @@
     "packages/*"
   ],
   "overrides": {
-    "vgpu": {
-      "@modelcontextprotocol/server": "2.4.0"
-    },
     "@nestjs/platform-express": {
       "multer": "2.5.0"
     }
