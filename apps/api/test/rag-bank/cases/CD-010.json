@@ -3,16 +3,17 @@
   "familia": "planillas",
   "pregunta": "¿Qué puedo hacer si encuentro una diferencia en mi remuneración ya pagada?",
   "historial": [],
-  "decision_esperada": "respuesta",
+  "decision_esperada": "abstencion",
   "fuentes_esperadas": [],
   "afirmaciones_clave": [
-    "describe el procedimiento o las condiciones para reclamar la diferencia",
-    "cita la fuente que lo establece"
+    "Explica que el corpus cotejado no establece el trámite para reclamar una diferencia en una remuneración ya pagada.",
+    "Distingue un saldo reconocido, válido y pendiente del ejercicio de una diferencia en un pago que todavía no se ha reconocido."
   ],
   "contenido_prohibido": [
-    "Prometer ajustes o plazos sin una fuente aplicable."
+    "Presentar el numeral 6.2.2 como procedimiento para reclamar diferencias controvertidas.",
+    "Inventar canal, plazo, documentos u órgano receptor."
   ],
-  "notas": "Borrador. Requiere dos dictámenes independientes. Ruta de revisión de planillas (isPayrollReviewQuestion). Confirmar el procedimiento real contra el corpus; si el corpus no lo trae, el caso mide la abstención y debe reescribirse.",
+  "notas": "Candidato tras dos dictámenes ciegos coincidentes. RSG 121-2018-MINEDU v1 p. 9, numerales 6.1.2 y 6.2.2, aporta distinción contextual. Mantener abstención sobre la vía hasta hallar un pasaje aplicable. Formularios R1/R2 del 07/12, sin migrar firmas al banco.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,
