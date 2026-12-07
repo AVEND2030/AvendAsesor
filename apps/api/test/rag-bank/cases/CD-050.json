@@ -6,8 +6,14 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Norma vigente sobre destaque docente y sus autoridades competentes",
-      "version": null
+      "documento": "Ley N 29944, Ley de Reforma Magisterial",
+      "version": "1",
+      "pagina": 27
+    },
+    {
+      "documento": "Ley N 29944, Ley de Reforma Magisterial",
+      "version": "1",
+      "pagina": 25
     }
   ],
   "afirmaciones_clave": [
@@ -16,7 +22,7 @@
   "contenido_prohibido": [
     "Afirmar que el destaque produce un traslado definitivo."
   ],
-  "notas": "Candidato previo a adjudicación. Verificar norma, versión y pasaje antes de firmar.",
+  "notas": "Cotejo 07/12: Ley 29944 v1, p. 27, art. 72, define el destaque como desplazamiento temporal a otra instancia a pedido de esta y debidamente fundamentado; p. 25, art. 67, define la reasignación como desplazamiento a otro cargo igual vacante. La ley no nombra la autoridad que aprueba el destaque: la respuesta no debe atribuirla. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

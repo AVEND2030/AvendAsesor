@@ -6,8 +6,14 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Norma y padrón vigente de ruralidad",
-      "version": null
+      "documento": "2015: Amplían padrón de II.EE. unidocentes y multigrado 2015  Resolución Ministerial N..° 428-2015-MINEDU",
+      "version": "1",
+      "pagina": 1
+    },
+    {
+      "documento": "Modifica monto de asignación rural tipo 1  Decreto Supremo N.° 227-2015-EF",
+      "version": "1",
+      "pagina": 2
     }
   ],
   "afirmaciones_clave": [
@@ -16,7 +22,7 @@
   "contenido_prohibido": [
     "asignación automática"
   ],
-  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "notas": "Cotejo 07/12: RM 428-2015-MINEDU v1, p. 1, precisa que el padrón de II.EE. es el único instrumento habilitante para percibir las asignaciones temporales y que se aprueba por periodo; DS 227-2015-EF v1, p. 2, fija la asignación de la zona rural tipo 1. La respuesta condiciona el derecho al padrón del periodo aplicable y no afirma una asignación automática. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

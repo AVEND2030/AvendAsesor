@@ -8,8 +8,14 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Escala aplicable a 30 horas",
-      "version": null
+      "documento": "Decreto Supremo N.° 277-2025-EF",
+      "version": "2",
+      "pagina": 1
+    },
+    {
+      "documento": "Decreto Supremo N.° 277-2025-EF",
+      "version": "2",
+      "pagina": 2
     }
   ],
   "afirmaciones_clave": [
@@ -18,7 +24,7 @@
   "contenido_prohibido": [
     "repetir importe de 40 horas"
   ],
-  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "notas": "Cotejo 07/12: DS 277-2025-EF v2, p. 1, art. 1, fija S/ 116,69 por hora de trabajo semanal-mensual de la primera escala; p. 2 transcribe el valor. Con la jornada de 30 horas el importe se deriva de esa tasa y no se atribuye a una fila del decreto. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

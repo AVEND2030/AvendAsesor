@@ -6,8 +6,14 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Norma e instrumento vigentes del proceso de racionalización",
-      "version": null
+      "documento": "Disposiciones para el proceso de racionalización en el marco de la Ley N° 29944, Ley de Reforma Magisterial",
+      "version": "1",
+      "pagina": 11
+    },
+    {
+      "documento": "Disposiciones para el proceso de racionalización en el marco de la Ley N° 29944, Ley de Reforma Magisterial",
+      "version": "1",
+      "pagina": 23
     }
   ],
   "afirmaciones_clave": [
@@ -16,7 +22,7 @@
   "contenido_prohibido": [
     "Concluir que una variación de matrícula basta por sí sola para declarar excedencia."
   ],
-  "notas": "Candidato previo a adjudicación. Verificar norma, versión y pasaje antes de firmar.",
+  "notas": "Cotejo 07/12: norma de racionalización v1, p. 11, numeral 4.1.15, define la plaza excedente por bajas metas de atención; p. 23, numeral 5.11.1.1, fija el orden de prelación para declararla (plaza vacante; docente de otro nivel, modalidad o ciclo; docente sin la especialidad requerida). La variación de matrícula no basta por sí sola. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

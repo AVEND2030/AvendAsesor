@@ -6,8 +6,14 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Norma y convocatoria vigentes para auxiliares de educación",
-      "version": null
+      "documento": "Rvm 158 2025 minedu contratación auxiliares 2026",
+      "version": "1",
+      "pagina": 18
+    },
+    {
+      "documento": "Rvm 158 2025 minedu contratación auxiliares 2026",
+      "version": "1",
+      "pagina": 19
     }
   ],
   "afirmaciones_clave": [
@@ -16,7 +22,7 @@
   "contenido_prohibido": [
     "Trasladar automáticamente los requisitos de nombramiento docente a auxiliares."
   ],
-  "notas": "Candidato previo a adjudicación. Verificar norma, versión y pasaje antes de firmar.",
+  "notas": "Cotejo 07/12: RVM 158-2025-MINEDU v1, p. 18, numeral 5.7.1, fija los requisitos generales (estudios superiores, buena salud, menos de 70 años); p. 19, numeral 5.7.2.1, los requisitos específicos del nivel inicial. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

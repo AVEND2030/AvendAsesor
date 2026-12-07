@@ -6,8 +6,14 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Estructura aplicable de boleta y remuneración",
-      "version": null
+      "documento": "Ley N 29944, Ley de Reforma Magisterial",
+      "version": "1",
+      "pagina": 21
+    },
+    {
+      "documento": "Año 2018: Instructivo para la elaboración y aprobación de la planilla de pagos  Resolución de Secretaria General N.° 121-2018-MINEDU",
+      "version": "1",
+      "pagina": 33
     }
   ],
   "afirmaciones_clave": [
@@ -16,7 +22,7 @@
   "contenido_prohibido": [
     "reembolso garantizado"
   ],
-  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "notas": "Cotejo 07/12: Ley 29944 v1, p. 21, art. 56, define la RIM según escala y jornada; RSG 121-2018-MINEDU v1, p. 33, separa haberes, descuentos, total de ingresos, total de descuentos y líquido pagado en el formato de liquidación. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

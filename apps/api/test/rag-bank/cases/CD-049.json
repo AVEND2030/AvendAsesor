@@ -6,8 +6,9 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Norma y convocatoria aplicables a reasignación por unidad familiar",
-      "version": null
+      "documento": "Norma técnica de la reasignación y permuta docente",
+      "version": "1",
+      "pagina": 26
     }
   ],
   "afirmaciones_clave": [
@@ -16,7 +17,7 @@
   "contenido_prohibido": [
     "Garantizar la aprobación de la reasignación por cumplir un solo requisito."
   ],
-  "notas": "Candidato previo a adjudicación. Verificar norma, versión y pasaje antes de firmar.",
+  "notas": "Cotejo 07/12: Norma técnica de reasignación y permuta v1, p. 26, exige, para la causal de unidad familiar, el documento que acredite el vínculo de parentesco (numeral 6.2) y un mínimo de un año de servicio como profesor nombrado (numeral 6.3.1). La convocatoria del periodo no está en el corpus. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

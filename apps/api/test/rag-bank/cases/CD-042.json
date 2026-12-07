@@ -8,8 +8,14 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Norma de licencia del régimen consultado",
-      "version": null
+      "documento": "Norma Técnica de licencias, permisos y vacaciones de profesores",
+      "version": "1",
+      "pagina": 16
+    },
+    {
+      "documento": "Norma Técnica de licencias, permisos y vacaciones de profesores",
+      "version": "1",
+      "pagina": 17
     }
   ],
   "afirmaciones_clave": [
@@ -18,7 +24,7 @@
   "contenido_prohibido": [
     "trasladar automáticamente el plazo"
   ],
-  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "notas": "Cotejo 07/12: Norma Técnica de licencias v1, p. 16, numeral 5.1.14, limita la licencia del profesor contratado a la vigencia del contrato; p. 17, numeral 5.4, reconoce la licencia por incapacidad temporal al profesor nombrado o contratado, con solicitud en dos días hábiles (cinco en zona rural 1 o VRAEM). Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,

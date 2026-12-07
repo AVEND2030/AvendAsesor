@@ -6,8 +6,14 @@
   "decision_esperada": "respuesta",
   "fuentes_esperadas": [
     {
-      "documento": "Documento oficial de la escala aplicable",
-      "version": null
+      "documento": "Decreto Supremo N.° 277-2025-EF",
+      "version": "2",
+      "pagina": 1
+    },
+    {
+      "documento": "Decreto Supremo N.° 277-2025-EF",
+      "version": "2",
+      "pagina": 2
     }
   ],
   "afirmaciones_clave": [
@@ -16,7 +22,7 @@
   "contenido_prohibido": [
     "referencia genérica"
   ],
-  "notas": "Candidato sintético. Confirmar la interpretación y, cuando corresponda, el documento, versión, vigencia y pasaje antes de aprobar.",
+  "notas": "Cotejo 07/12: DS 277-2025-EF v2, p. 1, art. 1, fija la RIM por hora de trabajo semanal-mensual de la primera escala; p. 2 consigna el valor en S/ 116,69. Es el documento de escala que el banco usa como referencia del periodo. Pendiente doble adjudicación.",
   "revisor_1": {
     "nombre": null,
     "fecha": null,
