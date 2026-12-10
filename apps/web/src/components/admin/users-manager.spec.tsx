@@ -14,6 +14,7 @@ import type {
   AdministrativeUser,
   AdministrativeUserCounts,
   AdministrativeUserPage,
+  AdminModulePermission,
 } from "@/lib/admin-api/types";
 import type { ParsedUserDirectoryQuery } from "@/lib/admin-api/user-directory";
 import { UsersManager } from "./users-manager";
@@ -25,6 +26,8 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/app/admin/actions", () => ({
   createAdministrativeUserAction: vi.fn(async () => ({ status: "idle" })),
   sendPasswordResetAction: vi.fn(async () => ({ status: "idle" })),
+  setAdminModuleGrantsAction: vi.fn(async () => ({ status: "idle" })),
+  setAdminModulePermissionAction: vi.fn(async () => ({ status: "idle" })),
   updateAccessWindowAction: vi.fn(async () => ({ status: "idle" })),
   updateAdministrativeUserAction: vi.fn(async () => ({ status: "idle" })),
 }));
@@ -107,6 +110,65 @@ const query: ParsedUserDirectoryQuery = {
 
 const TODAY = "2026-09-05";
 const API = "http://localhost:3001";
+
+/** Ventana de administradores: un administrador y un superadministrador. */
+const adminUser: AdministrativeUser = {
+  accessExpiresAt: null,
+  accessStartAt: null,
+  accessState: "activo",
+  accountStatus: "active",
+  createdByName: "Superadministrador Demo",
+  email: "alba@example.test",
+  phone: null,
+  fullName: "Alba Admin",
+  id: "a1",
+  lastAccessAt: null,
+  role: "admin",
+};
+
+const superUser: AdministrativeUser = {
+  ...adminUser,
+  email: "sara@example.test",
+  fullName: "Sara Super",
+  id: "s1",
+  role: "superadmin",
+};
+
+const moduleTree = [
+  { id: "m1", name: "Remuneraciones", parentModuleId: null },
+  { id: "m2", name: "Escala", parentModuleId: "m1" },
+  { id: "m3", name: "Licencias", parentModuleId: null },
+];
+
+const permissions: AdminModulePermission[] = [
+  {
+    canAccess: true,
+    fullName: "Alba Admin",
+    moduleIds: ["m1"],
+    role: "admin",
+    updatedAt: null,
+    updatedBy: null,
+    userId: "a1",
+  },
+  {
+    canAccess: true,
+    fullName: "Sara Super",
+    moduleIds: [],
+    role: "superadmin",
+    updatedAt: null,
+    updatedBy: null,
+    userId: "s1",
+  },
+];
+
+const staffPage: AdministrativeUserPage = {
+  items: [adminUser, superUser],
+  limit: 25,
+  offset: 0,
+  total: 2,
+};
+
+const staffQuery: ParsedUserDirectoryQuery = { ...query, group: "staff" };
 
 /** The row of a given user, so a badge is asserted on its own row. */
 function rowFor(name: string): HTMLElement {
@@ -286,7 +348,7 @@ describe("UsersManager", () => {
     expect(expiry).toHaveAttribute("min", TODAY);
   });
 
-  it("offers the two registration forms the spec asks for", () => {
+  it("la ventana de Usuarios ofrece su alta, la importación y la exportación", () => {
     render(<UsersManager apiBaseUrl={API} counts={counts} page={page} query={query} today={TODAY} />);
 
     const actions = screen.getByRole("group", { name: "Acciones de usuarios" });
@@ -294,8 +356,17 @@ describe("UsersManager", () => {
       within(actions).getByRole("button", { name: "Agregar usuario" }),
     ).toHaveTextContent("Agregar usuario");
     expect(
-      within(actions).getByRole("button", { name: "Agregar administrador" }),
-    ).toHaveTextContent("Agregar administrador");
+      within(actions).getByRole("button", { name: "Importar" }),
+    ).toBeVisible();
+    expect(within(actions).getByRole("link", { name: "Exportar" })).toBeVisible();
+
+    // El alta de administrador no se ofrece en esta ventana. Su diálogo sigue
+    // montado y oculto para no perder un borrador al cambiar de ventana, así
+    // que la aserción se hace dentro de la barra y por diálogos visibles.
+    expect(
+      within(actions).queryByRole("button", { name: "Agregar administrador" }),
+    ).toBeNull();
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
 
     const emails = screen.getAllByLabelText("Correo electrónico");
     expect(emails[0]).toHaveAttribute("name", "email");
@@ -311,7 +382,37 @@ describe("UsersManager", () => {
     );
     // El rol viaja oculto: distingue el alta de administrador de la de docente.
     expect(screen.getByDisplayValue("docente")).toHaveAttribute("name", "role");
+  });
+
+  it("la ventana de Administradores ofrece solo su alta y la exportación", () => {
+    render(
+      <UsersManager
+        apiBaseUrl={API}
+        counts={counts}
+        modules={moduleTree}
+        page={staffPage}
+        permissions={permissions}
+        query={staffQuery}
+        today={TODAY}
+      />,
+    );
+
+    const actions = screen.getByRole("group", { name: "Acciones de usuarios" });
+    expect(
+      within(actions).getByRole("button", { name: "Agregar administrador" }),
+    ).toHaveTextContent("Agregar administrador");
+    expect(within(actions).getByRole("link", { name: "Exportar" })).toBeVisible();
+    // Crear docentes e importarlos pertenece a la otra ventana.
+    expect(
+      within(actions).queryByRole("button", { name: "Agregar usuario" }),
+    ).toBeNull();
+    expect(within(actions).queryByRole("button", { name: "Importar" })).toBeNull();
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+
     expect(screen.getByDisplayValue("admin")).toHaveAttribute("name", "role");
+    expect(
+      screen.getByDisplayValue("admin"),
+    ).toHaveAttribute("type", "hidden");
   });
 
   it("shows the contact details and who registered each user", () => {
@@ -338,7 +439,7 @@ describe("UsersManager", () => {
     expect(within(luis).getAllByText("Sin celular").length).toBe(1);
   });
 
-  it("offers Excel import and an export that carries the visible filters", () => {
+  it("la exportación lleva los filtros visibles y no ofrece importar aquí", () => {
     render(
       <UsersManager apiBaseUrl={API}
         counts={counts}
@@ -348,11 +449,12 @@ describe("UsersManager", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Importar" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Exportar" })).toHaveAttribute(
       "href",
       "/api/admin/users/export?group=staff&search=Ana&accessState=expirado",
     );
+    // La importación crea docentes: solo se ofrece en la ventana de Usuarios.
+    expect(screen.queryByRole("button", { name: "Importar" })).toBeNull();
   });
 
   it("submits server-side search while preserving active filters", () => {
@@ -505,11 +607,30 @@ describe("UsersManager — barra de acciones", () => {
     );
     const bar = screen.getByRole("group", { name: "Acciones de usuarios" });
     return {
-      admin: within(bar).getByRole("button", { name: "Agregar administrador" }),
       bar,
       docente: within(bar).getByRole("button", { name: "Agregar usuario" }),
       exportLink: within(bar).getByRole("link", { name: "Exportar" }),
       importButton: within(bar).getByRole("button", { name: "Importar" }),
+    };
+  }
+
+  function renderStaffManager() {
+    render(
+      <UsersManager
+        apiBaseUrl={API}
+        counts={counts}
+        modules={moduleTree}
+        page={staffPage}
+        permissions={permissions}
+        query={staffQuery}
+        today={TODAY}
+      />,
+    );
+    const bar = screen.getByRole("group", { name: "Acciones de usuarios" });
+    return {
+      admin: within(bar).getByRole("button", { name: "Agregar administrador" }),
+      bar,
+      exportLink: within(bar).getByRole("link", { name: "Exportar" }),
     };
   }
 
@@ -518,10 +639,10 @@ describe("UsersManager — barra de acciones", () => {
     return screen.queryAllByRole("dialog");
   }
 
-  it("carga con cuatro acciones y ningún formulario desplegado", () => {
-    const { admin, bar, docente, exportLink, importButton } = renderManager();
+  it("carga con las acciones de su ventana y ningún formulario desplegado", () => {
+    const { bar, docente, exportLink, importButton } = renderManager();
 
-    for (const trigger of [docente, admin, importButton]) {
+    for (const trigger of [docente, importButton]) {
       expect(trigger).toHaveAttribute("type", "button");
       expect(trigger).toHaveAttribute("aria-expanded", "false");
       // aria-controls apunta a un panel que existe, aunque esté oculto.
@@ -531,13 +652,33 @@ describe("UsersManager — barra de acciones", () => {
       expect(controlled).not.toBeNull();
       expect(controlled).not.toBeVisible();
     }
-    expect(within(bar).getAllByRole("button")).toHaveLength(3);
+    // Alta e importación como botones; la exportación es un enlace.
+    expect(within(bar).getAllByRole("button")).toHaveLength(2);
     expect(exportLink).toHaveAttribute("href", "/api/admin/users/export");
     expect(visiblePanels()).toHaveLength(0);
   });
 
+  it("la ventana de Administradores carga con una sola alta", () => {
+    const { admin, bar, exportLink } = renderStaffManager();
+
+    expect(admin).toHaveAttribute("type", "button");
+    expect(admin).toHaveAttribute("aria-expanded", "false");
+    // aria-controls resuelve al panel oculto, igual que en la otra ventana.
+    const controlled = document.getElementById(
+      admin.getAttribute("aria-controls") ?? "",
+    );
+    expect(controlled).not.toBeNull();
+    expect(controlled).not.toBeVisible();
+    expect(within(bar).getAllByRole("button")).toHaveLength(1);
+    expect(exportLink).toHaveAttribute(
+      "href",
+      "/api/admin/users/export?group=staff",
+    );
+    expect(visiblePanels()).toHaveLength(0);
+  });
+
   it("mantiene un solo panel abierto a la vez", () => {
-    const { admin, docente, importButton } = renderManager();
+    const { docente, importButton } = renderManager();
 
     fireEvent.click(docente);
     expect(visiblePanels()).toHaveLength(1);
@@ -548,30 +689,22 @@ describe("UsersManager — barra de acciones", () => {
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(docente).toHaveAttribute("aria-expanded", "true");
 
-    fireEvent.click(admin);
-    expect(visiblePanels()).toHaveLength(1);
-    expect(
-      screen.getByRole("dialog", { name: "Agregar administrador" }),
-    ).toBeVisible();
-    expect(docente).toHaveAttribute("aria-expanded", "false");
-    expect(admin).toHaveAttribute("aria-expanded", "true");
-
     fireEvent.click(importButton);
     expect(visiblePanels()).toHaveLength(1);
     expect(
       screen.getByRole("dialog", { name: "Importar usuarios desde Excel" }),
     ).toBeVisible();
-    expect(admin).toHaveAttribute("aria-expanded", "false");
+    expect(docente).toHaveAttribute("aria-expanded", "false");
     expect(importButton).toHaveAttribute("aria-expanded", "true");
   });
 
   it("abrir un formulario no mueve ni cambia los botones de la barra", () => {
-    const { admin, bar, docente, importButton } = renderManager();
+    const { bar, docente, importButton } = renderManager();
     const controls = () => [...bar.querySelectorAll("button, a")];
     const before = controls();
     const classesBefore = before.map((control) => control.className);
 
-    for (const trigger of [docente, admin, importButton]) {
+    for (const trigger of [docente, importButton]) {
       fireEvent.click(trigger);
       const panel = screen.getByRole("dialog");
 
@@ -648,7 +781,7 @@ describe("UsersManager — barra de acciones", () => {
 
   it("Escape cierra el panel aunque el foco esté en un campo", async () => {
     const user = userEvent.setup();
-    const { admin } = renderManager();
+    const { admin } = renderStaffManager();
 
     await user.click(admin);
     const panel = screen.getByRole("dialog", { name: "Agregar administrador" });
@@ -671,14 +804,14 @@ describe("UsersManager — barra de acciones", () => {
   });
 
   it("conserva lo escrito al cambiar de formulario y volver", () => {
-    const { admin, docente } = renderManager();
+    const { docente, importButton } = renderManager();
 
     fireEvent.click(docente);
     const name = within(
       screen.getByRole("dialog", { name: "Agregar usuario docente" }),
     ).getByLabelText("Nombre y apellidos");
     fireEvent.change(name, { target: { value: "Rosa Borrador" } });
-    fireEvent.click(admin);
+    fireEvent.click(importButton);
     fireEvent.click(docente);
 
     expect(name).toHaveValue("Rosa Borrador");
@@ -758,7 +891,7 @@ describe("UsersManager — barra de acciones", () => {
           finish = resolve;
         }),
     );
-    const { admin, docente } = renderManager();
+    const { docente, importButton } = renderManager();
 
     await user.click(docente);
     const docentePanel = screen.getByRole("dialog", {
@@ -777,14 +910,193 @@ describe("UsersManager — barra de acciones", () => {
     );
     await waitFor(() => expect(finish).toBeDefined());
 
-    await user.click(admin);
+    await user.click(importButton);
     await act(async () => {
       finish?.({ message: "Usuario registrado.", status: "success" });
     });
 
     expect(
-      screen.getByRole("dialog", { name: "Agregar administrador" }),
+      screen.getByRole("dialog", { name: "Importar usuarios desde Excel" }),
     ).toBeVisible();
-    expect(admin).toHaveAttribute("aria-expanded", "true");
+    expect(importButton).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
+describe("UsersManager — cambio de ventana", () => {
+  it("cierra el alta abierta, no la reabre al volver y deja el foco en la pestaña", () => {
+    const { rerender } = render(
+      <UsersManager
+        apiBaseUrl={API}
+        counts={counts}
+        page={page}
+        query={query}
+        today={TODAY}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Agregar usuario" }));
+    expect(screen.queryAllByRole("dialog")).toHaveLength(1);
+
+    rerender(
+      <UsersManager
+        apiBaseUrl={API}
+        counts={counts}
+        modules={moduleTree}
+        page={staffPage}
+        permissions={permissions}
+        query={staffQuery}
+        today={TODAY}
+      />,
+    );
+
+    // La ventana nueva no arrastra el alta de la anterior…
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+    // …y el foco queda en la pestaña, no perdido en el documento.
+    expect(screen.getByRole("link", { name: "Administradores" })).toHaveFocus();
+
+    rerender(
+      <UsersManager
+        apiBaseUrl={API}
+        counts={counts}
+        page={page}
+        query={query}
+        today={TODAY}
+      />,
+    );
+
+    // Al volver no se reabre sola.
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+    expect(
+      screen.getByRole("button", { name: "Agregar usuario" }),
+    ).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
+describe("UsersManager — administrar accesos de un administrador", () => {
+  function renderStaff(list: AdminModulePermission[]) {
+    return render(
+      <UsersManager
+        apiBaseUrl={API}
+        counts={counts}
+        modules={moduleTree}
+        page={staffPage}
+        permissions={list}
+        query={staffQuery}
+        today={TODAY}
+      />,
+    );
+  }
+
+  it("un docente no ofrece «Administrar accesos»", () => {
+    render(
+      <UsersManager
+        apiBaseUrl={API}
+        counts={counts}
+        modules={moduleTree}
+        page={page}
+        permissions={permissions}
+        query={query}
+        today={TODAY}
+      />,
+    );
+
+    expect(screen.getAllByRole("row").length).toBeGreaterThan(1);
+    expect(
+      screen.queryByRole("button", { name: "Administrar accesos" }),
+    ).toBeNull();
+  });
+
+  it("abre «Acceso a Módulos» con el usuario de la fila y el motivo obligatorio", () => {
+    renderStaff(permissions);
+
+    // El superadministrador conserva acceso total: no se configura aquí.
+    expect(
+      within(rowFor("Sara Super")).queryByRole("button", {
+        name: "Administrar accesos",
+      }),
+    ).toBeNull();
+
+    fireEvent.click(actionFor("Alba Admin", "Administrar accesos"));
+    const dialog = screen.getByRole("dialog", { name: "Acceso a Módulos" });
+
+    expect(dialog).toBeVisible();
+    // El diálogo cuelga del cuerpo, no de la fila.
+    expect(rowFor("Alba Admin").contains(dialog)).toBe(false);
+    expect(within(dialog).getByText("Acceso al área")).toBeVisible();
+    expect(within(dialog).getByText("Módulos permitidos")).toBeVisible();
+
+    const targets = within(dialog).getAllByDisplayValue("a1");
+    expect(targets).toHaveLength(2);
+    for (const input of targets) {
+      expect(input).toHaveAttribute("name", "userId");
+    }
+
+    expect(within(dialog).getByLabelText("Motivo (auditado)")).toBeRequired();
+    expect(
+      within(dialog).getByLabelText("Motivo del cambio (auditado)"),
+    ).toBeRequired();
+    expect(
+      within(dialog).getByRole("checkbox", { name: "Remuneraciones" }),
+    ).toBeChecked();
+    expect(
+      within(dialog).getByRole("radio", { name: "Con acceso" }),
+    ).toBeChecked();
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(
+      screen.queryByRole("dialog", { name: "Acceso a Módulos" }),
+    ).toBeNull();
+    expect(actionFor("Alba Admin", "Administrar accesos")).toHaveFocus();
+  });
+
+  it("sin el listado de accesos avisa en vez de ofrecer un árbol que borre módulos", () => {
+    renderStaff([]);
+
+    fireEvent.click(actionFor("Alba Admin", "Administrar accesos"));
+    const dialog = screen.getByRole("dialog", { name: "Acceso a Módulos" });
+
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(
+      /Recarga la página/,
+    );
+    expect(
+      within(dialog).queryByRole("button", { name: "Guardar módulos" }),
+    ).toBeNull();
+    expect(
+      within(dialog).queryByRole("button", { name: "Guardar acceso" }),
+    ).toBeNull();
+    expect(within(dialog).queryAllByRole("checkbox")).toHaveLength(0);
+  });
+
+  it("el pill y el radio se sincronizan cuando el servidor cambia el acceso", () => {
+    const blocked = permissions.map((item) =>
+      item.userId === "a1" ? { ...item, canAccess: false } : item,
+    );
+    const { rerender } = renderStaff(blocked);
+
+    fireEvent.click(actionFor("Alba Admin", "Administrar accesos"));
+    const dialog = screen.getByRole("dialog", { name: "Acceso a Módulos" });
+    expect(within(dialog).getByText("Guardado: Bloqueado")).toBeVisible();
+    expect(
+      within(dialog).getByRole("radio", { name: "Sin acceso" }),
+    ).toBeChecked();
+
+    // Guardar módulos con el área bloqueada la habilita en el servidor.
+    rerender(
+      <UsersManager
+        apiBaseUrl={API}
+        counts={counts}
+        modules={moduleTree}
+        page={staffPage}
+        permissions={permissions}
+        query={staffQuery}
+        today={TODAY}
+      />,
+    );
+
+    const refreshed = screen.getByRole("dialog", { name: "Acceso a Módulos" });
+    expect(within(refreshed).getByText("Guardado: Habilitado")).toBeVisible();
+    expect(
+      within(refreshed).getByRole("radio", { name: "Con acceso" }),
+    ).toBeChecked();
   });
 });

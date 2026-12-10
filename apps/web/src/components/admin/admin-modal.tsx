@@ -99,11 +99,13 @@ export function AdminModal({
     }
     if (event.key !== "Tab") return;
 
+    // Los bloques plegados se ocultan con `inert`, no con `disabled`: sus
+    // controles siguen en el formulario, pero Tab no debe entrar en ellos.
     const focusable = [
       ...event.currentTarget.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       ),
-    ];
+    ].filter((element) => !element.closest("[inert]"));
     if (focusable.length === 0) {
       event.preventDefault();
       event.currentTarget.focus();

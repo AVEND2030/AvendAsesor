@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { AdminModulePermission } from "@/lib/admin-api/types";
-import { ModulePermissionsManager } from "./module-permissions-manager";
+import { AdminPermissionsPanel } from "./module-permissions-manager";
 
 vi.mock("@/app/admin/actions", () => ({
   setAdminModuleGrantsAction: vi.fn(async () => ({ status: "idle" })),
@@ -26,32 +26,19 @@ const modules = [
   },
 ];
 
-const permissions: AdminModulePermission[] = [
-  {
-    canAccess: true,
-    fullName: "Admin Uno",
-    moduleIds: ["11111111-1111-4111-8111-111111111111"],
-    role: "admin",
-    updatedAt: null,
-    updatedBy: null,
-    userId: "44444444-4444-4444-8444-444444444444",
-  },
-  {
-    canAccess: true,
-    fullName: "Super Dos",
-    moduleIds: [],
-    role: "superadmin",
-    updatedAt: null,
-    updatedBy: null,
-    userId: "55555555-5555-4555-8555-555555555555",
-  },
-];
+const permission: AdminModulePermission = {
+  canAccess: true,
+  fullName: "Admin Uno",
+  moduleIds: ["11111111-1111-4111-8111-111111111111"],
+  role: "admin",
+  updatedAt: null,
+  updatedBy: null,
+  userId: "44444444-4444-4444-8444-444444444444",
+};
 
-describe("ModulePermissionsManager", () => {
+describe("AdminPermissionsPanel", () => {
   it("marca los módulos concedidos y ofrece casillas por módulo y submódulo", () => {
-    render(
-      <ModulePermissionsManager modules={modules} permissions={permissions} />,
-    );
+    render(<AdminPermissionsPanel modules={modules} permission={permission} />);
 
     const root = screen.getByRole("checkbox", {
       name: "Remuneraciones",
@@ -71,20 +58,21 @@ describe("ModulePermissionsManager", () => {
     expect(screen.getByText("1 de 3 módulos con acceso")).toBeInTheDocument();
   });
 
-  it("los superadministradores no reciben casillas de concesión", () => {
-    render(
-      <ModulePermissionsManager modules={modules} permissions={permissions} />,
-    );
+  it("sin permisos cargados avisa y no ofrece formularios guardables", () => {
+    render(<AdminPermissionsPanel modules={modules} permission={null} />);
 
-    // Solo el árbol del administrador editable: 3 casillas.
-    expect(screen.getAllByRole("checkbox")).toHaveLength(3);
-    // El superadministrador conserva acceso total y no se configura aquí.
-    expect(screen.queryByText("Super Dos")).toBeNull();
+    // Un árbol vacío guardable borraría los módulos reales del administrador.
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /No se pudieron cargar los accesos/,
+    );
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Guardar acceso" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Guardar módulos" })).toBeNull();
   });
 
   it("separa el acceso al área en un control visible", () => {
     const { container } = render(
-      <ModulePermissionsManager modules={modules} permissions={permissions} />,
+      <AdminPermissionsPanel modules={modules} permission={permission} />,
     );
 
     const withAccess = screen.getByRole("radio", { name: "Con acceso" });
@@ -95,15 +83,35 @@ describe("ModulePermissionsManager", () => {
     expect(withAccess).toHaveAttribute("name", "canAccess");
     expect(withAccess).toHaveAttribute("value", "true");
     expect(withoutAccess).toHaveAttribute("value", "false");
-    expect(screen.getByText("Habilitado")).toBeVisible();
+    expect(screen.getByText("Guardado: Habilitado")).toBeVisible();
     // El control de acceso no se repliega: solo los módulos se despliegan.
     expect(container.querySelector("details")).toBeNull();
     expect(container.querySelector("summary")).toBeNull();
   });
 
+  it("el pill y el radio siguen al servidor cuando cambia el acceso", () => {
+    const { rerender } = render(
+      <AdminPermissionsPanel
+        modules={modules}
+        permission={{ ...permission, canAccess: false }}
+      />,
+    );
+
+    expect(screen.getByText("Guardado: Bloqueado")).toBeVisible();
+    expect(screen.getByRole("radio", { name: "Sin acceso" })).toBeChecked();
+
+    // Guardar módulos con el área bloqueada la habilita en el servidor y el
+    // listado vuelve con el dato nuevo: el panel no puede contradecirlo.
+    rerender(<AdminPermissionsPanel modules={modules} permission={permission} />);
+
+    expect(screen.getByText("Guardado: Habilitado")).toBeVisible();
+    expect(screen.getByRole("radio", { name: "Con acceso" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Sin acceso" })).not.toBeChecked();
+  });
+
   it("pliega los submódulos por defecto y los despliega al pulsar el módulo", () => {
     const { container } = render(
-      <ModulePermissionsManager modules={modules} permissions={permissions} />,
+      <AdminPermissionsPanel modules={modules} permission={permission} />,
     );
 
     const toggle = screen.getByRole("button", {
@@ -132,7 +140,7 @@ describe("ModulePermissionsManager", () => {
 
   it("las casillas plegadas siguen dentro del formulario y se envían", () => {
     const { container } = render(
-      <ModulePermissionsManager modules={modules} permissions={permissions} />,
+      <AdminPermissionsPanel modules={modules} permission={permission} />,
     );
 
     const form = [...container.querySelectorAll("form")].find((candidate) =>
@@ -159,9 +167,7 @@ describe("ModulePermissionsManager", () => {
   });
 
   it("ya no ofrece marcar o desmarcar todos los módulos", () => {
-    render(
-      <ModulePermissionsManager modules={modules} permissions={permissions} />,
-    );
+    render(<AdminPermissionsPanel modules={modules} permission={permission} />);
 
     expect(screen.queryByRole("button", { name: "Marcar todos" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Desmarcar todos" })).toBeNull();

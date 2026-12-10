@@ -8,9 +8,16 @@ import {
 } from "@/app/admin/actions";
 import { formatUserRole } from "@/lib/admin-api/labels";
 import { toDateInputValue } from "@/lib/admin-api/access-window";
-import type { AdministrativeUser } from "@/lib/admin-api/types";
+import type {
+  AdministrativeUser,
+  AdminModulePermission,
+} from "@/lib/admin-api/types";
 import { AdminActionForm } from "@/components/admin/admin-action-form";
 import { AdminModal } from "@/components/admin/admin-modal";
+import {
+  AdminPermissionsPanel,
+  type PermissionModuleOption,
+} from "@/components/admin/module-permissions-manager";
 import { FieldError } from "@/components/ui/form-field";
 import { quickValidity, QuickValidityButtons } from "./user-access-validity";
 import { formatAccess, formatDay } from "./user-format";
@@ -26,12 +33,14 @@ import styles from "./users-manager.module.css";
  * ni obliga a desplazarse (PO, 2026-10-11).
  */
 
-type RowAction = "details" | "edit" | "validity" | "password" | "suspend";
+type RowAction =
+  "details" | "edit" | "validity" | "password" | "permissions" | "suspend";
 
 const ACTION_TITLES: Record<RowAction, string> = {
   details: "Ver ficha",
   edit: "Editar acceso",
   password: "Enviar enlace de contraseña",
+  permissions: "Acceso a Módulos",
   suspend: "Suspender acceso",
   validity: "Extender vigencia",
 };
@@ -322,9 +331,14 @@ function SuspendUserForm({
 }
 
 export function UserRowActions({
+  modules = [],
+  permission = null,
   today,
   user,
 }: {
+  modules?: PermissionModuleOption[];
+  /** Accesos del administrador; `null` si el listado no los trae. */
+  permission?: AdminModulePermission | null;
   today: string;
   user: AdministrativeUser;
 }) {
@@ -340,6 +354,21 @@ export function UserRowActions({
         className={styles.rowActionButtons}
         role="group"
       >
+        {user.role === "admin" ? (
+          <button
+            aria-label="Administrar accesos"
+            className={styles.rowActionButton}
+            id={triggerId("permissions")}
+            onClick={() => setOpenAction("permissions")}
+            title="Administrar accesos"
+            type="button"
+          >
+            <RowActionIcon>
+              <circle cx="12" cy="12" r="3.2" />
+              <path d="M12 3.5v2.4M12 18.1v2.4M4.6 7.9l2.1 1.2M17.3 14.9l2.1 1.2M4.6 16.1l2.1-1.2M17.3 9.1l2.1-1.2" />
+            </RowActionIcon>
+          </button>
+        ) : null}
         <button
           aria-label="Ver ficha"
           className={styles.rowActionButton}
@@ -408,6 +437,11 @@ export function UserRowActions({
         ) : null}
       </div>
 
+      {/*
+       * Un solo diálogo por fila sin `keepMounted`: cerrarlo descarta el
+       * borrador a propósito (el motivo auditado se escribe al final), y así
+       * las seis filas no mantienen seis formularios vivos en el listado.
+       */}
       <AdminModal
         closeLabel="Cerrar"
         eyebrow={user.fullName}
@@ -419,6 +453,9 @@ export function UserRowActions({
         title={ACTION_TITLES[openAction ?? "details"]}
       >
         {openAction === "details" ? <UserFicha user={user} /> : null}
+        {openAction === "permissions" ? (
+          <AdminPermissionsPanel modules={modules} permission={permission} />
+        ) : null}
         {openAction === "edit" ? (
           <UserEditForm onSuccess={close} user={user} />
         ) : null}

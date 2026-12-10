@@ -9,7 +9,6 @@ import {
 } from "@/app/admin/actions";
 import type { AdminModulePermission } from "@/lib/admin-api/types";
 import { AdminActionForm } from "./admin-action-form";
-import { userInitials } from "./user-format";
 import styles from "./module-permissions-manager.module.css";
 
 const PERMISSION_RULES: FieldRules = {
@@ -145,56 +144,58 @@ export interface PermissionModuleOption {
 }
 
 /**
- * Un administrador, con sus dos controles separados: el acceso al área
- * completa y los módulos permitidos. Los módulos se pliegan por defecto y
- * despliegan sus submódulos al pulsarlos, para no alargar la página.
+ * Acceso de un administrador, con sus dos controles separados: el acceso al
+ * área completa y los módulos permitidos. Los módulos se pliegan por defecto y
+ * despliegan sus submódulos al pulsarlos, para no alargar la ventana.
  */
-function AdminPermissionCard({
+function AdminPermissionsBody({
   modules,
   permission,
-  prefix,
 }: {
   modules: PermissionModuleOption[];
   permission: AdminModulePermission;
-  prefix: string;
 }) {
+  const baseId = useId();
   const roots = modules.filter((module) => module.parentModuleId === null);
   const childrenOf = (rootId: string) =>
     modules.filter((module) => module.parentModuleId === rootId);
   const grantedCount = permission.moduleIds.filter((id) =>
     modules.some((module) => module.id === id),
   ).length;
-  const accessTitleId = `${prefix}-${permission.userId}-access-title`;
-  const modulesTitleId = `${prefix}-${permission.userId}-modules-title`;
+  const accessTitleId = `${baseId}-access-title`;
+  const modulesTitleId = `${baseId}-modules-title`;
 
   return (
-    <li className={styles.card}>
-      <div className={styles.cardHeader}>
-        <span aria-hidden="true" className={styles.avatar}>
-          {userInitials(permission.fullName)}
-        </span>
-        <div className={styles.identity}>
-          <h3 className={styles.name}>{permission.fullName}</h3>
-          <p className={styles.meta}>
-            {grantedCount} de {modules.length} módulos con acceso
-          </p>
-        </div>
+    <div className={styles.panel}>
+      <div className={styles.statusRow}>
         <span
           className={
             permission.canAccess ? styles.pillEnabled : styles.pillBlocked
           }
         >
           <span aria-hidden="true" className={styles.pillDot} />
-          {permission.canAccess ? "Habilitado" : "Bloqueado"}
+          {/* Estado guardado: el radio de abajo muestra la elección pendiente. */}
+          {permission.canAccess
+            ? "Guardado: Habilitado"
+            : "Guardado: Bloqueado"}
         </span>
+        <p className={styles.meta}>
+          {grantedCount} de {modules.length} módulos con acceso
+        </p>
       </div>
+
+      <p className={styles.description}>
+        Acceso al área de Módulos e Historial de documentos y módulos permitidos
+        de esta persona. Un permiso sobre un módulo principal cubre sus
+        submódulos, y cada cambio queda auditado.
+      </p>
 
       <div className={styles.blocks}>
         <section aria-labelledby={accessTitleId} className={styles.block}>
-          <h4 className={styles.blockTitle} id={accessTitleId}>
+          <h3 className={styles.blockTitle} id={accessTitleId}>
             <LockIcon />
             Acceso al área
-          </h4>
+          </h3>
           <p className={styles.blockHint}>
             Habilita o retira Módulos e Historial de documentos completos para
             esta persona.
@@ -207,7 +208,17 @@ function AdminPermissionCard({
             submitLabel="Guardar acceso"
           >
             <input name="userId" type="hidden" value={permission.userId} />
-            <fieldset className={styles.segmented}>
+            {/*
+              Radios no controlados: al guardar se limpia el formulario, y solo
+              el valor reiniciado del servidor los deja marcados. La clave los
+              vuelve a montar cuando el listado llega con otro acceso (guardar
+              módulos con el área bloqueada la habilita en el servidor), así el
+              control dice lo mismo que el pill sin tocar el resto del panel.
+            */}
+            <fieldset
+              className={styles.segmented}
+              key={permission.canAccess ? "con-acceso" : "sin-acceso"}
+            >
               <legend className={styles.segmentedLegend}>
                 Estado del acceso
               </legend>
@@ -232,13 +243,13 @@ function AdminPermissionCard({
             </fieldset>
             <label
               className={styles.fieldLabel}
-              htmlFor={`${prefix}-${permission.userId}-access-reason`}
+              htmlFor={`${baseId}-access-reason`}
             >
               Motivo (auditado)
             </label>
             <input
               className={styles.input}
-              id={`${prefix}-${permission.userId}-access-reason`}
+              id={`${baseId}-access-reason`}
               maxLength={500}
               minLength={4}
               name="reason"
@@ -250,10 +261,10 @@ function AdminPermissionCard({
         </section>
 
         <section aria-labelledby={modulesTitleId} className={styles.block}>
-          <h4 className={styles.blockTitle} id={modulesTitleId}>
+          <h3 className={styles.blockTitle} id={modulesTitleId}>
             <LayersIcon />
             Módulos permitidos
-          </h4>
+          </h3>
           <p className={styles.blockHint}>
             Marca un módulo principal para dar acceso a él y a todos sus
             submódulos.
@@ -281,13 +292,13 @@ function AdminPermissionCard({
             </fieldset>
             <label
               className={styles.fieldLabel}
-              htmlFor={`${prefix}-${permission.userId}-grants-reason`}
+              htmlFor={`${baseId}-grants-reason`}
             >
               Motivo del cambio (auditado)
             </label>
             <input
               className={styles.input}
-              id={`${prefix}-${permission.userId}-grants-reason`}
+              id={`${baseId}-grants-reason`}
               maxLength={500}
               minLength={4}
               name="reason"
@@ -302,48 +313,34 @@ function AdminPermissionCard({
           </AdminActionForm>
         </section>
       </div>
-    </li>
+    </div>
   );
 }
 
-export function ModulePermissionsManager({
+/**
+ * Panel «Acceso a Módulos» de un administrador concreto, dentro de su ventana.
+ *
+ * Si el listado no trae la entrada de esa persona —o la trae como
+ * superadministrador, que conserva acceso total— no se ofrece ningún formulario
+ * guardable: enviar un árbol vacío reemplazaría y borraría los módulos reales.
+ * Es una defensa, no un estado esperado (el RPC devuelve entrada para todo
+ * administrador y el servidor rechaza a quien no sea administrador).
+ */
+export function AdminPermissionsPanel({
   modules,
-  permissions,
+  permission,
 }: {
   modules: PermissionModuleOption[];
-  permissions: AdminModulePermission[];
+  permission: AdminModulePermission | null;
 }) {
-  const prefix = useId();
-  const editable = permissions.filter(
-    (permission) => permission.role === "admin",
-  );
-
-  return (
-    <section aria-labelledby={`${prefix}-title`} className={styles.section}>
-      <header className={styles.header}>
-        <h2 className={styles.title} id={`${prefix}-title`}>
-          Acceso a Módulos e Historial de documentos
-        </h2>
-      </header>
-      <p className={styles.description}>
-        Cada administrador tiene dos controles separados: el acceso al área
-        completa y los módulos permitidos. Un permiso sobre un módulo principal
-        cubre sus submódulos. Los superadministradores conservan acceso total.
+  if (!permission || permission.role !== "admin") {
+    return (
+      <p className={styles.unavailable} role="alert">
+        No se pudieron cargar los accesos de esta persona. Recarga la página
+        antes de cambiar sus módulos.
       </p>
-      {editable.length ? (
-        <ul className={styles.list} role="list">
-          {editable.map((permission) => (
-            <AdminPermissionCard
-              key={permission.userId}
-              modules={modules}
-              permission={permission}
-              prefix={prefix}
-            />
-          ))}
-        </ul>
-      ) : (
-        <p className={styles.empty}>No hay administradores configurables.</p>
-      )}
-    </section>
-  );
+    );
+  }
+
+  return <AdminPermissionsBody modules={modules} permission={permission} />;
 }

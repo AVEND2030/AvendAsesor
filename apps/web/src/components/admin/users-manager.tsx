@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useCallback, useId, useMemo, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+} from "react";
 import { createAdministrativeUserAction } from "@/app/admin/actions";
 import { AdminActionForm } from "@/components/admin/admin-action-form";
 import { AdminModal } from "@/components/admin/admin-modal";
@@ -13,6 +20,7 @@ import type {
   AdministrativeUser,
   AdministrativeUserCounts,
   AdministrativeUserPage,
+  AdminModulePermission,
 } from "@/lib/admin-api/types";
 import {
   userDirectoryHref,
@@ -25,22 +33,27 @@ import { CREATE_USER_RULES } from "./user-form-rules";
 import { formatAccess, formatDay, userInitials } from "./user-format";
 import styles from "./users-manager.module.css";
 
+type ModuleOption = { id: string; name: string; parentModuleId: string | null };
+
 interface UsersManagerProps {
   /** Render base URL: the roster upload goes straight to the API. */
   apiBaseUrl: string;
-  /** Panel lateral: accesos a módulos del administrador. */
-  children?: ReactNode;
   counts: AdministrativeUserCounts;
-  /** Árbol de módulos para asignar accesos al crear un administrador. */
-  modules?: Array<{ id: string; name: string; parentModuleId: string | null }>;
+  /** Árbol de módulos para asignar accesos al crear y al administrar. */
+  modules?: ModuleOption[];
   page: AdministrativeUserPage;
+  /**
+   * Accesos por administrador. Opcional: sin el listado, la ventana de accesos
+   * de cada fila avisa en vez de ofrecer un árbol de módulos guardable.
+   */
+  permissions?: AdminModulePermission[];
   query: ParsedUserDirectoryQuery;
   /** Today in Lima (YYYY-MM-DD), resolved on the server so hydration matches. */
   today: string;
 }
 
 const GROUPS: ReadonlyArray<{ group: UserGroup; label: string }> = [
-  { group: "docente", label: "Docentes" },
+  { group: "docente", label: "Usuarios" },
   { group: "staff", label: "Administradores" },
 ];
 
@@ -89,7 +102,7 @@ function CreateUserForm({
   submitLabel,
   today,
 }: {
-  modules?: Array<{ id: string; name: string; parentModuleId: string | null }>;
+  modules?: ModuleOption[];
   onSuccess: () => void;
   role: "admin" | "docente";
   submitLabel: string;
@@ -274,30 +287,60 @@ function TransferIcon({ direction }: { direction: "down" | "up" }) {
 }
 
 /**
- * Barra de acciones de Usuarios: dos altas (con icono de persona y de escudo)
- * y la importación y exportación de Excel, compactas, al final.
+ * Barra de acciones de la ventana activa: cada ventana ofrece su propia alta
+ * (usuario o administrador) y la exportación; la importación de Excel solo
+ * aparece donde se crean docentes.
  *
  * Las altas y la importación se abren en un diálogo (portal a `body`, sin
- * recortes), sin desplazar la tabla. Los diálogos cerrados siguen montados
+ * recortes), sin desplazar la tabla. Los tres diálogos cerrados siguen montados
  * (ocultos) para que un borrador o un envío en curso no se pierdan; tras un
  * alta confirmada por el servidor el formulario se vuelve a montar vacío.
  */
 function UserActions({
+  activeTabId,
   apiBaseUrl,
   exportHref,
+  group,
   modules,
   today,
 }: {
+  /** Id de la pestaña activa: recibe el foco al cambiar de ventana. */
+  activeTabId: string;
   apiBaseUrl: string;
   exportHref: string;
-  modules: Array<{ id: string; name: string; parentModuleId: string | null }>;
+  group: UserGroup;
+  modules: ModuleOption[];
   today: string;
 }) {
   const baseId = useId();
   const [openPanel, setOpenPanel] = useState<UserActionPanel | null>(null);
+  /** Ventana con la que se abrió el panel; se compara más abajo. */
+  const [panelGroup, setPanelGroup] = useState<UserGroup>(group);
   const [formVersion, setFormVersion] = useState<
     Record<UserActionPanel, number>
   >({ admin: 0, docente: 0, import: 0 });
+  /** Pestaña que debe recibir el foco tras un cambio de ventana. */
+  const [focusTargetId, setFocusTargetId] = useState<string | null>(null);
+
+  /*
+   * Cambiar de ventana (pestaña o botón Atrás del navegador) se resuelve
+   * durante el render: el diálogo no llega a pintarse con la ventana nueva y
+   * el estado queda limpio, así que al volver a la ventana anterior no se
+   * reabre solo ni queda un diálogo sin disparador.
+   */
+  if (panelGroup !== group) {
+    setPanelGroup(group);
+    setOpenPanel(null);
+    // El disparador del diálogo ya no está montado: el foco va a la pestaña.
+    setFocusTargetId(openPanel === null ? null : activeTabId);
+  }
+
+  useEffect(() => {
+    if (!focusTargetId) return;
+    document.getElementById(focusTargetId)?.focus({ preventScroll: true });
+  }, [focusTargetId]);
+
+  const activePanel = panelGroup === group ? openPanel : null;
 
   const closePanel = useCallback(() => setOpenPanel(null), []);
 
@@ -363,43 +406,48 @@ function UserActions({
         className={styles.actionBar}
         role="group"
       >
-        <button
-          aria-controls={panelId("docente")}
-          aria-expanded={openPanel === "docente"}
-          aria-haspopup="dialog"
-          className={styles.primaryAction}
-          id={triggerId("docente")}
-          onClick={() => togglePanel("docente")}
-          type="button"
-        >
-          <UserPlusIcon />
-          <span>Agregar usuario</span>
-        </button>
-        <button
-          aria-controls={panelId("admin")}
-          aria-expanded={openPanel === "admin"}
-          aria-haspopup="dialog"
-          className={styles.primaryAction}
-          id={triggerId("admin")}
-          onClick={() => togglePanel("admin")}
-          type="button"
-        >
-          <ShieldPlusIcon />
-          <span>Agregar administrador</span>
-        </button>
-        <div className={styles.secondaryActions}>
+        {group === "staff" ? (
           <button
-            aria-controls={panelId("import")}
-            aria-expanded={openPanel === "import"}
+            aria-controls={panelId("admin")}
+            aria-expanded={activePanel === "admin"}
             aria-haspopup="dialog"
-            className={styles.secondaryAction}
-            id={triggerId("import")}
-            onClick={() => togglePanel("import")}
+            className={styles.primaryAction}
+            id={triggerId("admin")}
+            onClick={() => togglePanel("admin")}
             type="button"
           >
-            <TransferIcon direction="up" />
-            <span>Importar</span>
+            <ShieldPlusIcon />
+            <span>Agregar administrador</span>
           </button>
+        ) : (
+          <button
+            aria-controls={panelId("docente")}
+            aria-expanded={activePanel === "docente"}
+            aria-haspopup="dialog"
+            className={styles.primaryAction}
+            id={triggerId("docente")}
+            onClick={() => togglePanel("docente")}
+            type="button"
+          >
+            <UserPlusIcon />
+            <span>Agregar usuario</span>
+          </button>
+        )}
+        <div className={styles.secondaryActions}>
+          {group === "staff" ? null : (
+            <button
+              aria-controls={panelId("import")}
+              aria-expanded={activePanel === "import"}
+              aria-haspopup="dialog"
+              className={styles.secondaryAction}
+              id={triggerId("import")}
+              onClick={() => togglePanel("import")}
+              type="button"
+            >
+              <TransferIcon direction="up" />
+              <span>Importar</span>
+            </button>
+          )}
           <a className={styles.secondaryAction} href={exportHref}>
             <TransferIcon direction="down" />
             <span>Exportar</span>
@@ -413,7 +461,7 @@ function UserActions({
           keepMounted
           key={panel}
           onClose={closePanel}
-          open={openPanel === panel}
+          open={activePanel === panel}
           panelId={panelId(panel)}
           returnFocusTo={triggerId(panel)}
           title={ACTION_PANEL_TITLES[panel]}
@@ -489,229 +537,237 @@ function SearchIcon() {
  */
 export function UsersManager({
   apiBaseUrl,
-  children,
   counts,
   modules = [],
   page,
+  permissions = [],
   query,
   today,
 }: UsersManagerProps) {
   const searchId = useId();
   const directoryTitleId = `${searchId}-directory-title`;
+  /** Id estable de cada pestaña: recibe el foco al cambiar de ventana. */
+  const tabId = (group: UserGroup) => `${searchId}-tab-${group}`;
   const totalPages = Math.max(1, Math.ceil(page.total / page.limit));
   const firstVisible = page.total === 0 ? 0 : page.offset + 1;
   const lastVisible =
     page.items.length === 0 ? 0 : page.offset + page.items.length;
+  const permissionsByUser = useMemo(
+    () =>
+      new Map(permissions.map((permission) => [permission.userId, permission])),
+    [permissions],
+  );
 
   return (
     <div className={styles.manager}>
+      <div className={styles.tabs} role="group" aria-label="Tipo de usuario">
+        {GROUPS.map((item) => (
+          <Link
+            aria-current={query.group === item.group ? "page" : undefined}
+            className={
+              query.group === item.group
+                ? `${styles.tab} ${styles.tabActive}`
+                : styles.tab
+            }
+            href={userDirectoryHref({ ...query, group: item.group, page: 1 })}
+            id={tabId(item.group)}
+            key={item.group}
+          >
+            {item.group === "docente" ? <UsersGroupIcon /> : <AdminsGroupIcon />}
+            {item.label}
+          </Link>
+        ))}
+      </div>
 
       <UserActions
+        activeTabId={tabId(query.group)}
         apiBaseUrl={apiBaseUrl}
         exportHref={userExportHref(query)}
+        group={query.group}
         modules={modules}
         today={today}
       />
 
-      <div className={styles.layout}>
-        <section
-          aria-labelledby={directoryTitleId}
-          className={styles.directory}
-        >
-          <h2 className="avend-visually-hidden" id={directoryTitleId}>
-            Directorio de usuarios
-          </h2>
-          <div className={styles.tabs} role="group" aria-label="Tipo de usuario">
-            {GROUPS.map((item) => (
-              <Link
-                aria-current={query.group === item.group ? "page" : undefined}
-                className={
-                  query.group === item.group
-                    ? `${styles.tab} ${styles.tabActive}`
-                    : styles.tab
-                }
-                href={userDirectoryHref({ ...query, group: item.group, page: 1 })}
-                key={item.group}
-              >
-                {item.group === "docente" ? <UsersGroupIcon /> : <AdminsGroupIcon />}
-                {item.label}
-              </Link>
-            ))}
-          </div>
+      <section aria-labelledby={directoryTitleId} className={styles.directory}>
+        <h2 className="avend-visually-hidden" id={directoryTitleId}>
+          Directorio de usuarios
+        </h2>
 
-          <div className={styles.toolbar}>
-            <form action="/admin/users" className={styles.searchForm} method="get">
-              {query.group !== "docente" ? (
-                <input name="group" type="hidden" value={query.group} />
-              ) : null}
-              {query.status !== "all" ? (
-                <input name="status" type="hidden" value={query.status} />
-              ) : null}
-              <label
-                className={`${styles.searchLabel} avend-visually-hidden`}
-                htmlFor={`${searchId}-search`}
-              >
-                Buscar usuario
-              </label>
-              <div className={styles.searchControls}>
-                <span className={styles.searchField}>
-                  <SearchIcon />
-                  <input
-                    className={styles.search}
-                    defaultValue={query.search ?? ""}
-                    id={`${searchId}-search`}
-                    key={`${query.group}:${query.status}:${query.page}:${query.search ?? ""}`}
-                    maxLength={160}
-                    name="search"
-                    placeholder="Buscar por nombre, correo o celular…"
-                    type="search"
-                  />
-                </span>
-                <button className={styles.searchButton} type="submit">
-                  Buscar
-                </button>
-                {query.search ? (
-                  <Link
-                    className={styles.clearSearch}
-                    href={userDirectoryHref({
-                      ...query,
-                      page: 1,
-                      search: undefined,
-                    })}
-                  >
-                    Limpiar
-                  </Link>
-                ) : null}
-              </div>
-            </form>
-
-            <div
-              aria-label="Filtrar por estado de acceso"
-              className={styles.statusFilter}
-              role="group"
+        <div className={styles.toolbar}>
+          <form action="/admin/users" className={styles.searchForm} method="get">
+            {query.group !== "docente" ? (
+              <input name="group" type="hidden" value={query.group} />
+            ) : null}
+            {query.status !== "all" ? (
+              <input name="status" type="hidden" value={query.status} />
+            ) : null}
+            <label
+              className={`${styles.searchLabel} avend-visually-hidden`}
+              htmlFor={`${searchId}-search`}
             >
-              {STATUS_FILTERS.map((item) => (
+              Buscar usuario
+            </label>
+            <div className={styles.searchControls}>
+              <span className={styles.searchField}>
+                <SearchIcon />
+                <input
+                  className={styles.search}
+                  defaultValue={query.search ?? ""}
+                  id={`${searchId}-search`}
+                  key={`${query.group}:${query.status}:${query.page}:${query.search ?? ""}`}
+                  maxLength={160}
+                  name="search"
+                  placeholder="Buscar por nombre, correo o celular…"
+                  type="search"
+                />
+              </span>
+              <button className={styles.searchButton} type="submit">
+                Buscar
+              </button>
+              {query.search ? (
                 <Link
-                  aria-current={query.status === item.value ? "page" : undefined}
-                  className={
-                    query.status === item.value
-                      ? `${styles.statusButton} ${styles.statusButtonActive}`
-                      : styles.statusButton
-                  }
+                  className={styles.clearSearch}
                   href={userDirectoryHref({
                     ...query,
                     page: 1,
-                    status: item.value,
+                    search: undefined,
                   })}
-                  key={item.value}
                 >
-                  {item.label}{" "}
-                  <span className={styles.statusCount}>{item.countOf(counts)}</span>
+                  Limpiar
                 </Link>
-              ))}
+              ) : null}
             </div>
+          </form>
+
+          <div
+            aria-label="Filtrar por estado de acceso"
+            className={styles.statusFilter}
+            role="group"
+          >
+            {STATUS_FILTERS.map((item) => (
+              <Link
+                aria-current={query.status === item.value ? "page" : undefined}
+                className={
+                  query.status === item.value
+                    ? `${styles.statusButton} ${styles.statusButtonActive}`
+                    : styles.statusButton
+                }
+                href={userDirectoryHref({
+                  ...query,
+                  page: 1,
+                  status: item.value,
+                })}
+                key={item.value}
+              >
+                {item.label}{" "}
+                <span className={styles.statusCount}>{item.countOf(counts)}</span>
+              </Link>
+            ))}
           </div>
+        </div>
 
-          <p aria-live="polite" className={styles.resultSummary}>
-            Mostrando {firstVisible}–{lastVisible} de {page.total} usuarios.
+        <p aria-live="polite" className={styles.resultSummary}>
+          Mostrando {firstVisible}–{lastVisible} de {page.total} usuarios.
+        </p>
+
+        {page.items.length === 0 ? (
+          <p className={styles.empty}>
+            Ningún usuario coincide con la búsqueda y los filtros seleccionados.
           </p>
-
-          {page.items.length === 0 ? (
-            <p className={styles.empty}>
-              Ningún usuario coincide con la búsqueda y los filtros seleccionados.
-            </p>
-          ) : (
-            <div className={styles.tableShell}>
-              <table className={styles.userTable} role="table">
-                <caption className="avend-visually-hidden">
-                  Usuarios filtrados con su rol, estado, vigencia y acciones
-                </caption>
-                <thead role="rowgroup">
-                  <tr role="row">
-                    <th role="columnheader" scope="col">Usuario</th>
-                    <th role="columnheader" scope="col">Rol</th>
-                    <th role="columnheader" scope="col">Estado</th>
-                    <th role="columnheader" scope="col">Vigencia</th>
-                    <th role="columnheader" scope="col">Último acceso</th>
-                    <th role="columnheader" scope="col">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody role="rowgroup">
-                  {page.items.map((user) => (
-                    <tr className={styles.tableRow} key={user.id} role="row">
-                      <td data-label="Usuario" role="cell">
-                        <div className={styles.userIdentity}>
-                          <span aria-hidden="true" className={styles.avatar}>
-                            {userInitials(user.fullName)}
-                          </span>
-                          <div className={styles.userIdentityText}>
-                            <h3 className={styles.rowName}>{user.fullName}</h3>
-                            <p className={styles.rowMeta}>{user.email ?? "Sin correo"}</p>
-                            <p className={styles.rowMeta}>{user.phone ?? "Sin celular"}</p>
-                          </div>
+        ) : (
+          <div className={styles.tableShell}>
+            <table className={styles.userTable} role="table">
+              <caption className="avend-visually-hidden">
+                Usuarios filtrados con su rol, estado, vigencia y acciones
+              </caption>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">Usuario</th>
+                  <th role="columnheader" scope="col">Rol</th>
+                  <th role="columnheader" scope="col">Estado</th>
+                  <th role="columnheader" scope="col">Vigencia</th>
+                  <th role="columnheader" scope="col">Último acceso</th>
+                  <th role="columnheader" scope="col">Acciones</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {page.items.map((user) => (
+                  <tr className={styles.tableRow} key={user.id} role="row">
+                    <td data-label="Usuario" role="cell">
+                      <div className={styles.userIdentity}>
+                        <span aria-hidden="true" className={styles.avatar}>
+                          {userInitials(user.fullName)}
+                        </span>
+                        <div className={styles.userIdentityText}>
+                          <h3 className={styles.rowName}>{user.fullName}</h3>
+                          <p className={styles.rowMeta}>{user.email ?? "Sin correo"}</p>
+                          <p className={styles.rowMeta}>{user.phone ?? "Sin celular"}</p>
                         </div>
-                      </td>
-                      <td data-label="Rol" role="cell">
-                        <span className={styles.roleBadge}>{formatUserRole(user.role)}</span>
-                      </td>
-                      <td data-label="Estado" role="cell">
-                        <span className={BADGE_CLASS[user.accessState]}>
-                          <span aria-hidden="true" className={styles.statusDot} />
-                          {formatAccessState(user.accessState)}
-                        </span>
-                      </td>
-                      <td data-label="Vigencia" role="cell">
-                        <span className={styles.dateLine}>
-                          <span>Inicio</span>
-                          <strong>{formatDay(user.accessStartAt, "Sin definir")}</strong>
-                        </span>
-                        <span className={styles.dateLine}>
-                          <span>Fin</span>
-                          <strong>{formatDay(user.accessExpiresAt, "Sin vencimiento")}</strong>
-                        </span>
-                      </td>
-                      <td data-label="Último acceso" role="cell">
-                        <span className={styles.lastAccess}>{formatAccess(user.lastAccessAt)}</span>
-                      </td>
-                      <td data-label="Acciones" role="cell">
-                        <UserRowActions today={today} user={user} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </div>
+                    </td>
+                    <td data-label="Rol" role="cell">
+                      <span className={styles.roleBadge}>{formatUserRole(user.role)}</span>
+                    </td>
+                    <td data-label="Estado" role="cell">
+                      <span className={BADGE_CLASS[user.accessState]}>
+                        <span aria-hidden="true" className={styles.statusDot} />
+                        {formatAccessState(user.accessState)}
+                      </span>
+                    </td>
+                    <td data-label="Vigencia" role="cell">
+                      <span className={styles.dateLine}>
+                        <span>Inicio</span>
+                        <strong>{formatDay(user.accessStartAt, "Sin definir")}</strong>
+                      </span>
+                      <span className={styles.dateLine}>
+                        <span>Fin</span>
+                        <strong>{formatDay(user.accessExpiresAt, "Sin vencimiento")}</strong>
+                      </span>
+                    </td>
+                    <td data-label="Último acceso" role="cell">
+                      <span className={styles.lastAccess}>{formatAccess(user.lastAccessAt)}</span>
+                    </td>
+                    <td data-label="Acciones" role="cell">
+                      <UserRowActions
+                        modules={modules}
+                        permission={permissionsByUser.get(user.id) ?? null}
+                        today={today}
+                        user={user}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {totalPages > 1 ? (
+          <nav aria-label="Paginación de usuarios" className={styles.pagination}>
+            <span className={styles.paginationCurrent}>
+              Página {query.page} de {totalPages}
+            </span>
+            <div className={styles.paginationActions}>
+              {query.page > 1 ? (
+                <Link
+                  className={styles.paginationLink}
+                  href={userDirectoryHref({ ...query, page: query.page - 1 })}
+                >
+                  Anterior
+                </Link>
+              ) : null}
+              {query.page < totalPages ? (
+                <Link
+                  className={styles.paginationLink}
+                  href={userDirectoryHref({ ...query, page: query.page + 1 })}
+                >
+                  Siguiente
+                </Link>
+              ) : null}
             </div>
-          )}
-
-          {totalPages > 1 ? (
-            <nav aria-label="Paginación de usuarios" className={styles.pagination}>
-              <span className={styles.paginationCurrent}>
-                Página {query.page} de {totalPages}
-              </span>
-              <div className={styles.paginationActions}>
-                {query.page > 1 ? (
-                  <Link
-                    className={styles.paginationLink}
-                    href={userDirectoryHref({ ...query, page: query.page - 1 })}
-                  >
-                    Anterior
-                  </Link>
-                ) : null}
-                {query.page < totalPages ? (
-                  <Link
-                    className={styles.paginationLink}
-                    href={userDirectoryHref({ ...query, page: query.page + 1 })}
-                  >
-                    Siguiente
-                  </Link>
-                ) : null}
-              </div>
-            </nav>
-          ) : null}
-        </section>
-
-        {children ? <div className={styles.sidePanel}>{children}</div> : null}
-      </div>
+          </nav>
+        ) : null}
+      </section>
     </div>
   );
 }

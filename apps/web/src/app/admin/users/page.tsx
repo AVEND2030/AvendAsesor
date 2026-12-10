@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { AdminPage } from "@/components/admin/admin-page";
 import { UsersManager } from "@/components/admin/users-manager";
-import { ModulePermissionsManager } from "@/components/admin/module-permissions-manager";
 import { toDateInputValue } from "@/lib/admin-api/access-window";
 import { getAdminApiUrl } from "@/lib/admin-api/config";
 import { createAuthorizedAdminApiContext } from "@/lib/admin-api/authorized-client";
@@ -61,18 +60,10 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
           parentModuleId: module.parentModuleId,
         }))}
         page={userPage}
+        permissions={modulePermissions}
         query={query}
         today={toDateInputValue(new Date().toISOString())}
-      >
-        <ModulePermissionsManager
-          modules={modules.map((module) => ({
-            id: module.id,
-            name: module.name,
-            parentModuleId: module.parentModuleId,
-          }))}
-          permissions={modulePermissions}
-        />
-      </UsersManager>
+      />
     </AdminPage>
   );
 }
