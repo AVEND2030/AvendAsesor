@@ -39,7 +39,10 @@ function contrastRatio(foreground: string, background: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-const stylesWithoutComments = usersManagerStyles.replace(/\/\*[\s\S]*?\*\//g, "");
+const stylesWithoutComments = usersManagerStyles.replace(
+  /\/\*[\s\S]*?\*\//g,
+  "",
+);
 const modalStylesWithoutComments = adminModalStyles.replace(
   /\/\*[\s\S]*?\*\//g,
   "",
@@ -69,6 +72,27 @@ function mediaContent(css: string, query: string): string {
     }
     if (condition.includes(query)) content += css.slice(open + 1, cursor - 1);
     index = css.indexOf("@media", cursor);
+  }
+  return content;
+}
+
+/** Contenido de todos los bloques @container cuya condición contiene `query`. */
+function containerContent(css: string, query: string): string {
+  let content = "";
+  let index = css.indexOf("@container");
+  while (index !== -1) {
+    const open = css.indexOf("{", index);
+    const condition = css.slice(index, open);
+    let depth = 1;
+    let cursor = open + 1;
+    while (depth > 0 && cursor < css.length) {
+      if (css[cursor] === "{") depth += 1;
+      if (css[cursor] === "}") depth -= 1;
+      cursor += 1;
+    }
+    if (condition.includes(query)) content += css.slice(open + 1, cursor - 1);
+    // Los bloques @container pueden anidarse (ficha en una ventana estrecha).
+    index = css.indexOf("@container", index + 1);
   }
   return content;
 }
@@ -147,7 +171,10 @@ describe("superadministrator user directory visual contracts", () => {
     );
     expect(usersManagerStyles).toMatch(/\.statusDot\s*\{/);
     expect(
-      contrastRatio(token("avend-success"), token("avend-success-soft-surface")),
+      contrastRatio(
+        token("avend-success"),
+        token("avend-success-soft-surface"),
+      ),
     ).toBeGreaterThanOrEqual(4.5);
     expect(
       contrastRatio(token("avend-danger"), token("avend-danger-soft-surface")),
@@ -158,12 +185,17 @@ describe("superadministrator user directory visual contracts", () => {
     const button = ruleFinder(stylesWithoutComments)(".rowActionButton");
     expect(button).toMatch(/width:\s*2\.75rem/);
     expect(button).toMatch(/min-height:\s*2\.75rem/);
-    expect(
-      ruleFinder(stylesWithoutComments)(".rowActionButtons"),
-    ).toMatch(/display:\s*flex/);
-    expect(
-      ruleFinder(stylesWithoutComments)(".rowActionButtonDanger"),
-    ).toMatch(/color:\s*var\(--avend-danger\)/);
+    expect(ruleFinder(stylesWithoutComments)(".rowActionButtons")).toMatch(
+      /display:\s*flex/,
+    );
+    // Con la acción de administrar son seis botones: la fila envuelve en vez
+    // de desbordar la media ficha del celular.
+    expect(ruleFinder(stylesWithoutComments)(".rowActionButtons")).toMatch(
+      /flex-wrap:\s*wrap/,
+    );
+    expect(ruleFinder(stylesWithoutComments)(".rowActionButtonDanger")).toMatch(
+      /color:\s*var\(--avend-danger\)/,
+    );
     // Ya no hay <details>/<summary> que desplieguen dentro de la fila.
     expect(stylesWithoutComments).not.toMatch(/\.manage\b/);
     expect(stylesWithoutComments).not.toMatch(/\[open\]/);
@@ -235,7 +267,9 @@ describe("barra de acciones de Usuarios: contratos visuales", () => {
       "avend-surface-muted",
       "avend-soft-blue",
     ]) {
-      expect(contrastRatio(text, token(background))).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(text, token(background))).toBeGreaterThanOrEqual(
+        4.5,
+      );
     }
     // Mismo tamaño de letra que el resto del panel (16px).
     expect(
@@ -260,7 +294,7 @@ describe("barra de acciones de Usuarios: contratos visuales", () => {
     expect(modal(".modalBackdrop")).toMatch(/z-index:\s*1[0-9]{2}/);
   });
 
-  it("en el celular las etiquetas pueden partirse y Excel comparte una fila", () => {
+  it("en el celular las etiquetas pueden partirse y las acciones de Excel se reparten", () => {
     const mobile = mediaContent(stylesWithoutComments, "max-width: 40rem");
     const mobileRules = topLevelRules(mobile);
     const mobileRule = (selector: string) =>
@@ -269,12 +303,42 @@ describe("barra de acciones de Usuarios: contratos visuales", () => {
 
     expect(mobileRule(".primaryAction")).toMatch(/white-space:\s*normal/);
     expect(mobileRule(".primaryAction")).toMatch(/flex:\s*1 1 100%/);
-    expect(mobileRule(".secondaryActions")).toMatch(
-      /grid-template-columns:\s*repeat\(2,/,
+    // Flex con base de 10rem: una sola acción ocupa el ancho y dos comparten
+    // fila, sin dejar el hueco vacío de la rejilla de dos columnas.
+    expect(mobileRule(".secondaryActions")).toMatch(/display:\s*flex/);
+    expect(mobileRule(".secondaryActions")).not.toMatch(
+      /grid-template-columns/,
     );
+    expect(mobileRule(".secondaryAction")).toMatch(/flex:\s*1 1 10rem/);
     expect(mobileRule(".secondaryAction")).toMatch(/white-space:\s*normal/);
-    // Las cuatro etiquetas quedan alineadas igual (nada centrado suelto).
+    // Las etiquetas quedan alineadas igual (nada centrado suelto).
     expect(mobile).not.toMatch(/justify-content:\s*center/);
+  });
+
+  it("en una ficha estrecha el rol y el estado no se pisan", () => {
+    const narrow = containerContent(stylesWithoutComments, "max-width: 29.5rem");
+    const rules = topLevelRules(narrow);
+    const rule = (selector: string) =>
+      rules.find((candidate) => candidate.selector === selector)?.body ?? "";
+
+    // «Superadministrador» a 16px mide más que la media ficha de un celular:
+    // rol y estado pasan a dos líneas en vez de montarse uno sobre otro, las
+    // filas siguientes bajan un lugar y las acciones usan todo el ancho.
+    expect(rule(".userTable td:nth-child(2)")).toMatch(
+      /grid-area:\s*2 \/ 1 \/ 3 \/ 3/,
+    );
+    expect(rule(".userTable td:nth-child(3)")).toMatch(
+      /grid-area:\s*3 \/ 1 \/ 4 \/ 3/,
+    );
+    expect(rule(".userTable td:nth-child(4)")).toMatch(
+      /grid-area:\s*4 \/ 1 \/ 5 \/ 3/,
+    );
+    expect(rule(".userTable td:nth-child(5)")).toMatch(
+      /grid-area:\s*5 \/ 1 \/ 6 \/ 3/,
+    );
+    expect(rule(".userTable td:nth-child(6)")).toMatch(
+      /grid-area:\s*6 \/ 1 \/ 7 \/ 3/,
+    );
   });
 
   it("los diálogos y filas respetan «reducir movimiento»", () => {

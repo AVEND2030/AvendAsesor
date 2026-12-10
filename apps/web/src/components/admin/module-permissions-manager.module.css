@@ -1,29 +1,20 @@
 /*
- * Acceso a Módulos e Historial de documentos. Cada administrador se separa en
- * dos bloques visibles (acceso al área y módulos permitidos). Los módulos se
- * pliegan por defecto y despliegan sus submódulos al pulsarlos, para no
- * alargar la página con todo el árbol de permisos.
+ * Acceso a Módulos de un administrador, dentro de su ventana. Dos bloques
+ * visibles (acceso al área y módulos permitidos). Los módulos se pliegan por
+ * defecto y despliegan sus submódulos al pulsarlos, para no alargar el modal
+ * con todo el árbol de permisos.
  */
 
-.section {
-  border: 1px solid var(--avend-border);
-  border-radius: 1rem;
-  background: var(--avend-surface);
+.panel {
   display: grid;
   gap: 1rem;
-  padding: 1.25rem;
 }
 
-.header {
-  min-width: 0;
-}
-
-.title {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--avend-navy);
-  line-height: 1.35;
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
 }
 
 .description {
@@ -37,59 +28,8 @@
   color: var(--avend-text);
 }
 
-.list {
-  display: grid;
-  gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.card {
-  border: 1px solid var(--avend-border);
-  border-radius: 0.875rem;
-  background: var(--avend-surface);
-  display: grid;
-  gap: 1rem;
-  padding: 1rem;
-}
-
-.cardHeader {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.avatar {
-  display: inline-flex;
-  height: 3rem;
-  width: 3rem;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--avend-soft-blue);
-  color: var(--avend-accent-strong);
-  font-size: 1rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-}
-
-.identity {
-  min-width: 0;
-}
-
-.name {
-  margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  color: var(--avend-navy);
-  overflow-wrap: anywhere;
-}
-
 .meta {
-  margin: 0.15rem 0 0;
+  margin: 0;
   font-size: 1rem;
   color: var(--avend-text-muted);
 }
@@ -388,24 +328,15 @@
   font-size: 1rem;
 }
 
-.empty {
-  border: 1px dashed var(--avend-border);
+.unavailable {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px dashed var(--avend-danger-soft-border);
   border-radius: 0.6rem;
-  padding: 1rem;
+  background: var(--avend-danger-soft-surface);
   font-size: 1rem;
-  color: var(--avend-text-muted);
-}
-
-@media (max-width: 30rem) {
-  .cardHeader {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .pillEnabled,
-  .pillBlocked {
-    grid-column: 2;
-    justify-self: start;
-  }
+  line-height: 1.5;
+  color: var(--avend-danger);
 }
 
 @media (prefers-reduced-motion: reduce) {
