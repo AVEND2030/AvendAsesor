@@ -188,8 +188,12 @@ try {
     Invoke-CheckedCommand -Name 'coverage' -Command {
         & npm run test:coverage
     }
-    Invoke-CheckedCommand -Name 'project-health' -Command {
-        & '.\.ai-shared\scripts\ai-status.ps1' -RunProjectChecks
+    # Product checks must also run from a client clone without developer AI tools.
+    # Unit tests already run with coverage above.
+    foreach ($projectCheck in @('lint', 'typecheck', 'test:e2e', 'build', 'verify:build-artifacts')) {
+        Invoke-CheckedCommand -Name "project-$projectCheck" -Command {
+            & npm run $projectCheck
+        }
     }
     Invoke-CheckedCommand -Name 'dependency-audit' -Command {
         & npm audit --omit=dev --audit-level=high

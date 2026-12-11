@@ -23,3 +23,26 @@ infrastructure/qa/.local/
 # consolidaciones, handoffs). Viven solo en disco: nunca se versionan ni se
 # empujan. Regla del Product Owner, 2026-11-15. Ver AGENTS.md.
 docs/
+
+# Herramientas de IA del desarrollador: locales, incluso dentro de apps/.
+.ai-shared/
+.agents/
+.claude/
+.codex/
+.kimi-code/
+AGENTS.md
+CLAUDE.md
+
+# Entornos, caches y credenciales de la maquina; no son parte del producto.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.aws/
+.ssh/
+*.pem
+*.key
+*.tsbuildinfo
