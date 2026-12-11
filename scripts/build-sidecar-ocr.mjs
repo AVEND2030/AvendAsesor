@@ -3,7 +3,7 @@
 // Todo el trabajo ocurre en local: Render solo consume el sidecar resultante.
 //
 // Uso:
-//   node .ai-shared/scripts/build-mineru-sidecar.mjs \
+//   node scripts/build-sidecar-ocr.mjs \
 //     --pdf "ruta/al/documento.pdf" --out "ruta/al/documento.pdf.mineru.md"
 //
 // El sidecar lleva el SHA-256 del PDF (TD-008) y un marcador por página. Así la
