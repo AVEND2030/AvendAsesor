@@ -70,7 +70,7 @@ jobs:
           RAG_TSK_0145_CLOSED: 'true'
           RAG_LIVE_CHAT_URL: ${{ vars.RAG_LIVE_CHAT_URL }}
           RAG_LIVE_CHAT_TOKEN: ${{ secrets.RAG_LIVE_CHAT_TOKEN }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: rag-eval-live
@@ -128,7 +128,7 @@ jobs:
           files=(captura-rag/evidence/*.json)
           test "${#files[@]}" -eq 1
           node apps/api/test/rag-bank/judge-live.mjs "${files[0]}" apps/api/test/rag-bank/calibracion-revisores.json apps/api/test/rag-bank/calibracion-sintetica.json calibracion-live.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: calibracion-rag-live
