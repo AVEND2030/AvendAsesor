@@ -23,12 +23,12 @@ concurrency:
   group: keep-api-warm
   cancel-in-progress: true
 
-# Destino configurable: en el traspaso al cliente hay que fijar la variable de
-# repositorio API_HEALTH_URL (Settings -> Secrets and variables -> Actions ->
-# Variables) con la URL /health de SU API. El valor por defecto mantiene el
-# servicio actual y evita que este job apunte a una API ajena tras el traslado.
+# Destino configurable: la variable de repositorio API_HEALTH_URL (Settings ->
+# Secrets and variables -> Actions -> Variables) tiene prioridad si se define.
+# El valor por defecto es la API productiva del cliente; así este job no vuelve
+# a despertar la API del entorno de origen.
 env:
-  API_HEALTH_URL: ${{ vars.API_HEALTH_URL || 'https://avend-asesor-api.onrender.com/health' }}
+  API_HEALTH_URL: ${{ vars.API_HEALTH_URL || 'https://avend-asesor-api-bjge.onrender.com/health' }}
 
 jobs:
   ping:

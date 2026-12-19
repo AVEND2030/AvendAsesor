@@ -7,6 +7,8 @@
 // se puede restaurar y lo demuestra sin depender de la memoria de nadie.
 //
 //   node scripts/backup-supabase.mjs --db-url postgresql://... --label local
+//   node scripts/backup-supabase.mjs --db-url postgresql://... --confirm-production-backup --allow-non-production-project
+//     (solo para respaldar a propósito otro Supabase alojado; --linked no lo admite)
 //   node scripts/backup-supabase.mjs --linked --confirm-production-backup
 //   node scripts/backup-supabase.mjs --verify <carpeta>
 //   node scripts/backup-supabase.mjs --restore-check <carpeta> --container <nombre>
@@ -38,7 +40,7 @@ import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 
 // Proyecto productivo autorizado: `--linked` se niega a trabajar con otro.
-const PRODUCTION_PROJECT_REF = 'blxrdotroysitfyehmqw';
+export const PRODUCTION_PROJECT_REF = 'qwdjcuhbfbrpyqsglyrv';
 const POSTGRES_DOCKER_IMAGE = 'public.ecr.aws/supabase/postgres:17.6.1.155';
 // La restauración de prueba solo se permite sobre el Postgres local del CLI: la
 // imagen es la garantía de que el contenedor es desechable y no un servidor ajeno.
@@ -677,6 +679,29 @@ async function backupStorage(directory, { enabled, expectedRef }) {
 }
 
 /**
+ * Guarda de proyecto productivo, pura para poder probarla sin red ni enlace.
+ * Devuelve el motivo del rechazo o `null` si el ref está autorizado. Nunca
+ * incluye la cadena de conexión ni credenciales en el mensaje.
+ */
+export function productionProjectRefProblem(
+  ref,
+  subject = 'El proyecto enlazado',
+  allowOther = false,
+) {
+  if (allowOther || ref === PRODUCTION_PROJECT_REF) return null;
+  return `${subject} (${ref || 'desconocido'}) no es el productivo autorizado (${PRODUCTION_PROJECT_REF}).`;
+}
+
+/**
+ * Ref de Storage que debe coincidir con el respaldo. En `--linked` la guarda ya
+ * verificó que el proyecto es el productivo; con `--db-url` manda la cadena.
+ * Un Supabase local sigue esperando Storage local (`null`).
+ */
+export function expectedStorageProjectRef(connection, linked) {
+  return connection?.projectRef ?? (linked ? PRODUCTION_PROJECT_REF : null);
+}
+
+/**
  * `--linked` usa el proyecto al que el CLI está enlazado. Antes de copiar nada,
  * se comprueba que ese proyecto es el productivo autorizado: un enlace cambiado
  * por error no debe producir un respaldo de otro proyecto etiquetado como AVEND.
@@ -695,11 +720,8 @@ function assertAuthorizedProductionProjectRef() {
     );
   }
   const ref = readFileSync(refPath, 'utf8').trim();
-  if (ref !== PRODUCTION_PROJECT_REF) {
-    failure(
-      `El proyecto enlazado (${ref}) no es el productivo autorizado (${PRODUCTION_PROJECT_REF}).`,
-    );
-  }
+  const problem = productionProjectRefProblem(ref);
+  if (problem) failure(problem);
 }
 
 /** La etiqueta acaba en una ruta: se limita a caracteres seguros. */
@@ -728,6 +750,20 @@ async function createBackup() {
     );
   }
   const confirmed = flag('--confirm-production-backup');
+  const allowNonProductionFlag = '--allow-non-production-project';
+  if (
+    process.argv.some((argument) =>
+      argument.startsWith(`${allowNonProductionFlag}=`),
+    )
+  ) {
+    failure(`${allowNonProductionFlag} no admite valor.`);
+  }
+  const allowNonProductionProject = process.argv.includes(allowNonProductionFlag);
+  if (linked && allowNonProductionProject) {
+    failure(
+      '--allow-non-production-project solo se admite con --db-url de un Supabase alojado.',
+    );
+  }
   if (linked) {
     if (!confirmed) {
       failure(
@@ -737,6 +773,23 @@ async function createBackup() {
     assertAuthorizedProductionProjectRef();
   }
   const connection = dbUrl ? parseConnection(dbUrl) : null;
+  if (allowNonProductionProject && !connection?.supabaseHosted) {
+    failure(
+      '--allow-non-production-project solo se admite con --db-url de un Supabase alojado.',
+    );
+  }
+  if (connection?.supabaseHosted) {
+    const problem = productionProjectRefProblem(
+      connection.projectRef,
+      'La conexión apunta al proyecto',
+      allowNonProductionProject,
+    );
+    if (problem) {
+      failure(
+        `${problem} Si respaldas otro proyecto a propósito, añade --allow-non-production-project.`,
+      );
+    }
+  }
   if (connection?.supabaseHosted && !confirmed) {
     failure(
       'La cadena de conexión apunta a un Supabase alojado: añade --confirm-production-backup.',
@@ -829,7 +882,7 @@ async function createBackup() {
 
     const storage = await backupStorage(directory, {
       enabled: !flag('--no-storage'),
-      expectedRef: connection?.projectRef ?? null,
+      expectedRef: expectedStorageProjectRef(connection, linked),
     });
     storage.objects = storage.buckets.reduce(
       (total, bucket) => total + bucket.objects,
@@ -1191,10 +1244,7 @@ async function main() {
  * sabotaje debe ser detectado o el script se declara no confiable.
  */
 function runSelfTest() {
-  const root = resolve(
-    process.env.TEMP ?? process.env.TMPDIR ?? '.',
-    `avend-backup-selftest-${timestamp()}`,
-  );
+  const root = resolve(tmpdir(), `avend-backup-selftest-${timestamp()}`);
   mkdirSync(root, { recursive: true });
   const schema = [
     'CREATE EXTENSION IF NOT EXISTS "vector" WITH SCHEMA "extensions";',
@@ -1377,6 +1427,59 @@ function runSelfTest() {
     caso: 'conteo de funciones y políticas del esquema',
     detectado: declared.functions === 1 && declared.policies === 1,
     problemas: declared,
+  });
+
+  // La guarda de proyecto productivo debe ser falsable sin red: si se debilita,
+  // el autotest falla. El escape solo se evalúa cuando se pide expresamente.
+  const guardProblems = [];
+  if (PRODUCTION_PROJECT_REF !== 'qwdjcuhbfbrpyqsglyrv') {
+    guardProblems.push('la constante no es el proyecto productivo del cliente');
+  }
+  if (productionProjectRefProblem('blxrdotroysitfyehmqw') === null) {
+    guardProblems.push('no rechazó el proyecto de origen');
+  }
+  if (productionProjectRefProblem('otro-proyecto') === null) {
+    guardProblems.push('no rechazó otro proyecto sin escape');
+  }
+  if (productionProjectRefProblem(null) === null) {
+    guardProblems.push('no rechazó un ref desconocido');
+  }
+  if (productionProjectRefProblem('') === null) {
+    guardProblems.push('no rechazó un ref vacío');
+  }
+  if (productionProjectRefProblem(PRODUCTION_PROJECT_REF) !== null) {
+    guardProblems.push('rechazó el proyecto productivo');
+  }
+  if (
+    productionProjectRefProblem('otro-proyecto', 'La conexión', true) !== null
+  ) {
+    guardProblems.push('el escape no autorizó otro proyecto');
+  }
+  cases.push({
+    caso: 'guarda de proyecto productivo',
+    detectado: guardProblems.length === 0,
+    problemas: guardProblems,
+  });
+
+  const storageRefProblems = [];
+  if (expectedStorageProjectRef(null, true) !== PRODUCTION_PROJECT_REF) {
+    storageRefProblems.push(
+      '--linked no exige el Storage del proyecto productivo',
+    );
+  }
+  if (
+    expectedStorageProjectRef({ projectRef: PRODUCTION_PROJECT_REF }, false) !==
+    PRODUCTION_PROJECT_REF
+  ) {
+    storageRefProblems.push('--db-url no conserva el ref de la conexión');
+  }
+  if (expectedStorageProjectRef({ projectRef: null }, false) !== null) {
+    storageRefProblems.push('el Supabase local dejó de esperar Storage local');
+  }
+  cases.push({
+    caso: 'Storage del proyecto respaldado',
+    detectado: storageRefProblems.length === 0,
+    problemas: storageRefProblems,
   });
 
   console.log(JSON.stringify({ selfTest: root, cases }, null, 2));

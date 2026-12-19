@@ -22,6 +22,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Autotest del respaldo
+        run: node scripts/backup-supabase.mjs --self-test
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:coverage
