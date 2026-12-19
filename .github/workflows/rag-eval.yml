@@ -20,7 +20,7 @@ jobs:
       - run: node apps/api/test/rag-bank/validate.mjs
       - run: node apps/api/test/rag-bank/runner.mjs --mock
       - run: node --test apps/api/test/rag-bank/judge.test.mjs apps/api/test/rag-bank/runner.test.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: rag-evidence
@@ -52,7 +52,7 @@ jobs:
       - run: node apps/api/test/rag-bank/runner.mjs --mock --repeat 3 --baseline --evidence-dir evidence/ --baseline-dir baseline-actual/
       - run: node apps/api/test/rag-bank/verify-evidence.mjs evidence/ 3
       - run: node apps/api/test/rag-bank/compare-baseline.mjs apps/api/test/rag-bank/baseline/mock-pr319-provisional.json baseline-actual/baseline-*.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: rag-linea-base-mock
@@ -71,7 +71,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: node apps/api/test/rag-bank/judge.mjs --verify-calibration
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: calibracion-sintetica
